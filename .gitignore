@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+verify/*.png
+.pnp.*
+.yarn/install-state.gz
+coverage/
+!.env.local.example
+# The maps are traced from the player's ROM on their PC (plugin/perfect-dark/assets.ts), never committed
+plugin/registry/games/perfect-dark/maps/
+# yarn build --release release: the zip and published manifest the release workflow uploads
+release/

@@ -1,0 +1,144 @@
+import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
+import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { peekBuildId, readRom } from '../rom.js';
+import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
+import { CHICAGO_STREET_LANDMARKS, CHICAGO_STREET_LAYER } from './data/chicago-landmarks.js';
+import { STAGES, type Stage } from './data/stages.js';
+import { extractBackground, type Background } from './map/background.js';
+import { readPads, readTiles } from './map/level-files.js';
+import { stageMap } from './map/location.js';
+import { extractStagePins, toWorld } from './map/pins.js';
+import { placeLandmarks } from './map/placed-landmarks.js';
+import { readStageSetup } from './map/setup.js';
+import type { StageObjectiveText } from './objective-text-types.js';
+import { PD_NTSC_FINAL, readFileTable, readLangBank, unzipRare } from './rom-files.js';
+
+/*
+ * Each stage's map and objectives, built from the player's own NTSC 1.1 ROM on their PC: the
+ * floor plans traced from its tiles, the pins placed on its pads by its setup file, and the
+ * objectives in the game's own text. None of it is committed: the registry carries the stages
+ * with their objectives numbered ("Objective 1"), and this location replaces them
+ * (mergeLocalManifest).
+ */
+
+/* Perfect Dark's game code in any region (NPDE US, NPDP Europe, NPDJ Japan) */
+const PD_CODE = /^NPD.\./;
+/* Python's str.strip() whitespace within Latin-1, as the registry builder trimmed the text */
+const EDGE_SPACE = /^[\s\x1c-\x1f\x85]+|[\s\x1c-\x1f\x85]+$/g;
+
+/** An objective's text as the game stores it, as a label: trimmed, without its full stop. */
+export function objectiveLabel(text: string): string {
+    return text.replace(EDGE_SPACE, '').replace(/\.+$/, '');
+}
+
+function stageObjectives(stage: StageObjectiveText, banks: (bank: string) => Array<string | null>) {
+    return stage.objectives.map(({ id, bank, index, minDifficulty, difficulties }) => {
+        const text = banks(bank)[index];
+        if (text === undefined || text === null) {
+            throw new Error(`${id}: language bank ${bank} has no entry ${index}`);
+        }
+        return { id, label: objectiveLabel(text), minDifficulty, difficulties };
+    });
+}
+
+/** One extractor per run: it keeps the ROM's file table, and the banks and backgrounds it read. */
+export function perfectDarkExtractor(): AssetExtractor {
+    let cached: { file: InputFile; files: Map<string, Uint8Array> } | null = null;
+    const banks = new Map<string, Array<string | null>>();
+    const backgrounds = new Map<string, Background>();
+    const load = (inputs: readonly InputFile[]) => {
+        const file = inputs.find(f => peekBuildId(f) === PD_NTSC_FINAL);
+        if (!file) throw new Error('no Perfect Dark (NTSC 1.1) ROM in the chosen files');
+        if (cached?.file !== file) {
+            cached = { file, files: readFileTable(readRom(file)) };
+            banks.clear();
+            backgrounds.clear();
+        }
+        return cached.files;
+    };
+    return {
+        listAssets(inputs): AssetList {
+            const ids = inputs.map(f => ({ name: f.name, id: peekBuildId(f) }));
+            if (ids.some(f => f.id === PD_NTSC_FINAL)) {
+                return {
+                    assets: STAGES.map(s => ({ id: s.locId, label: `${s.title} map` })),
+                    notes: [],
+                };
+            }
+            const other = ids.find(f => f.id && PD_CODE.test(f.id));
+            return {
+                assets: [],
+                notes: [
+                    other
+                        ? `${other.name} is Perfect Dark ${other.id}; maps and objective text are read from the NTSC 1.1 ROM (${PD_NTSC_FINAL}) only.`
+                        : 'No Perfect Dark ROM found: choose your NTSC 1.1 dump (.z64, .v64 or .n64), the pd.ntsc-final.z64 the PC port runs from.',
+                ],
+            };
+        },
+        buildAsset(id, inputs): AssetOutput[] {
+            const stage = STAGES.find(s => s.locId === id);
+            if (!stage) throw new Error(`no stage ${id}`);
+            const files = load(inputs);
+            const unpacked = (name: string): Uint8Array => {
+                const packed = files.get(name);
+                if (!packed) throw new Error(`no ${name} in the ROM`);
+                return unzipRare(packed);
+            };
+            const bankOf = (bank: string) => {
+                let entries = banks.get(bank);
+                if (!entries) {
+                    entries = readLangBank(files, bank);
+                    banks.set(bank, entries);
+                }
+                return entries;
+            };
+            let bgi = backgrounds.get(stage.bg);
+            if (!bgi) {
+                bgi = extractBackground(
+                    stage.bg,
+                    readTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`)),
+                );
+                backgrounds.set(stage.bg, bgi);
+            }
+            return buildStage(stage, bgi, unpacked, bankOf);
+        },
+    };
+}
+
+function buildStage(
+    stage: Stage,
+    bgi: Background,
+    unpacked: (name: string) => Uint8Array,
+    bankOf: (bank: string) => Array<string | null>,
+): AssetOutput[] {
+    const text = Object.hasOwn(PD_OBJECTIVE_TEXT, stage.locId)
+        ? PD_OBJECTIVE_TEXT[stage.locId]
+        : undefined;
+    const objectives = text ? stageObjectives(text, bankOf) : [];
+    const pads = readPads(unpacked(`bgdata/bg_${stage.padCode}_padsZ`));
+    const setup = readStageSetup(unpacked(`Usetup${stage.setupCode}Z`));
+    const labels = new Map(objectives.map(o => [o.id, o.label]));
+    const pins = extractStagePins(setup, bgi, { pads, roomCount: bgi.roomCount }, labels);
+    const spawnPad = setup.spawnPad === undefined ? undefined : pads[setup.spawnPad];
+    const placed = new Map(
+        stage.locId === 'chicago'
+            ? [[CHICAGO_STREET_LAYER, placeLandmarks(CHICAGO_STREET_LANDMARKS, setup, pads)]]
+            : [],
+    );
+    const map = stageMap(stage, { bgi, spawn: spawnPad && toWorld(spawnPad), pins, placed });
+    const location = {
+        name: stage.title,
+        act: stage.act,
+        ...(objectives.length > 0 ? { objectives } : {}),
+        map,
+    };
+    /* every layer of the background is a layer of the stage: maps/<id>.svg */
+    return [
+        ...bgi.drawings.map((d): AssetOutput => ({
+            kind: 'floorplan',
+            id: d.id,
+            drawing: d.drawing,
+        })),
+        { kind: 'location', id: stage.locId, location },
+    ];
+}

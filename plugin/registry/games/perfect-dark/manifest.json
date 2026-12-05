@@ -1,0 +1,1537 @@
+{
+  "schemaVersion": 1,
+  "gameId": "perfect-dark",
+  "requiresStateSchema": 1,
+  "title": "Perfect Dark",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "objectives",
+    "inventory",
+    "stats",
+    "chat_chips"
+  ],
+  "difficulties": {
+    "agent": {
+      "label": "Agent",
+      "rank": 0
+    },
+    "special_agent": {
+      "label": "Special Agent",
+      "rank": 1
+    },
+    "perfect_agent": {
+      "label": "Perfect Agent",
+      "rank": 2
+    },
+    "perfect_dark": {
+      "label": "Perfect Dark",
+      "rank": 3
+    }
+  },
+  "locations": {
+    "title_menu": {
+      "name": "Agent File Select",
+      "act": "Main Menu"
+    },
+    "bootpak_menu": {
+      "name": "Controller Pak Menu",
+      "act": "System Menu"
+    },
+    "credits": {
+      "name": "End Credits",
+      "act": "Finale"
+    },
+    "menu_4mb": {
+      "name": "Solo Menu",
+      "act": "Main Menu"
+    },
+    "ci_training": {
+      "name": "Carrington Institute",
+      "act": "Hub / Mission Select"
+    },
+    "defection": {
+      "name": "dataDyne Central \u2014 Defection",
+      "act": "Mission 1.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_5",
+          "label": "Objective 6",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "investigation": {
+      "name": "dataDyne Research \u2014 Investigation",
+      "act": "Mission 1.2",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "extraction": {
+      "name": "dataDyne Central \u2014 Extraction",
+      "act": "Mission 1.3",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "villa": {
+      "name": "Carrington Villa \u2014 Hostage One",
+      "act": "Mission 2.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_5",
+          "label": "Objective 6",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "chicago": {
+      "name": "Chicago \u2014 Stealth",
+      "act": "Mission 3.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "g5_building": {
+      "name": "G5 Building \u2014 Reconnaissance",
+      "act": "Mission 3.2",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "infiltration": {
+      "name": "Area 51 \u2014 Infiltration",
+      "act": "Mission 4.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "rescue": {
+      "name": "Area 51 \u2014 Rescue",
+      "act": "Mission 4.2",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "escape": {
+      "name": "Area 51 \u2014 Escape",
+      "act": "Mission 4.3",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "air_base": {
+      "name": "Air Base \u2014 Espionage",
+      "act": "Mission 5.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "air_force_one": {
+      "name": "Air Force One \u2014 Antiterrorism",
+      "act": "Mission 5.2",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "crash_site": {
+      "name": "Crash Site \u2014 Confrontation",
+      "act": "Mission 5.3",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "pelagic_ii": {
+      "name": "Pelagic II \u2014 Exploration",
+      "act": "Mission 6.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "deep_sea": {
+      "name": "Deep Sea \u2014 Nullify Threat",
+      "act": "Mission 6.2",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "defense": {
+      "name": "Carrington Institute \u2014 Defense",
+      "act": "Mission 7.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "attack_ship": {
+      "name": "Attack Ship \u2014 Covert Assault",
+      "act": "Mission 8.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "skedar_ruins": {
+      "name": "Skedar Ruins \u2014 Battle Shrine",
+      "act": "Mission 9.1",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "mbr": {
+      "name": "Mr. Blonde's Revenge",
+      "act": "Special Assignment",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "maian_sos": {
+      "name": "Maian SOS",
+      "act": "Special Assignment",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "war": {
+      "name": "WAR!",
+      "act": "Special Assignment",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    },
+    "duel": {
+      "name": "The Duel",
+      "act": "Special Assignment",
+      "objectives": [
+        {
+          "id": "obj_0",
+          "label": "Objective 1",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent",
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        }
+      ]
+    }
+  },
+  "items": {
+    "unarmed": {
+      "name": "Unarmed",
+      "category": "melee"
+    },
+    "falcon2": {
+      "name": "Falcon 2",
+      "category": "pistol"
+    },
+    "falcon2_silencer": {
+      "name": "Falcon 2 (Silencer)",
+      "category": "pistol"
+    },
+    "falcon2_scope": {
+      "name": "Falcon 2 (Scope)",
+      "category": "pistol"
+    },
+    "magsec4": {
+      "name": "MagSec 4",
+      "category": "pistol"
+    },
+    "mauler": {
+      "name": "Mauler",
+      "category": "pistol"
+    },
+    "phoenix": {
+      "name": "Phoenix",
+      "category": "pistol"
+    },
+    "dy357": {
+      "name": "DY357 Magnum",
+      "category": "pistol"
+    },
+    "dy357_lx": {
+      "name": "DY357-LX",
+      "category": "pistol"
+    },
+    "cmp150": {
+      "name": "CMP150",
+      "category": "smg"
+    },
+    "cyclone": {
+      "name": "Cyclone",
+      "category": "smg"
+    },
+    "callisto": {
+      "name": "Callisto NTG",
+      "category": "smg"
+    },
+    "rcp120": {
+      "name": "RC-P120",
+      "category": "smg"
+    },
+    "laptop_gun": {
+      "name": "Laptop Gun",
+      "category": "rifle"
+    },
+    "dragon": {
+      "name": "Dragon",
+      "category": "rifle"
+    },
+    "k7_avenger": {
+      "name": "K7 Avenger",
+      "category": "rifle"
+    },
+    "ar34": {
+      "name": "AR34",
+      "category": "rifle"
+    },
+    "superdragon": {
+      "name": "SuperDragon",
+      "category": "rifle"
+    },
+    "shotgun": {
+      "name": "Shotgun",
+      "category": "heavy"
+    },
+    "reaper": {
+      "name": "Reaper",
+      "category": "heavy"
+    },
+    "sniper_rifle": {
+      "name": "Sniper Rifle",
+      "category": "rifle"
+    },
+    "farsight": {
+      "name": "FarSight XR-20",
+      "category": "heavy"
+    },
+    "devastator": {
+      "name": "Devastator",
+      "category": "heavy"
+    },
+    "rocket_launcher": {
+      "name": "Rocket Launcher",
+      "category": "heavy"
+    },
+    "slayer": {
+      "name": "Slayer",
+      "category": "heavy"
+    },
+    "combat_knife": {
+      "name": "Combat Knife",
+      "category": "melee"
+    },
+    "crossbow": {
+      "name": "Crossbow",
+      "category": "stealth"
+    },
+    "tranquilizer": {
+      "name": "Tranquilizer",
+      "category": "stealth"
+    },
+    "laser": {
+      "name": "Laser",
+      "category": "special"
+    },
+    "grenade": {
+      "name": "Grenade",
+      "category": "explosive"
+    },
+    "nbomb": {
+      "name": "N-Bomb",
+      "category": "explosive"
+    },
+    "timed_mine": {
+      "name": "Timed Mine",
+      "category": "explosive"
+    },
+    "proximity_mine": {
+      "name": "Proximity Mine",
+      "category": "explosive"
+    },
+    "remote_mine": {
+      "name": "Remote Mine",
+      "category": "gadget"
+    },
+    "combat_boost": {
+      "name": "Combat Boost",
+      "category": "gadget"
+    },
+    "pp9i": {
+      "name": "PP9i",
+      "category": "classic"
+    },
+    "cc13": {
+      "name": "CC13",
+      "category": "classic"
+    },
+    "kl01313": {
+      "name": "KL01313",
+      "category": "classic"
+    },
+    "kf7_special": {
+      "name": "KF7 Special",
+      "category": "classic"
+    },
+    "zzt": {
+      "name": "ZZT (9mm)",
+      "category": "classic"
+    },
+    "dmc": {
+      "name": "DMC",
+      "category": "classic"
+    },
+    "ar53": {
+      "name": "AR53",
+      "category": "classic"
+    },
+    "rcp45": {
+      "name": "RC-P45",
+      "category": "classic"
+    },
+    "psychosis_gun": {
+      "name": "Psychosis Gun",
+      "category": "special"
+    },
+    "night_vision": {
+      "name": "Night Vision",
+      "category": "gadget"
+    },
+    "eyespy": {
+      "name": "CamSpy",
+      "category": "gadget"
+    },
+    "xray_scanner": {
+      "name": "X-Ray Scanner",
+      "category": "gadget"
+    },
+    "ir_scanner": {
+      "name": "IR Scanner",
+      "category": "gadget"
+    },
+    "cloaking_device": {
+      "name": "Cloaking Device",
+      "category": "gadget"
+    },
+    "horizon_scanner": {
+      "name": "Horizon Scanner",
+      "category": "gadget"
+    },
+    "tester": {
+      "name": "Analyzer",
+      "category": "gadget"
+    },
+    "ecmmine": {
+      "name": "ECM Mine",
+      "category": "gadget"
+    },
+    "data_uplink": {
+      "name": "Data Uplink",
+      "category": "gadget"
+    },
+    "reprogrammer": {
+      "name": "Reprogrammer",
+      "category": "gadget"
+    },
+    "president_scanner": {
+      "name": "Presidential Scanner",
+      "category": "key_item"
+    },
+    "door_decoder": {
+      "name": "Door Decoder",
+      "category": "gadget"
+    },
+    "autosurgeon": {
+      "name": "Maian Medpack",
+      "category": "key_item"
+    },
+    "explosives": {
+      "name": "Mining Explosives",
+      "category": "gadget"
+    },
+    "skedar_bomb": {
+      "name": "Skedar Bomb",
+      "category": "gadget"
+    },
+    "comms_rider": {
+      "name": "Comms Rider",
+      "category": "gadget"
+    },
+    "tracer_bug": {
+      "name": "Tracer Bug",
+      "category": "gadget"
+    },
+    "target_amplifier": {
+      "name": "Target Amplifier",
+      "category": "gadget"
+    },
+    "disguise_lab": {
+      "name": "Lab Technician Disguise",
+      "category": "disguise"
+    },
+    "disguise_stewardess": {
+      "name": "Stewardess Uniform",
+      "category": "disguise"
+    },
+    "flight_plans": {
+      "name": "Flight Plans",
+      "category": "key_item"
+    },
+    "research_tape": {
+      "name": "Research Data Tape",
+      "category": "key_item"
+    },
+    "backup_disk": {
+      "name": "Dr. Caroll Backup Disk",
+      "category": "key_item"
+    },
+    "keycard_1": {
+      "name": "Security Keycard A",
+      "category": "key_item"
+    },
+    "keycard_2": {
+      "name": "Security Keycard B",
+      "category": "key_item"
+    },
+    "keycard_3": {
+      "name": "Security Keycard C",
+      "category": "key_item"
+    },
+    "keycard_4": {
+      "name": "Security Keycard D",
+      "category": "key_item"
+    },
+    "keycard_5": {
+      "name": "Security Keycard E",
+      "category": "key_item"
+    },
+    "keycard_6": {
+      "name": "Security Keycard F",
+      "category": "key_item"
+    },
+    "keycard_7": {
+      "name": "Security Keycard G",
+      "category": "key_item"
+    },
+    "keycard_8": {
+      "name": "Security Keycard H",
+      "category": "key_item"
+    },
+    "suitcase": {
+      "name": "Equipment Suitcase",
+      "category": "key_item"
+    },
+    "briefcase": {
+      "name": "Equipment Briefcase",
+      "category": "key_item"
+    },
+    "shield_tech": {
+      "name": "Experimental Shield Tech",
+      "category": "key_item"
+    },
+    "necklace": {
+      "name": "Cassandra's Keycode Necklace",
+      "category": "key_item"
+    },
+    "hammer": {
+      "name": "Tool",
+      "category": "key_item"
+    },
+    "screwdriver": {
+      "name": "Screwdriver",
+      "category": "key_item"
+    },
+    "watch_laser": {
+      "name": "Watch Laser",
+      "category": "special"
+    }
+  },
+  "chips": [
+    {
+      "id": "pd-gadget-check",
+      "label": "\u2756 Which gadget do I use here?",
+      "prompt": "Based on my current incomplete objectives and inventory, which gadget or item is meant for my next objective, without spoiling later stages?"
+    },
+    {
+      "id": "pd-difficulty-diff",
+      "label": "\u25c8 Explain my difficulty objectives",
+      "prompt": "Briefly summarize what my current difficulty setting requires in this mission that's still incomplete."
+    }
+  ]
+}

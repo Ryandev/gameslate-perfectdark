@@ -1,0 +1,124 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { checkCatalogue, packViewsFor, type GameState } from '@gameslate/sdk';
+import { buildPlugin } from '@gameslate/sdk/build';
+import {
+    inspectPlugin,
+    loadQuickJs,
+    readPluginManifest,
+    type InspectedPlugin,
+} from '@gameslate/sdk/host';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { fakePdProcess } from './perfect-dark/fake-pd.js';
+import { PD_STRUCT_OFFSETS_514BF7A as O } from './perfect-dark/offsets.js';
+import perfectDarkPack from './perfect-dark/pack.js';
+import { perfectDarkPlugin } from './perfect-dark/source.js';
+
+/*
+ * The plugin as the core runs it: built with the sdk's builder, checked and loaded by the sdk's
+ * host (the core's own sandbox), and compared with the same code run natively. Moved from the
+ * core's tests/sandbox-plugins.test.ts.
+ */
+
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'perfect-dark-sandbox-'));
+let plugin: InspectedPlugin;
+
+beforeAll(async () => {
+    await buildPlugin({ srcDir: path.resolve(__dirname), outDir: out, testedWith: ['test'] });
+    const read = readPluginManifest(out);
+    if ('problem' in read) throw new Error(read.problem);
+    const inspected = inspectPlugin(await loadQuickJs(), out, read.manifest, {
+        coreVersion: 'test',
+        log: () => {},
+    });
+    if (typeof inspected === 'string') throw new Error(inspected);
+    plugin = inspected;
+}, 60_000);
+
+const BASE = 0x100000n;
+/* pd.x86_64, the NTSC build the offsets were verified against */
+const NTSC_FINAL = '78eeb068a6707049c30a08e925e643cc3cab9e6c';
+const SYMBOLS = {
+    g_Vars: BASE,
+    g_StageNum: BASE + 0x800n,
+    g_StageFlags: BASE + 0x810n,
+    g_Difficulty: BASE + 0x820n,
+    g_ObjectiveStatuses: BASE + 0x830n,
+    g_ObjectiveLastIndex: BASE + 0x870n,
+    g_ChrSlots: BASE + 0x880n,
+    g_NumChrSlots: BASE + 0x890n,
+};
+const PLAYER = BASE + 0x1000n;
+const PLAYER_PROP = BASE + 0x3000n;
+const SLOTS = BASE + 0x3100n;
+const GUARD_PROP = BASE + 0x3600n;
+
+/* Joanna in Chicago on Special Agent with one objective done, the reprogrammer in hand and a
+ * guard nearby: every struct the session reads. */
+function chicago() {
+    const p = fakePdProcess(BASE, 0x4000, new Map(Object.entries(SYMBOLS)), NTSC_FINAL);
+    const g = (o: number) => SYMBOLS.g_Vars + BigInt(o);
+    p.i32(g(O.g_vars.lvframenum), 420);
+    p.ptr(g(O.g_vars.currentplayer), PLAYER);
+    p.i32(g(O.g_vars.tickmode), 1);
+    p.i32(SYMBOLS.g_StageNum, 0x1d);
+    p.u32(SYMBOLS.g_StageFlags, 0x800);
+    p.i32(SYMBOLS.g_Difficulty, 1);
+    p.i32(SYMBOLS.g_ObjectiveLastIndex, 2);
+    p.u32(SYMBOLS.g_ObjectiveStatuses, 1);
+    const pl = (o: number) => PLAYER + BigInt(o);
+    p.ptr(pl(O.player.prop), PLAYER_PROP);
+    p.f32(pl(O.player.bondhealth), 0.75);
+    p.f32(pl(O.player.apparentarmour), 0.5);
+    p.f32(pl(O.player.vv_theta), 90);
+    p.i8(pl(O.player.gunctrl_weaponnum), 0x37);
+    p.i32(pl(O.player.gunheldarr), 0x37);
+    p.i16(pl(O.player.floorroom), 12);
+    p.f32(PLAYER_PROP + BigInt(O.prop.pos), -1412);
+    p.f32(PLAYER_PROP + BigInt(O.prop.pos + 4), -75);
+    p.f32(PLAYER_PROP + BigInt(O.prop.pos + 8), 1930);
+    p.i16(PLAYER_PROP + BigInt(O.prop.rooms), 78);
+    p.ptr(SYMBOLS.g_ChrSlots, SLOTS);
+    p.i32(SYMBOLS.g_NumChrSlots, 1);
+    p.i16(SLOTS + BigInt(O.chrdata.chrnum), 7);
+    p.i16(SLOTS + BigInt(O.chrdata.bodynum), 0x6e);
+    p.ptr(SLOTS + BigInt(O.chrdata.prop), GUARD_PROP);
+    p.ptr(SLOTS + BigInt(O.chrdata.model), 0x200000n);
+    p.u8(GUARD_PROP + BigInt(O.prop.type), 3);
+    p.f32(GUARD_PROP + BigInt(O.prop.pos), -1300);
+    p.i16(GUARD_PROP + BigInt(O.prop.rooms), 78);
+    return p.memory;
+}
+
+const withoutClock = (s: GameState | null | undefined) =>
+    s ? { ...s, provenance: { ...s.provenance, asOf: 0 } } : s;
+
+describe('in the sandbox', () => {
+    it('is accepted by the core, with no warnings, and its catalogue is whole', () => {
+        expect(plugin.live.sources.map(s => s.gameId)).toEqual(['perfect-dark']);
+        expect(plugin.warnings).toEqual([]);
+        for (const pack of plugin.live.packs) expect(checkCatalogue(pack.catalogue)).toEqual([]);
+    });
+
+    it('decodes the PC port exactly as natively, poll after poll', () => {
+        const boxed = plugin.live.sources[0]?.createSession(chicago());
+        const native = perfectDarkPlugin.createSession(chicago());
+        /* the player is read once the stage number has held for two polls */
+        const polls = [1, 2, 3].map(() => [boxed?.poll(), native?.poll()]);
+        for (const [b, n] of polls) expect(withoutClock(b)).toEqual(withoutClock(n));
+        const last = polls[2]?.[0];
+        expect(last).toMatchObject({
+            locationId: 'chicago',
+            difficulty: 'special_agent',
+            objectives: { obj_0: 'complete' },
+            counters: { healthPct: 75, shieldPct: 50 },
+        });
+        expect(last?.inventory).toContain('reprogrammer');
+        expect(last?.enemies?.length).toBe(1);
+        const pack = plugin.live.packs[0];
+        expect(pack && last && packViewsFor(pack, last)).toEqual(
+            last && packViewsFor(perfectDarkPack, last),
+        );
+    });
+});

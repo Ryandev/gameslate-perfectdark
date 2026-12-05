@@ -1,0 +1,93 @@
+/* One stage's map: its layers, each with its floorplan, affine and landmarks. */
+import type { MapLandmark, MapLayer } from '@gameslate/sdk';
+import { num } from '../../py.js';
+import type { Stage } from '../data/stages.js';
+import type { Background } from './background.js';
+import type { Cluster } from './clusters.js';
+import { PIN_MARGIN, inViewBox, pickLandmarks, type Landmark, type Vec3 } from './landmarks.js';
+import type { Pin } from './pins.js';
+
+const VIEW_BOX: [number, number] = [1000, 950];
+const HYSTERESIS_MS = 500;
+/* Joanna's vv_theta turns the arrow clockwise from up, half a turn out (checked live in Chicago) */
+const HEADING_OFFSET_DEG = 180;
+
+export interface StageMap {
+    bgi: Background;
+    spawn: Vec3 | undefined;
+    pins: Pin[];
+    /** layers (by floorplan id) that show these landmarks instead of generated ones */
+    placed: ReadonlyMap<string, Landmark[]>;
+}
+
+const inRange = (y: number, [lo, hi]: [number, number]): boolean => lo <= y && y <= hi;
+
+function toMapLandmark(lm: Landmark): MapLandmark {
+    const world: [number, number, number] = [
+        num(lm.world[0] ?? 0),
+        num(lm.world[1] ?? 0),
+        num(lm.world[2] ?? 0),
+    ];
+    const { id, label, kind, requiresObjective, spoilerFree } = lm;
+    const out: MapLandmark = { id, label, world, kind };
+    if (requiresObjective !== undefined) out.requiresObjective = requiresObjective;
+    if (spoilerFree !== undefined) out.spoilerFree = spoilerFree;
+    return out;
+}
+
+function pinToLandmark(pin: Pin): Landmark {
+    const { id, label, world, kind, requiresObjective, spoilerFree } = pin;
+    return requiresObjective === undefined
+        ? { id, label, world, kind, spoilerFree }
+        : { id, label, world, kind, requiresObjective, spoilerFree };
+}
+
+/* A pin on a known room belongs to that room's layer, else (or if the room is on another
+ * layer of a multi-layer map) to the layer whose height range holds it. */
+function isPinOnLayer(pin: Pin, cluster: Cluster, layerCount: number): boolean {
+    const y = num(pin.world[1]);
+    const yFits = inRange(y, cluster.yRange);
+    if (pin.room === null) return yFits || layerCount === 1;
+    return cluster.rooms.includes(pin.room) || (layerCount > 1 && yFits);
+}
+
+function layerLandmarks(cluster: Cluster, m: StageMap): Landmark[] {
+    const placed = m.placed.get(cluster.slug);
+    if (placed) return placed;
+    const layerCount = m.bgi.clusters.length;
+    const spawnOnLayer =
+        m.spawn !== undefined && (inRange(num(m.spawn[1]), cluster.yRange) || layerCount === 1);
+    const landmarks = pickLandmarks(m.bgi, cluster.rooms, spawnOnLayer ? m.spawn : undefined);
+    for (const pin of m.pins) {
+        if (!inViewBox(m.bgi.transform, pin.world[0], pin.world[2], PIN_MARGIN)) continue;
+        if (isPinOnLayer(pin, cluster, layerCount)) landmarks.push(pinToLandmark(pin));
+    }
+    return landmarks;
+}
+
+/** The floorplan id of each of a stage's layers is its cluster's slug (maps/<slug>.svg). */
+export function stageMap(
+    stage: Stage,
+    m: StageMap,
+): { viewBox: [number, number]; hysteresisMs: number; layers: MapLayer[] } {
+    const affine = m.bgi.affine.map(num);
+    const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = affine;
+    return {
+        viewBox: VIEW_BOX,
+        hysteresisMs: HYSTERESIS_MS,
+        layers: m.bgi.clusters.map((cluster, i) => ({
+            id: cluster.slug.startsWith(`${stage.locId}-`)
+                ? cluster.slug
+                : `${stage.locId}-${cluster.slug}`,
+            name: cluster.name,
+            priority: i + 1,
+            rooms: cluster.rooms,
+            yRange: cluster.yRange,
+            svg: `maps/${cluster.slug}.svg`,
+            affine: [a, b, c, d, e, f],
+            headingOffsetDeg: HEADING_OFFSET_DEG,
+            headingSign: 1,
+            landmarks: layerLandmarks(cluster, m).map(toMapLandmark),
+        })),
+    };
+}

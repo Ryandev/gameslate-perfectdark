@@ -1,0 +1,1956 @@
+{
+  "schemaVersion": 1,
+  "gameId": "perfect-dark",
+  "hints": [
+    {
+      "id": "ci-hub-explore",
+      "locationIds": [
+        "ci_training"
+      ],
+      "requires": {},
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Explore the Institute: its training rooms teach you the weapons and gadgets you'll carry on missions.",
+        "2": "The Firing Range trains weapons, the Device Lab teaches each gadget, and the holo-training room runs combat simulations.",
+        "3": "Visit the Firing Range, the Device Lab and the holo-training room in turn; a gadget is easier to use in the field once its device training is done."
+      }
+    },
+    {
+      "id": "defection-obj0-internal-hub",
+      "locationIds": [
+        "defection"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The hub that runs the cameras is on one of the top floors, close to where you land. An ECM Mine only jams it when stuck onto it, and only for about a minute.",
+        "2": "From the roof door, go down the ramp. At the bottom, the hub is on the wall to your left: throw an ECM Mine onto it.",
+        "3": "Shoot the camera by the roof door before you drop in, and the cameras inside the room; then go down the ramp and stick an ECM Mine on the hub on the left-hand wall."
+      }
+    },
+    {
+      "id": "defection-obj1-necklace",
+      "locationIds": [
+        "defection"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The access key on Cassandra's necklace only works while she is alive \u2014 knock her out rather than kill her.",
+        "2": "Clear the guards on Cassandra's floor, then go into her office unarmed (or pistol-whip) and knock her out. Leave her secretary alive too.",
+        "3": "On Perfect Agent her door is locked: press the button on the desk near it. Then knock Cassandra out without killing her and pick up the necklace she drops."
+      }
+    },
+    {
+      "id": "defection-obj2-download",
+      "locationIds": [
+        "defection"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The executive who runs Dr. Caroll's project is meeting two floors below where you start. Let him lead you to his office instead of shooting him.",
+        "2": "Wait for the phone call, then get close to him without firing: Joanna makes him take you upstairs and log in to his computer.",
+        "3": "Once he has logged in, knock him out and use the Data Uplink on his terminal until the download finishes."
+      }
+    },
+    {
+      "id": "defection-obj3-ext-comms",
+      "locationIds": [
+        "defection"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Your second ECM Mine is for the comms gear in the security room down at the foot of the tower.",
+        "2": "Ride a lift down to the ground floor, cross the foyer and take the stairs down; the security room is behind the right-hand door.",
+        "3": "Clear the guards in the security room, then stick your second ECM Mine on the hub low on the left-hand wall."
+      }
+    },
+    {
+      "id": "defection-obj4-lab-agent",
+      "locationIds": [
+        "defection"
+      ],
+      "requires": {
+        "difficulties": [
+          "agent"
+        ],
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The hidden lift down to the lab is somewhere on the foyer level, at the bottom of the tower.",
+        "2": "Take the stairs down to Cassandra's floor and ride a lift to the ground floor.",
+        "3": "On the ground floor, go left through a door, past the guards in the room beyond, then turn right: a section of wall slides open onto the lab lift on the right."
+      }
+    },
+    {
+      "id": "defection-obj5-lab-sapa",
+      "locationIds": [
+        "defection"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_5"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Once your upper-floor work is done, head for the foyer level: the hidden lift to the lab is down there.",
+        "2": "From the foyer, go through the door in the corner and clear the guards beyond it.",
+        "3": "Past those guards a wall panel slides aside; the lab lift is behind it, on the right."
+      }
+    },
+    {
+      "id": "investigation-obj0-isotope",
+      "locationIds": [
+        "investigation"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Don't walk up to the isotope yourself: the CamSpy can fly in and photograph it.",
+        "2": "Fight through to the isotope room, then launch the CamSpy at its door and fly it in.",
+        "3": "Hover the CamSpy up to the isotope and take a picture with it."
+      }
+    },
+    {
+      "id": "investigation-obj1-robots",
+      "locationIds": [
+        "investigation"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The cleaning robots can switch off the lab's defences for you, but they have to be set going first.",
+        "2": "Follow a cleaning robot to the hidden wall panel it opens. Below, break the glass over the hole in the big room and drop down.",
+        "3": "Down there, use the large terminal behind the idle robot, then the second terminal along the left-hand corridor. Later, stay right next to the robot as it passes through the laser corridor."
+      }
+    },
+    {
+      "id": "investigation-obj2-experiments",
+      "locationIds": [
+        "investigation"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Shutting the experiments down yourself risks the alarm; get the scientists to do it, and keep them alive.",
+        "2": "There are three experiments, each with a scientist. Clear the guards near each one, then have the scientist switch his experiment off.",
+        "3": "The third scientist, behind a large door, goes for the alarm: knock him out first, then try the terminals in his room until the experiment stops."
+      }
+    },
+    {
+      "id": "investigation-obj3-tech",
+      "locationIds": [
+        "investigation"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Three prototype projects are nearly finished in these labs; pick up each one as you go.",
+        "2": "Check the tables in the side rooms and labs you pass rather than rushing for the final sector.",
+        "3": "One prototype is the experimental shield, lying on a table in a small lab at the end of a corridor."
+      }
+    },
+    {
+      "id": "investigation-obj4-caroll",
+      "locationIds": [
+        "investigation"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Dr. Caroll is held in sector four, the final lab sector,, past the systems that keep intruders out.",
+        "2": "Get through the laser corridor, then hack the terminal beside the locked door with the Data Uplink to open it.",
+        "3": "Beyond the uplink door, clear the guards, then deal with the sentry guns covering the last door and open it."
+      }
+    },
+    {
+      "id": "extraction-obj0-foyer",
+      "locationIds": [
+        "extraction"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The lights are out when you start, but they won't stay out \u2014 move fast with Night Vision on.",
+        "2": "Use Night Vision to clear the guards in the foyer, then call a lift.",
+        "3": "Take the left-hand lift; switch Night Vision off before the power returns."
+      }
+    },
+    {
+      "id": "extraction-obj1-office-lift",
+      "locationIds": [
+        "extraction"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Someone shut down the lift you need from a computer on the lowest office floor; switch it back on there.",
+        "2": "Clear the guards in the office next to the locked doors to the lifts.",
+        "3": "Use the desk terminal in that office; the lift starts working again."
+      }
+    },
+    {
+      "id": "extraction-obj2-hovercopter",
+      "locationIds": [
+        "extraction"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "A dataDyne gunship circles the tower; you'll need something heavier than a gun to bring it down.",
+        "2": "Find the Rocket Launcher (on Cassandra's floor on Special Agent; in the foyer security room on Perfect Agent).",
+        "3": "Shoot out a window, wait for the gunship to line up outside it, and fire a rocket straight at it."
+      }
+    },
+    {
+      "id": "extraction-obj3-bodyguards",
+      "locationIds": [
+        "extraction"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Cassandra's bodyguards block the way to the helipad; expect a fight on the upper floors and the roof.",
+        "2": "They carry shotguns and hide behind desks and barricades. On the roof the lights go out and they open fire.",
+        "3": "On the roof, shoot the guard by the light switch and use the switch to throw the others off; clear any left on the upper floors too."
+      }
+    },
+    {
+      "id": "extraction-obj4-helipad",
+      "locationIds": [
+        "extraction"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Your ride is waiting at the very top of the building. Bring Dr. Caroll.",
+        "2": "Go through the door to the roof and up the ramps.",
+        "3": "Follow the ramps up onto the helipad once the bodyguards are down; lead Dr. Caroll up when the way is clear."
+      }
+    },
+    {
+      "id": "villa-obj0-negotiator",
+      "locationIds": [
+        "villa"
+      ],
+      "requires": {
+        "difficulties": [
+          "agent",
+          "special_agent"
+        ],
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Move at once: two dataDyne soldiers are about to shoot the negotiator.",
+        "2": "The soldiers are down on the pier. Get to the cliff edge as soon as you start.",
+        "3": "From the cliff edge, zoom in with the Sniper Rifle and drop both soldiers on the pier before they fire."
+      }
+    },
+    {
+      "id": "villa-obj1-snipers",
+      "locationIds": [
+        "villa"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The villa's roofs, walls and the rocks around it hide several snipers.",
+        "2": "Check the roofs, the front entrance, the far wall and the rocky tunnels behind the observatory.",
+        "3": "Clear the tunnels first, then use a scope from the stairs facing the villa to pick off the roof snipers; step back from the villa to spot the last one."
+      }
+    },
+    {
+      "id": "villa-obj2-wind-gen",
+      "locationIds": [
+        "villa"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The power was switched off from below the villa; restore it to open the way to the lower basement.",
+        "2": "Behind the kitchen, take the stairs and the brown door in the left-hand wall down to the basement.",
+        "3": "In the room with two generators, clear the guards and use both switches; then clear the guards at the wind generator and use the switch on its side."
+      }
+    },
+    {
+      "id": "villa-obj3-hackers",
+      "locationIds": [
+        "villa"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "dataDyne hackers are using terminals inside the villa to reach Institute files. Stop them quickly, and leave the terminals in one piece.",
+        "2": "There are three: one in a small room off the dining-room corridor, two in a large room upstairs.",
+        "3": "For the pair, go up the main entrance stairs and through the opening on the left. Take the hackers out without shooting the terminals."
+      }
+    },
+    {
+      "id": "villa-obj4-capture-guard",
+      "locationIds": [
+        "villa"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Institute wants one of the dataDyne soldiers alive for questioning.",
+        "2": "Any guard will do, at any point in the mission: knock him out rather than kill him.",
+        "3": "Get close to a lone guard, disarm or punch him, and keep hitting him until he falls unconscious."
+      }
+    },
+    {
+      "id": "villa-obj5-carrington",
+      "locationIds": [
+        "villa"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_5"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Once the power is back, Daniel Carrington is held somewhere below the villa.",
+        "2": "From the wind generator, take the stairs opposite it down to the wine cellars.",
+        "3": "Clear the cellars and the corridor beyond; the last guard drops a key card that opens the door to Carrington."
+      }
+    },
+    {
+      "id": "chicago-obj0-drop-point",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The recon team hid an equipment case for you down in the storm drains.",
+        "2": "Slip through the gap in the fence by the dumpster on the main road and go down into the empty drain.",
+        "3": "Follow the drain right, crouch under the low opening and keep going until you reach the grate: the briefcases lie under it."
+      }
+    },
+    {
+      "id": "chicago-obj1-limo-need-gear",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1",
+          "obj_0"
+        ]
+      },
+      "excludes": {
+        "inventory": [
+          "tracer_bug"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You don't have the tracking bug for the limousine yet \u2014 retrieve your drop-point briefcase first.",
+        "2": "The Tracer Bug is in the drop-point equipment; pick it up before you go near the limousine.",
+        "3": "Collect the drop-point briefcases in the storm drain first, and be quick: the limousine leaves after about two minutes."
+      }
+    },
+    {
+      "id": "chicago-obj1-limo-place",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ],
+        "inventory": [
+          "tracer_bug"
+        ]
+      },
+      "excludes": {
+        "flags": [
+          "tracerbug_placed"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The black limousine on the main street leaves about two minutes in; bug it before then.",
+        "2": "Don't let the civilian near the limousine see you throw the bug.",
+        "3": "Throw the Tracer Bug at the front of the limousine while no one is looking; an open drain cover beneath it is another way to reach it."
+      }
+    },
+    {
+      "id": "chicago-obj2-escape-mine",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ],
+        "inventory": [
+          "remote_mine"
+        ]
+      },
+      "excludes": {
+        "flags": [
+          "mine_placed"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "An old fire escape at the back of the G5 Building is your way out later: prepare it now, but don't set it off.",
+        "2": "Go through the tunnel into the alley behind the building and clear the guards on the stairway.",
+        "3": "Stick the Remote Mine on a blocked-up door on the fire escape (the lower one is the easier exit later) and leave it undetonated."
+      }
+    },
+    {
+      "id": "chicago-obj3-diversion-reprogram",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ],
+        "inventory": [
+          "reprogrammer"
+        ]
+      },
+      "excludes": {
+        "flags": [
+          "taxi_reprogrammed",
+          "diversion_created"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The guards at the G5 entrance need a reason to leave. The cab parked nearby has an autopilot you can tamper with.",
+        "2": "Reach the cab from below: follow the drain with running water through the small wall opening and open the red grate above.",
+        "3": "Keep out of the security robot's sight, then use the Reprogrammer on the cab."
+      }
+    },
+    {
+      "id": "chicago-obj3-diversion-wait",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ],
+        "flags": [
+          "taxi_reprogrammed"
+        ]
+      },
+      "excludes": {
+        "flags": [
+          "diversion_created"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The cab is reprogrammed; let it do its work.",
+        "2": "Stay out of the security robot's way while the cab drives off on its own.",
+        "3": "The cab crashes nearby and the guards from the G5 entrance go to look; that is your chance."
+      }
+    },
+    {
+      "id": "chicago-obj4-enter-g5",
+      "locationIds": [
+        "chicago"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ],
+        "flags": [
+          "diversion_created"
+        ]
+      },
+      "excludes": {
+        "flags": [
+          "in_elevator"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "With the guards drawn off, head for the G5 car park entrance \u2014 and harm no civilians.",
+        "2": "One guard controls a panel that locks the lift; stop him before he uses it.",
+        "3": "Enter by the right-hand opening at the car park entrance; the panel guard is just around the left-hand corner. Then take the car park lift."
+      }
+    },
+    {
+      "id": "g5-obj0-damping",
+      "locationIds": [
+        "g5_building"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Something in the building's car park blocks the CamSpy's transmissions; switch it off.",
+        "2": "Go down the stairs past a guard to a small room with the generator straight ahead. Guards hide in there, one behind a pillar.",
+        "3": "Clear the guards and use the generator's console. Don't shoot the generator or the computers around it: that fails the mission."
+      }
+    },
+    {
+      "id": "g5-obj1-lasers",
+      "locationIds": [
+        "g5_building"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Laser grids guard the route to the meeting room; their controls are in a room of their own.",
+        "2": "Find the laser control room behind a locked door, reached through the openings off the catwalk.",
+        "3": "Quietly take out the guards inside, then flip the small wall switches off one by one \u2014 every one except the alarm."
+      }
+    },
+    {
+      "id": "g5-obj2-meeting",
+      "locationIds": [
+        "g5_building"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Don't walk into the meeting yourself: the CamSpy can record it unseen.",
+        "2": "There is a hole in a wall that the CamSpy fits through, beyond the locked door off the catwalk.",
+        "3": "Park the CamSpy at the hole, then fly it in to record the meeting (on Special and Perfect Agent, start the safe first and send it in while the safe works)."
+      }
+    },
+    {
+      "id": "g5-obj3-safe",
+      "locationIds": [
+        "g5_building"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "A backup of Dr. Caroll's personality is kept in a safe in this building.",
+        "2": "Plant the Door Decoder on the keypad on the right-hand wall of the safe room. It takes about fifty seconds.",
+        "3": "Hold off the guards that keep coming while the decoder works, then take the disk from the shelf in the safe."
+      }
+    },
+    {
+      "id": "g5-obj4-exit",
+      "locationIds": [
+        "g5_building"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Remember the door you mined in Chicago? That is your way out.",
+        "2": "Set off the Remote Mine to blow the blocked-up door open.",
+        "3": "Head for the hole the mine made: out of the safe room if you mined the lower door, up the stairwell if it was the upper one, then out onto the fire escape."
+      }
+    },
+    {
+      "id": "infil-obj0-radar",
+      "locationIds": [
+        "infiltration"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The radar has to be destroyed with explosives, and its control unit is underground.",
+        "2": "Grenade the turrets on the radar walls and open the gate from the guard tower; the radar bunker is entered from the surface.",
+        "3": "Climb down into the bunker, plant explosives on the control console, then get back up the ladder before they go off."
+      }
+    },
+    {
+      "id": "infil-obj1-comms",
+      "locationIds": [
+        "infiltration"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Your link to the Institute dies underground unless you bug the dish outside, close to the entrance on foot.",
+        "2": "The antenna stands outside the base, past the tunnel and the guard tower. A button on its side lowers it.",
+        "3": "Lower the antenna with its side button, then throw the Comms Rider onto the dish."
+      }
+    },
+    {
+      "id": "infil-obj2-interceptors",
+      "locationIds": [
+        "infiltration"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The robot interceptors sit on the ground; there are more than the Institute's satellite photo showed.",
+        "2": "Look on the helipad within the base, and in the wall alcoves next to the antenna.",
+        "3": "Three in all: one on the helipad by the technician and two in the wall alcoves (the third alcove holds a hoverbike). Each takes about a full clip."
+      }
+    },
+    {
+      "id": "infil-obj3-lift",
+      "locationIds": [
+        "infiltration"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The hangar lift needs a key card, and a maintenance technician has one.",
+        "2": "Knock the technician out (don't kill him) and take his key card.",
+        "3": "Call the lift up with the switch by the hangar doors, deal with any guards riding it, and take it down."
+      }
+    },
+    {
+      "id": "infil-obj4-spy",
+      "locationIds": [
+        "infiltration"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Institute spy is dressed as a guard somewhere on the two main hangar levels \u2014 check before you shoot.",
+        "2": "He is behind a door beneath the ramp, toward the back of the lower hangar.",
+        "3": "In the lower hangar, jump off the walkway where it has no railing, run to the door beneath and push past the guards coming out."
+      }
+    },
+    {
+      "id": "rescue-obj0-records",
+      "locationIds": [
+        "rescue"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The research database sits behind a locked door where the main corridor ends. It needs a virus first, then destroying.",
+        "2": "Go up the sloping corridor, deal with the guards and the turret at the locked door, and hack the console inside with the Data Uplink.",
+        "3": "The virus makes doors misbehave. Then go back down the sloping corridor, clear the right-hand door and destroy the records console."
+      }
+    },
+    {
+      "id": "rescue-obj1-evidence",
+      "locationIds": [
+        "rescue"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Find the cold-storage room and confirm the fate of the craft's other passengers.",
+        "2": "In the cryo room, a switch on the left-hand wall raises a pod.",
+        "3": "Raise the pod, then scan the body inside with the X-Ray Scanner until the objective completes. Be quick: there is a time limit."
+      }
+    },
+    {
+      "id": "rescue-obj2-disguise",
+      "locationIds": [
+        "rescue"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You'll get further looking like a lab technician \u2014 but the disguise won't last long, so move fast once it's on.",
+        "2": "Knock out the technician in the shower area to get the uniform (on Agent, a technician drops it once the Dragon blows a wall open). On Perfect Agent it is in one of the lockers: the X-Ray Scanner finds it.",
+        "3": "Put the uniform on from your inventory and switch to unarmed; the guard at the autopsy lab door then lets you in."
+      }
+    },
+    {
+      "id": "rescue-obj3-autopsy",
+      "locationIds": [
+        "rescue"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The autopsy lab only opens to the right key card, and not every card works.",
+        "2": "In your disguise, get past the door guard, then deal with the technicians inside.",
+        "3": "Knock out the technicians; the one in the glassed-off area carries the key card you need."
+      }
+    },
+    {
+      "id": "rescue-obj4-survivor",
+      "locationIds": [
+        "rescue"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The survivor is in the glassed-off autopsy chamber, and time is short once you are spotted.",
+        "2": "Once the disguise fails, clear the guards and technicians in the outer lab with explosives.",
+        "3": "The last guard drops a key card: use it on the glassed-off chamber to reach the survivor."
+      }
+    },
+    {
+      "id": "escape-obj0-medpack",
+      "locationIds": [
+        "escape"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "A Maian medical device can wake Elvis safely; it was taken from the wreck to Area 51's labs.",
+        "2": "Look across the canyon bridge, in a room with barrels.",
+        "3": "The medpack is on top of the barrels in a room past the canyon bridge."
+      }
+    },
+    {
+      "id": "escape-obj1-spy",
+      "locationIds": [
+        "escape"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Jonathan's cover is blown and the patrols are after him: reach him first.",
+        "2": "He is past the canyon bridge (in an alcove on Agent; in the mainframe room on harder settings).",
+        "3": "On Special and Perfect Agent, blow open the alcove window, use the console beyond and carry on to the mainframe room; Jonathan is in its left-hand corner."
+      }
+    },
+    {
+      "id": "escape-obj2-hangar",
+      "locationIds": [
+        "escape"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Jonathan can get you into the secret hangar; your job is to keep the guards off him.",
+        "2": "Take him back to the barrel room; he works on the wall opposite the door.",
+        "3": "Cover him while he works; when he moves to a corner, back off: the wall blows open into the hangar."
+      }
+    },
+    {
+      "id": "escape-obj3-revive",
+      "locationIds": [
+        "escape"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Elvis is still out cold on his stretcher; wake him before you try to leave.",
+        "2": "Find Elvis (in the containment lab on Perfect Agent) and use the medpack on him.",
+        "3": "Stand at the stretcher and hold the medpack on him for about twenty seconds, holding off guards, until it finishes."
+      }
+    },
+    {
+      "id": "escape-obj4-escape",
+      "locationIds": [
+        "escape"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Maian saucer can't get out until the hangar doors open.",
+        "2": "Get Elvis and Jonathan to the saucer; the hangar door controls are on the balcony above.",
+        "3": "Activate both balcony consoles. If Jonathan goes to the saucer too, you leave on the hoverbike through the base instead."
+      }
+    },
+    {
+      "id": "airbase-obj0-disguise",
+      "locationIds": [
+        "air_base"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The stewardess arriving by cable car carries her uniform in her bag. She and her escort aren't part of the plot: don't kill them.",
+        "2": "They are in the cave beyond the base entrance. Knock out the stewardess and both escorts.",
+        "3": "Pick up the uniform she drops, put it on, switch to unarmed and talk to the secretary at the main entrance."
+      }
+    },
+    {
+      "id": "airbase-obj1-checkin",
+      "locationIds": [
+        "air_base"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Don't walk around with your gear: put it in a case and send it on to the plane.",
+        "2": "The suitcase is behind the table in the meeting room on the top floor. Deal with the two office workers before they run.",
+        "3": "Go down the escalator to the luggage rail, stand on its little platform, select the suitcase and drop it on the rail."
+      }
+    },
+    {
+      "id": "airbase-obj2-security",
+      "locationIds": [
+        "air_base"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The disguise fools people, not the scanner that checks your luggage. Stop it raising the alarm.",
+        "2": "Go through the security hallway and the large room beyond, then up the staircase to a room with a console.",
+        "3": "Disarm the dark-uniformed guard there, knock out the other one and use the console."
+      }
+    },
+    {
+      "id": "airbase-obj3-flightplans",
+      "locationIds": [
+        "air_base"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Air Force One's planned route is locked in a safe somewhere in the base.",
+        "2": "Take the brown door beside the security hallway, on its right, and work through the offices.",
+        "3": "Get into the safe room (a broken window is one way in), press the switch in the corner to open the safe, and take the black briefcase."
+      }
+    },
+    {
+      "id": "airbase-obj4-board",
+      "locationIds": [
+        "air_base"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The plane will not wait for you; a lift goes down to its hangar.",
+        "2": "Ride the lift down from the far end of that hallway, then shoot the wall console that runs the hangar lasers.",
+        "3": "Cross the hangar between laser blinks and climb the ladder by the front landing gear (on Agent you can also take the shuttle over the walkways)."
+      }
+    },
+    {
+      "id": "af1-obj0-equipment",
+      "locationIds": [
+        "air_force_one"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Your checked luggage is in the cargo area at the bottom of the plane.",
+        "2": "A technician in the room next to the cargo area carries a key card. Knock him out and take it.",
+        "3": "Use the switch by the crate to raise the cargo platform in the fenced area, then grab the suitcase on it."
+      }
+    },
+    {
+      "id": "af1-obj1-find-president",
+      "locationIds": [
+        "air_force_one"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Find the President's office before Trent does. The Presidential security staff are not enemies.",
+        "2": "Through the kitchen, a food chute leads up to the middle level.",
+        "3": "Climb the chute, go through the door ahead and up the big staircase, then turn left and follow the wall to his room."
+      }
+    },
+    {
+      "id": "af1-obj2-pod",
+      "locationIds": [
+        "air_force_one"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The escape capsule is on the lowest deck. Keep the President out of harm on the way.",
+        "2": "Lead him back down to the food chute room and through the passenger areas, where Trent and his men are.",
+        "3": "Go through the door Trent runs through, take the trapdoor and the ladder down, clear the capsule room and let him in."
+      }
+    },
+    {
+      "id": "af1-obj3-flightpath",
+      "locationIds": [
+        "air_force_one"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The flight crew may be in danger: check on them in the cockpit.",
+        "2": "Clear the guards in the control room and the cockpit early, and the pilots take care of the plane.",
+        "3": "If the pilots are dead, press the autopilot button on the cockpit console."
+      }
+    },
+    {
+      "id": "af1-obj4-ufo",
+      "locationIds": [
+        "air_force_one"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "An alien craft has clamped a tube onto the plane. A mine in the connector frees it.",
+        "2": "The tube joins the plane near the food chute room and the first passenger area.",
+        "3": "Toss the Timed Mine into the tube and stay clear until it blows."
+      }
+    },
+    {
+      "id": "crash-obj0-scanner",
+      "locationIds": [
+        "crash_site"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "A device that tracks the President's health came down with the wreckage. You'll want it.",
+        "2": "It is a suitcase in the snow near the cockpit of the crashed Air Force One.",
+        "3": "Snipe the guard watching the plane from the hillside (his Sniper Rifle is useful), then pick up the suitcase by the cockpit."
+      }
+    },
+    {
+      "id": "crash-obj1-beacon",
+      "locationIds": [
+        "crash_site"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The escape pod has a beacon that will bring rescuers faster.",
+        "2": "The pod lies in a clearing, watched by two guards with their backs to you.",
+        "3": "Knock out both guards, then use the beacon at the side of the pod."
+      }
+    },
+    {
+      "id": "crash-obj2-jammer",
+      "locationIds": [
+        "crash_site"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The jamming comes from one of the crashed craft, not a device on the ground.",
+        "2": "It is the alien ship, reached through a tunnel and guarded by two gun turrets.",
+        "3": "Destroy the turrets from inside the tunnel, plant Remote Mines on the ship either side of its cockpit, and detonate them from cover."
+      }
+    },
+    {
+      "id": "crash-obj3-clone",
+      "locationIds": [
+        "crash_site"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "There are two Presidents out here, and one is a fake. The medical scanner shows both.",
+        "2": "The fake wears no jacket. He is in a cavern under a large hole in a clearing, guarded.",
+        "3": "Throw a Remote Mine down the hole and detonate it, or shoot him from the edge above."
+      }
+    },
+    {
+      "id": "crash-obj4-rescue-pres",
+      "locationIds": [
+        "crash_site"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The real President is in danger in the caves. Keeping him alive is what matters most.",
+        "2": "He is in a large cavern with guard robots, and Trent is trying to kill him.",
+        "3": "Destroy the guard robots, disarm Trent, then lead the President through the tunnel to Elvis's crashed saucer."
+      }
+    },
+    {
+      "id": "pelagic-obj0-power",
+      "locationIds": [
+        "pelagic_ii"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Cutting the ship's main power helps push it off station.",
+        "2": "The switches are on the power core, and only some of them are live.",
+        "3": "Use the X-Ray Scanner on the power core to find the live switches, and turn them off."
+      }
+    },
+    {
+      "id": "pelagic-obj1-labs",
+      "locationIds": [
+        "pelagic_ii"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Institute wants the research and the people doing it, alive.",
+        "2": "The labs are on the science deck.",
+        "3": "Secure the science-deck labs, stunning the scientists and technicians rather than killing them."
+      }
+    },
+    {
+      "id": "pelagic-obj2-gps",
+      "locationIds": [
+        "pelagic_ii"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The ship holds its position with two systems; switching off just one is not enough.",
+        "2": "Find and switch off both the GPS and the autopilot.",
+        "3": "Shut down both the GPS and the autopilot, and avoid hurting the civilian crew while you do."
+      }
+    },
+    {
+      "id": "pelagic-obj3-moonpool",
+      "locationIds": [
+        "pelagic_ii"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The deep submersible has to be called back for you and Elvis.",
+        "2": "You call it back from the sub hangar.",
+        "3": "Find the sub hangar and use its controls to bring the submersible back to the Moon Pool."
+      }
+    },
+    {
+      "id": "pelagic-obj4-elvis",
+      "locationIds": [
+        "pelagic_ii"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Elvis is aboard; you'll need him for the dive.",
+        "2": "Find Elvis, then head back to the Moon Pool with him.",
+        "3": "Meet up with Elvis and get both of you to the Moon Pool for the dive to the seabed."
+      }
+    },
+    {
+      "id": "deepsea-obj0-portals",
+      "locationIds": [
+        "deep_sea"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Cetan ship's teleportals are the way into parts you can't otherwise reach. Elvis can bring them back.",
+        "2": "Get Elvis to the teleportal control room and clear its guards; he does the rest.",
+        "3": "Watch for cloaked guards on the way, and shoot the lantern-shaped locks to open sealed doors."
+      }
+    },
+    {
+      "id": "deepsea-obj1-megaweapon",
+      "locationIds": [
+        "deep_sea"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The megaweapon can be crippled. On easier settings Elvis does it at a console; on Perfect Agent you destroy its power nodes yourself.",
+        "2": "Through the teleportals, guard Elvis at the console while small Skedar attack from the walls.",
+        "3": "On Perfect Agent, shoot out the pillars around the circular room and in the other rooms, including a hidden one; the FarSight reaches the ones you cannot."
+      }
+    },
+    {
+      "id": "deepsea-obj2-control",
+      "locationIds": [
+        "deep_sea"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Clear the room where Dr. Caroll is held, so his backup can be restored in peace.",
+        "2": "Take the teleportal to the control room; Dr. Caroll is in the room beside it.",
+        "3": "Two Mr Blondes with K7s guard him. Take them out with Elvis covering you."
+      }
+    },
+    {
+      "id": "deepsea-obj3-caroll",
+      "locationIds": [
+        "deep_sea"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The backup you took from the G5 safe can bring the real Dr. Caroll back.",
+        "2": "Find Dr. Caroll by the control room.",
+        "3": "Select Dr. Caroll's backup in your inventory and walk up to him."
+      }
+    },
+    {
+      "id": "deepsea-obj4-escape",
+      "locationIds": [
+        "deep_sea"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The ship is going down: get to the docking bay and the submersible.",
+        "2": "You have about a minute. Head back the way you came, up the ramp and past the dead Skedar.",
+        "3": "Run past the remaining guards and through the big doors back into the cavern."
+      }
+    },
+    {
+      "id": "defense-obj0-autoguns",
+      "locationIds": [
+        "defense"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Institute's automatic guns are switched off; their control panels can bring them back.",
+        "2": "There are three turrets, each with a wall switch, in the maze of storage corridors and the mainframe room.",
+        "3": "In the storage maze, one switch sits at the first right-hand opening and one beside the next turret; the third is on the left-hand wall of the big mainframe room."
+      }
+    },
+    {
+      "id": "defense-obj1-hostages",
+      "locationIds": [
+        "defense"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Institute staff are held hostage in the labs on the upper floors. Get to them fast.",
+        "2": "Check the holo-training room, the Device Lab, the Firing Range and Hacker Central.",
+        "3": "Burst into each room and take out the captors before they shoot; Grimshaw drops a Devastator if every hostage lives."
+      }
+    },
+    {
+      "id": "defense-obj2-weapon",
+      "locationIds": [
+        "defense"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "A prototype gun that can cloak its user is in the weapons lab; don't leave it for the attackers.",
+        "2": "It is behind glass in the Firing Range.",
+        "3": "Use the Firing Range terminal to break the glass, then take the RC-P120 from the wall."
+      }
+    },
+    {
+      "id": "defense-obj3-info",
+      "locationIds": [
+        "defense"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Carrington's office has a safe holding something the enemy must not get.",
+        "2": "The small grey safe is on the back wall of his office. The Laser cuts through it.",
+        "3": "Open the safe with the Laser and destroy what is inside (an explosive grenade into the corner also works)."
+      }
+    },
+    {
+      "id": "defense-obj4-bomb",
+      "locationIds": [
+        "defense"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Skedar craft parked on the landing pad carries a bomb. The Data Uplink can send the craft away.",
+        "2": "Fight down to the hangar and out onto the pad where the Skedar ship sits.",
+        "3": "Stand close to the ship with the Data Uplink and wait for the hack to finish; the ship flies off before the bomb goes off."
+      }
+    },
+    {
+      "id": "ship-obj0-shields",
+      "locationIds": [
+        "attack_ship"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You start in a cell with only a knife. Drop the shields so Elvis can dock.",
+        "2": "The shield controls are in a room by the lift above the main hangar. Take a Mauler from the first Skedar you kill.",
+        "3": "Kill the Skedar behind the lift with the knife, take its Mauler, and destroy the three consoles with charged shots."
+      }
+    },
+    {
+      "id": "ship-obj1-hangar",
+      "locationIds": [
+        "attack_ship"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The hangar doors were locked from the bridge, but there are local controls overlooking the hangar.",
+        "2": "Take the lift to the hangar control room.",
+        "3": "Deal with the Skedar there and use the left of the two consoles by the window."
+      }
+    },
+    {
+      "id": "ship-obj2-nav",
+      "locationIds": [
+        "attack_ship"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Elvis needs the star map to learn where the ship is headed.",
+        "2": "After the hangar fight, take the left lift up and clear the rooms beyond.",
+        "3": "In the star map room, kill the Skedar and keep Elvis alive while he works the console."
+      }
+    },
+    {
+      "id": "ship-obj3-engines",
+      "locationIds": [
+        "attack_ship"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Damage the engines so the ship comes to a stop.",
+        "2": "The engine core room is at the end of a hallway. Clear its Skedar first.",
+        "3": "Shoot the two pylons on the core from a distance, then run back to the main corridor: it blows about ten seconds later."
+      }
+    },
+    {
+      "id": "ship-obj4-bridge",
+      "locationIds": [
+        "attack_ship"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Take the bridge and the ship is yours.",
+        "2": "Ride the lifts up. A large Skedar and two others guard it, and more arrive later.",
+        "3": "Kill the large Skedar first, take its double Mauler, then turn to the doors behind the lift and gun down the wave that comes through before it reaches Elvis."
+      }
+    },
+    {
+      "id": "ruins-obj0-targets",
+      "locationIds": [
+        "skedar_ruins"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Not every obelisk is part of the shield generator: check before you use a Target Amplifier.",
+        "2": "Stand next to each pillar with the R-Tracker on; the right ones show up as targets.",
+        "3": "Put a Target Amplifier on each of the three pillars the R-Tracker marks; the other two can be blown up."
+      }
+    },
+    {
+      "id": "ruins-obj1-bridge",
+      "locationIds": [
+        "skedar_ruins"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You may need to blow your way in; the IR Scanner shows a weak spot in the shrine's wall.",
+        "2": "Find the weak wall with the IR Scanner and break it with an explosive shot.",
+        "3": "Inside, kill the small Skedar, then push the loose rock onto the floor switch to lower the bridge."
+      }
+    },
+    {
+      "id": "ruins-obj2-sanctum",
+      "locationIds": [
+        "skedar_ruins"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The way to the Inner Sanctum runs through a maze of tunnels, and the power has to come back on first.",
+        "2": "Look for a small altar lit green, under the see-through bridge.",
+        "3": "Drop a weapon (a Slayer works) on the altar to restore the power, then cross the bridge."
+      }
+    },
+    {
+      "id": "ruins-obj3-army",
+      "locationIds": [
+        "skedar_ruins"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_3"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Dormant Skedar warriors may be stored here. Wipe them out.",
+        "2": "In a large dark room the lights come on and Skedar emerge through green doors on either side.",
+        "3": "Hit the doors with explosives (Devastator grenades on the pairs) as the Skedar come out, and pick up the Maulers they drop."
+      }
+    },
+    {
+      "id": "ruins-obj4-leader",
+      "locationIds": [
+        "skedar_ruins"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_4"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The Skedar leader's shield shrugs off gunfire; the statue behind him is the weak point.",
+        "2": "Wear his shield down with charged Mauler shots. When he kneels, the statue arms are exposed.",
+        "3": "Destroy every statue arm except the largest while he kneels, then the last one. Skedar that appear at the platform drop more Mauler ammo."
+      }
+    },
+    {
+      "id": "mbr-obj0-lift",
+      "locationIds": [
+        "mbr"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You play Mr. Blonde, armed with a Mauler and carrying a BombSpy and a cloak. First job: bomb the lab lift.",
+        "2": "From the foyer, dash past the guards to the lab lift.",
+        "3": "Select the Skedar Bomb, walk to the back of the lift and plant it on the wall."
+      }
+    },
+    {
+      "id": "mbr-obj1-captain",
+      "locationIds": [
+        "mbr"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The dataDyne Captain is riding a lift.",
+        "2": "Take the right-hand foyer lift up and shoot out its glass wall facing the other lift.",
+        "3": "When the lifts stop halfway, the Captain's rises alongside yours: shoot him (cloaking makes it easier)."
+      }
+    },
+    {
+      "id": "mbr-obj2-cassandra",
+      "locationIds": [
+        "mbr"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Cassandra must reach the helipad alive.",
+        "2": "She is behind the desk in her top-floor office. Disarm her when she draws her gun.",
+        "3": "Stay close as she heads up the roof stairs and the ramps; kill the two troopers near the outside doors before they can act."
+      }
+    },
+    {
+      "id": "sos-obj0-experiment",
+      "locationIds": [
+        "maian_sos"
+      ],
+      "requires": {
+        "minDifficulty": "special_agent",
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You are Elvis, unarmed and hurt. The body of the Maian ambassador must not be studied.",
+        "2": "In the second glass-walled lab, knock both technicians out and take the Psychosis Gun.",
+        "3": "Shoot the stretcher holding the ambassador's body from the next room \u2014 the blast can hurt you."
+      }
+    },
+    {
+      "id": "sos-obj1-saucer",
+      "locationIds": [
+        "maian_sos"
+      ],
+      "requires": {
+        "minDifficulty": "perfect_agent",
+        "objectivesIncomplete": [
+          "obj_1"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Your crashed saucer must not be studied either.",
+        "2": "It is in the large hangar past the crate room and the lift.",
+        "3": "Put the nearby guards to sleep, then shoot the saucer with the Dragon until it goes up."
+      }
+    },
+    {
+      "id": "sos-obj2-distress",
+      "locationIds": [
+        "maian_sos"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_2"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Get a message out to the Carrington Institute.",
+        "2": "The communications room is above the large hangar lifts.",
+        "3": "Blow open the wall partition, subdue the technicians and use the wall console."
+      }
+    },
+    {
+      "id": "war-obj-kings",
+      "locationIds": [
+        "war"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "You fight as a Maian with three allies, and they must survive. Each Skedar King you kill shuts down the spawns near it.",
+        "2": "The first King waits by the generator, near the pillar that turns; later ones are behind the big pillar by the shrine door, in the army room, or in the shrine itself.",
+        "3": "Get to each King before he sees you and put a charged Mauler shot into his head. Keep explosives away from your allies, and strafe the rocket-firing third King."
+      }
+    },
+    {
+      "id": "duel-obj-arena",
+      "locationIds": [
+        "duel"
+      ],
+      "requires": {
+        "objectivesIncomplete": [
+          "obj_0"
+        ]
+      },
+      "excludes": {},
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Use the partition wall in the centre for cover.",
+        "2": "Each opponent is tougher than the last. Jonathan hides behind the partition; Trent never misses, but he does not move.",
+        "3": "Duck behind the partition at the end nearest your opponent, lean out to line up a shot, then fire. A stunned opponent can be knocked down."
+      }
+    }
+  ]
+}

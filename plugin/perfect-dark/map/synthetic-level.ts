@@ -1,0 +1,166 @@
+/*
+ * Small made-up level files for tests (never bundled): a tiles file, a pads file and a setup
+ * file laid out as level-files.ts and setup.ts read them. Big-endian throughout.
+ */
+
+function words(values: readonly number[]): Uint8Array {
+    const out = new Uint8Array(values.length * 4);
+    const v = new DataView(out.buffer);
+    values.forEach((w, i) => v.setUint32(i * 4, w >>> 0));
+    return out;
+}
+
+function concat(parts: readonly Uint8Array[]): Uint8Array {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) {
+        out.set(p, at);
+        at += p.length;
+    }
+    return out;
+}
+
+type Corner = readonly [x: number, y: number, z: number];
+
+/** A tiles file: each room a list of tiles, each tile its corners. */
+export function tilesFile(rooms: ReadonlyArray<ReadonlyArray<readonly Corner[]>>): Uint8Array {
+    const bodies = rooms.map(tiles =>
+        concat(
+            tiles.map(corners => {
+                const b = new Uint8Array(14 + corners.length * 6);
+                const v = new DataView(b.buffer);
+                b[1] = corners.length;
+                corners.forEach(([x, y, z], k) => {
+                    v.setInt16(14 + k * 6, x);
+                    v.setInt16(16 + k * 6, y);
+                    v.setInt16(18 + k * 6, z);
+                });
+                return b;
+            }),
+        ),
+    );
+    let at = 4 + (rooms.length + 1) * 4;
+    const offsets = bodies.map(b => {
+        const o = at;
+        at += b.length;
+        return o;
+    });
+    return concat([words([rooms.length, ...offsets, at]), ...bodies]);
+}
+
+/** A flat square floor tile from (x, z) to (x + size, z + size) at height y. */
+export function square(x: number, z: number, size: number, y = 0): Corner[] {
+    return [
+        [x, y, z],
+        [x + size, y, z],
+        [x + size, y, z + size],
+        [x, y, z + size],
+    ];
+}
+
+/** A pads file: integer pads (PADFLAG_INTPOS) or float ones. */
+export function padsFile(pads: readonly Corner[], intPos = true): Uint8Array {
+    const header = 0x14 + pads.length * 2;
+    const start = header + (header % 4);
+    const padBytes = intPos ? 12 : 16;
+    const out = new Uint8Array(start + pads.length * padBytes);
+    const v = new DataView(out.buffer);
+    v.setUint32(0, pads.length);
+    pads.forEach(([x, y, z], i) => {
+        const at = start + i * padBytes;
+        v.setUint16(0x14 + 2 * i, at);
+        v.setUint32(at, (intPos ? 1 : 0) << 14);
+        if (intPos) {
+            v.setInt16(at + 4, x);
+            v.setInt16(at + 6, y);
+            v.setInt16(at + 8, z);
+        } else {
+            v.setFloat32(at + 4, x);
+            v.setFloat32(at + 8, y);
+            v.setFloat32(at + 12, z);
+        }
+    });
+    return out;
+}
+
+/* words per props command, for the commands the tests use */
+const COMMAND_WORDS: Readonly<Record<number, number>> = {
+    0x03: 23,
+    0x09: 11,
+    0x16: 4,
+    0x17: 4,
+    0x18: 1,
+    0x19: 2,
+    0x1a: 2,
+    0x20: 2,
+};
+
+/** A props command: its type, then the words after the first (the rest zero). */
+export function prop(type: number, ...rest: number[]): number[] {
+    const n = COMMAND_WORDS[type];
+    if (n === undefined) throw new Error(`no size for props command 0x${type.toString(16)}`);
+    return [type, ...rest, ...new Array<number>(n - 1 - rest.length).fill(0)];
+}
+
+export const placedObject = (pad: number, flags = 0): number[] => prop(0x03, pad & 0xffff, flags);
+export const tag = (tagId: number, cmdOffset: number): number[] =>
+    prop(0x16, (tagId << 16) | (cmdOffset & 0xffff));
+export const chr = (c: {
+    chrnum: number;
+    pad: number;
+    body: number;
+    spawnflags?: number;
+    team?: number;
+}) => {
+    const cmd = prop(0x09, c.spawnflags ?? 0, (c.chrnum << 16) | c.pad, c.body << 24);
+    cmd[8] = (c.team ?? 0) << 24;
+    return cmd;
+};
+export const beginObjective = (index: number): number[] => prop(0x17, index);
+export const endObjective = (): number[] => prop(0x18);
+export const destroyObject = (tagId: number): number[] => prop(0x19, tagId);
+export const enterRoom = (room: number): number[] => prop(0x20, room);
+export const completeFlags = (flags: number): number[] => prop(0x1a, flags);
+
+export interface SetupParts {
+    /** intro commands, each its words; the end command is added */
+    intro?: number[][];
+    props: number[][];
+    /** AI lists, each its bytes (ending in an endlist), placed in this order */
+    aiLists?: Uint8Array[];
+    /** the order of the lists in the ailists table, by index into aiLists */
+    tableOrder?: number[];
+}
+
+const OBJTYPE_END = 0x34;
+const INTRO_END = 12;
+
+/** A setup file: header, intro, props, the ailists table, then the lists. */
+export function setupFile(parts: SetupParts): Uint8Array {
+    const intro = words([...(parts.intro ?? []).flat(), INTRO_END]);
+    const props = words([...parts.props.flat(), OBJTYPE_END]);
+    const lists = parts.aiLists ?? [];
+    const introAt = 0x20;
+    const propsAt = introAt + intro.length;
+    const tableAt = propsAt + props.length;
+    let at = tableAt + (lists.length + 1) * 8;
+    const listAt = lists.map(l => {
+        const o = at;
+        at += l.length + ((4 - (l.length % 4)) % 4);
+        return o;
+    });
+    const order = parts.tableOrder ?? lists.map((_, i) => i);
+    const table = words([...order.flatMap(i => [listAt[i] ?? 0, 0x400 + i]), 0, 0]);
+    const out = new Uint8Array(at);
+    out.set(words([0, 0, 0, introAt, propsAt, 0, tableAt, 0]), 0);
+    out.set(intro, introAt);
+    out.set(props, propsAt);
+    out.set(table, tableAt);
+    lists.forEach((l, i) => out.set(l, listAt[i] ?? 0));
+    return out;
+}
+
+/** AI list bytes from opcodes and their operand bytes. */
+export function aiList(...commands: number[][]): Uint8Array {
+    return new Uint8Array(commands.flat());
+}
