@@ -1,6 +1,6 @@
 {
   "name": "gameslate-perfectdark",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "GameSlate plugin for Perfect Dark: read live from the PC port, with objective text built from the player's own ROM.",
   "type": "module",
@@ -17,7 +17,7 @@
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.3.22",
+    "@gameslate/sdk": "^0.3.23",
     "zod": "^3.23.8"
   },
   "devDependencies": {
