@@ -1,12 +1,22 @@
 {
   "id": "perfect-dark",
   "name": "Perfect Dark",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "sdkApi": 3,
   "games": [
     {
       "id": "perfect-dark",
-      "title": "Perfect Dark"
+      "title": "Perfect Dark",
+      "builds": [
+        {
+          "id": "0925a5f6e0de10051c35266dac91f2e6771078bd",
+          "name": "pd.pal.x86_64"
+        },
+        {
+          "id": "78eeb068a6707049c30a08e925e643cc3cab9e6c",
+          "name": "pd.x86_64"
+        }
+      ]
     }
   ]
 }
