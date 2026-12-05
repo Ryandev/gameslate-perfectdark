@@ -70,6 +70,8 @@ function firstThree<T>(items: readonly T[]): [T, T, T] {
 describe.skipIf(!haveRom)(
     'Layer 2: Map landmark bounds, signed-area orientation & room-first floor selection (H6, M7)',
     () => {
+        /* skipIf still runs this body to collect the tests, and extracted() needs the ROM */
+        if (!haveRom) return;
         const { manifest: pdManifest, floorplans } = extracted();
         const chicagoMap = pdManifest.locations.chicago!.map!;
         const streetsLayer = chicagoMap.layers.find(l => l.id === 'chicago-streets')!;
