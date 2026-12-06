@@ -1,4 +1,5 @@
 /* Groups a background's rooms into vertical floor layers, one schematic drawing per layer. */
+import { extent } from '@gameslate/sdk';
 import { at, CHICAGO_BG, type RoomOutline } from './geometry.js';
 
 export interface Cluster {
@@ -68,14 +69,19 @@ function layeredClusters(bg: string, sorted: Array<[number, RoomOutline]>): Clus
     for (let li = layers - 1; li >= 0; li--) {
         const slice = sorted.slice(at(bounds, li), at(bounds, li + 1));
         const slug = `${bg}-l${li + 1}`;
+        const { min } = extent(
+            slice.map(([, o]) => o.minY),
+            `${slug} floor heights`,
+        );
+        const { max } = extent(
+            slice.map(([, o]) => o.maxY),
+            `${slug} floor heights`,
+        );
         clusters.push({
             slug,
             name: at(names, li),
             rooms: slice.map(([r]) => r).sort((a, b) => a - b),
-            yRange: [
-                Math.min(...slice.map(([, o]) => o.minY)) - LAYER_PAD,
-                Math.max(...slice.map(([, o]) => o.maxY)) + LAYER_PAD,
-            ],
+            yRange: [min - LAYER_PAD, max + LAYER_PAD],
         });
     }
     return clusters;

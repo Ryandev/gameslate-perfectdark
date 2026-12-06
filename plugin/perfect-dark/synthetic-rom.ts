@@ -1,3 +1,4 @@
+import { append } from '@gameslate/sdk';
 import { deflateRawSync } from 'node:zlib';
 
 /*
@@ -38,7 +39,8 @@ export function langBank(entries: ReadonlyArray<string | null>): Uint8Array {
         table.push(pos);
         const bytes = [...e].map(c => c.charCodeAt(0));
         const padded = bytes.length + 4 - (bytes.length % 4);
-        bodies.push(...bytes, ...new Array<number>(padded - bytes.length).fill(0));
+        append(bodies, bytes);
+        append(bodies, new Array<number>(padded - bytes.length).fill(0));
         pos += padded;
     }
     const out = new Uint8Array(Math.ceil((table.length * 4 + bodies.length) / 16) * 16);

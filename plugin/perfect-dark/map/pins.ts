@@ -1,4 +1,5 @@
 /* Objective and enemy pins of a stage, placed on the pads its setup file puts props on. */
+import { append } from '@gameslate/sdk';
 import { num, pyFloat, type PyNum } from '../../py.js';
 import type { AiListRefs } from './ai-list.js';
 import type { Background } from './background.js';
@@ -112,12 +113,19 @@ function flagSpots(ctx: PinContext, flags: number[], targets: Map<number, FlagTa
     const spots: Spot[] = [];
     for (const flag of flags) {
         const ft = targets.get(flag) ?? { objs: [], chrs: [], pads: [], rooms: [] };
-        spots.push(...objSpots(ctx, ft.objs.slice(0, 2)));
+        append(spots, objSpots(ctx, ft.objs.slice(0, 2)));
         if (spots.length === 0) {
-            spots.push(...ft.chrs.slice(0, 1).flatMap(chr => padSpot(ctx, ctx.chrPads.get(chr))));
+            append(
+                spots,
+                ft.chrs.slice(0, 1).flatMap(chr => padSpot(ctx, ctx.chrPads.get(chr))),
+            );
         }
-        if (spots.length === 0) spots.push(...ft.pads.slice(0, 1).flatMap(p => padSpot(ctx, p)));
-        if (spots.length === 0) spots.push(...roomSpots(ctx, ft.rooms.slice(0, 1)));
+        if (spots.length === 0)
+            append(
+                spots,
+                ft.pads.slice(0, 1).flatMap(p => padSpot(ctx, p)),
+            );
+        if (spots.length === 0) append(spots, roomSpots(ctx, ft.rooms.slice(0, 1)));
     }
     return spots;
 }

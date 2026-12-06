@@ -3,7 +3,7 @@
  * viewBox (the app fits its affine from them), plus the entry pad when it is on the layer.
  */
 import { num, pyRound, PyFloat, type PyNum } from '../../py.js';
-import type { MapLandmark } from '@gameslate/sdk';
+import { append, type MapLandmark } from '@gameslate/sdk';
 import type { Background } from './background.js';
 import type { Transform } from './geometry.js';
 
@@ -115,7 +115,7 @@ function calibrationPoints(bgi: Background, rooms: number[]): Candidate[] {
     const pts = roomCentres(bgi, rooms);
     let best = findBestTriple(bgi.transform, pts);
     if (best === undefined || best.area < MIN_TRIANGLE_AREA_PX) {
-        pts.push(...roomCorners(bgi, rooms));
+        append(pts, roomCorners(bgi, rooms));
         best = findBestTriple(bgi.transform, pts);
     }
     if (best) return best.triple;

@@ -3,6 +3,7 @@
  * each room's outline traced on a coarse grid. Ported from the retired build-pd-registry.py; numbers that
  * Python held as floats are PyFloats so the emitted JSON matches byte for byte.
  */
+import { extent } from '@gameslate/sdk';
 import { pyFloat, pyRound, type PyFloat, type PyNum } from '../../py.js';
 import type { Vertex } from './level-files.js';
 import { PyPairSet } from './py-set.js';
@@ -124,12 +125,18 @@ export function chooseTransform(bg: string, b: Bounds): Transform {
 function coveredCells(polys: Vertex[][], cell: number): PyPairSet {
     const cells = new PyPairSet();
     for (const vs of polys) {
-        const xs = vs.map(v => v.x);
-        const zs = vs.map(v => v.z);
-        const gx0 = Math.floor(Math.min(...xs) / cell);
-        const gx1 = Math.floor(Math.max(...xs) / cell);
-        const gz0 = Math.floor(Math.min(...zs) / cell);
-        const gz1 = Math.floor(Math.max(...zs) / cell);
+        const xs = extent(
+            vs.map(v => v.x),
+            'polygon x coordinates',
+        );
+        const zs = extent(
+            vs.map(v => v.z),
+            'polygon z coordinates',
+        );
+        const gx0 = Math.floor(xs.min / cell);
+        const gx1 = Math.floor(xs.max / cell);
+        const gz0 = Math.floor(zs.min / cell);
+        const gz1 = Math.floor(zs.max / cell);
         for (let gx = gx0; gx <= gx1; gx++) {
             for (let gz = gz0; gz <= gz1; gz++) cells.add(gx, gz);
         }

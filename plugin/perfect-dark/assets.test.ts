@@ -109,6 +109,17 @@ describe('the ROM file table', () => {
         expect(() => readLangBank(files, 'none')).toThrow('no language bank LnoneE');
     });
 
+    /* the sandbox refuses a call of more than 65535 arguments: a fromCharCode(...bytes) did */
+    it('reads a 300,000-character file name and language string', () => {
+        const long = 'a'.repeat(300_000);
+        const bank = langBank([long]);
+        const rom = readRom(
+            file('pd.z64', syntheticPdRom(new Map([[`L${long}E`, zipRare(bank)]]))),
+        );
+        const files = readFileTable(rom);
+        expect(readLangBank(files, long)).toEqual([long]);
+    });
+
     it('refuses a block that is not 0x1173-compressed', () => {
         expect(() => unzipRare(new Uint8Array([0x11, 0x72, 0, 0, 0]))).toThrow('0x1173');
     });
