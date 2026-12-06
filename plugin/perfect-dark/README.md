@@ -29,6 +29,7 @@ map:
         exits: true
         collectiblesOrItems: true
         objectives: true
+        pointsOfInterest: false
         autoHideCollected: false
         customNotes: true
         wayfinding: false
