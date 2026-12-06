@@ -75,6 +75,7 @@ panels:
 
 ## Limitations
 
+- **Not tracked:** on the title, in the front-end menus and while a stage loads, the inventory and the weapon in hand read "Not tracked": the player struct there is stale or half built (`heldItems`, `decode.ts`).
 - **Not shown:** until the player builds the assets, stages have no map and objectives show as "Objective N".
 - **Not shown:** floorplans have no room titles (the registry's SVGs had them; a floorplan drawing has no text).
 - **Not shown:** weapon, ammo, shield and gadget pickups lying in a stage have no pins: the extractor pins objectives, exits, entries and enemies only (`map/pins.ts`, `map/landmarks.ts`).

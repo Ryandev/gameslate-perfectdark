@@ -19,8 +19,10 @@ export interface PerfectDarkRawSnapshot {
     pos: { x: number; y: number; z: number } | null;
     thetaDeg: number;
     roomId: number | undefined;
-    equippedWeaponNum: number;
-    weaponNums: number[];
+    /** null when the player struct wasn't read (a stage still loading in) */
+    equippedWeaponNum: number | null;
+    /** null when the player struct wasn't read */
+    weaponNums: number[] | null;
     objectiveStatuses: number[];
     chrs?: PdRawChr[];
 }
@@ -35,6 +37,8 @@ const TICKMODE_AUTOWALK = 7;
 const MAX_ABS_XZ = 40000;
 const MAX_ABS_Y = 20000;
 const POSITIONED_PHASES = new Set<GamePhase>(['in_stage', 'paused', 'cutscene']);
+/* The front end and stage loads keep a stale or half-built player struct: its weapons aren't Joanna's. */
+const ARMED_PHASES = POSITIONED_PHASES;
 
 function phaseFor(snap: PerfectDarkRawSnapshot): GamePhase {
     if (snap.stageNum <= 0) return 'title';
@@ -70,14 +74,22 @@ function positionFor(snap: PerfectDarkRawSnapshot, phase: GamePhase): Position3D
     };
 }
 
-function inventoryFor(snap: PerfectDarkRawSnapshot, equipped: string | null): string[] {
+/* What Joanna holds, or nothing at all ("not read") outside a stage or before her struct is read. */
+function heldItems(
+    snap: PerfectDarkRawSnapshot,
+    phase: GamePhase,
+): Pick<GameState, 'inventory' | 'equipped'> {
+    if (!ARMED_PHASES.has(phase) || snap.weaponNums === null || snap.equippedWeaponNum === null) {
+        return {};
+    }
+    const equipped = PD_WEAPON_IDS[snap.equippedWeaponNum] ?? null;
     const items = new Set<string>();
     for (const wnum of snap.weaponNums) {
         const id = PD_WEAPON_IDS[wnum];
         if (id) items.add(id);
     }
     if (equipped) items.add(equipped);
-    return Array.from(items);
+    return { inventory: Array.from(items), equipped };
 }
 
 function objectiveStatus(code: number | undefined): ObjectiveStatus {
@@ -108,7 +120,6 @@ const clampUnit = (v: number): number => Math.max(0, Math.min(1, Math.round(v * 
 export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameState {
     const locationId = PD_STAGE_IDS[snap.stageNum] ?? `stage_0x${snap.stageNum.toString(16)}`;
     const phase = phaseFor(snap);
-    const equipped = PD_WEAPON_IDS[snap.equippedWeaponNum] ?? null;
     const stats = { health: clampUnit(snap.health), shield: clampUnit(snap.armour) };
     const actors =
         snap.chrs !== undefined && POSITIONED_PHASES.has(phase)
@@ -123,8 +134,7 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         ...(actors ? { enemies: actors.enemies, npcs: actors.npcs } : {}),
         stats,
         counters: shooterMeterCounters(stats),
-        inventory: inventoryFor(snap, equipped),
-        equipped,
+        ...heldItems(snap, phase),
         objectives: objectivesFor(snap),
         flags: stageFlagsFor(locationId, snap.stageFlags),
     };

@@ -1,0 +1,48 @@
+import { evaluate } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
+
+/* Joanna in Chicago holding the reprogrammer (0x37) and a Falcon 2 (0x02). */
+const inStage: PerfectDarkRawSnapshot = {
+    timestamp: 0,
+    frame: 0,
+    stageNum: 0x1d,
+    difficulty: 0,
+    stageFlags: 0,
+    tickMode: 1,
+    inCutscene: 0,
+    pauseMode: 0,
+    health: 1,
+    armour: 0,
+    pos: null,
+    thetaDeg: 0,
+    roomId: undefined,
+    equippedWeaponNum: 0x02,
+    weaponNums: [0x02, 0x37],
+    objectiveStatuses: [],
+};
+
+describe('what Joanna holds', () => {
+    it.each([
+        ['in a stage', {}],
+        ['paused', { pauseMode: 1 }],
+        ['in a cutscene', { inCutscene: 1 }],
+    ])('is read %s', (_, over) => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
+        expect(s.inventory).toEqual(['falcon2', 'reprogrammer']);
+        expect(s.equipped).toBe('falcon2');
+    });
+
+    /* The player struct there is stale or half built: its weapons aren't Joanna's, so unread, not empty. */
+    it.each([
+        ['on the title', { stageNum: 0 }],
+        ['in the front-end menus', { stageNum: 0x5a }],
+        ['while a stage loads', { tickMode: 0 }],
+        ['before the player struct is read', { equippedWeaponNum: null, weaponNums: null }],
+    ])('is left out %s', (_, over) => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
+        expect(s).not.toHaveProperty('inventory');
+        expect(s).not.toHaveProperty('equipped');
+        expect(evaluate({ has: 'reprogrammer' }, s)).toBe('unknown');
+    });
+});

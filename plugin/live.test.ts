@@ -107,6 +107,9 @@ describe('in the sandbox', () => {
         /* the player is read once the stage number has held for two polls */
         const polls = [1, 2, 3].map(() => [boxed?.poll(), native?.poll()]);
         for (const [b, n] of polls) expect(withoutClock(b)).toEqual(withoutClock(n));
+        /* before the stage number settles the player isn't read: what she holds is unknown, not nothing */
+        expect(polls[0]?.[0]).not.toHaveProperty('inventory');
+        expect(polls[0]?.[0]).not.toHaveProperty('equipped');
         const last = polls[2]?.[0];
         expect(last).toMatchObject({
             locationId: 'chicago',

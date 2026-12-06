@@ -37,7 +37,7 @@ const MIN_HEAP_POINTER = 0x10000n;
 /* The player struct is rebuilt while a stage loads; wait for the stage number to settle. */
 const STABLE_STAGE_TICKS = 2;
 
-/* A player still loading in: defaults the decoder treats as "nothing known yet". */
+/* A player still loading in: defaults the decoder treats as "nothing known yet" (weapons null: unread). */
 const NO_PLAYER: PlayerFields = {
     pauseMode: 0,
     health: 1,
@@ -45,8 +45,8 @@ const NO_PLAYER: PlayerFields = {
     pos: null,
     thetaDeg: 0,
     roomId: undefined,
-    equippedWeaponNum: 1,
-    weaponNums: [],
+    equippedWeaponNum: null,
+    weaponNums: null,
 };
 
 interface Symbols {
