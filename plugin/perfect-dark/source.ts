@@ -40,8 +40,8 @@ const STABLE_STAGE_TICKS = 2;
 /* A player still loading in: defaults the decoder treats as "nothing known yet" (weapons null: unread). */
 const NO_PLAYER: PlayerFields = {
     pauseMode: 0,
-    health: 1,
-    armour: 0,
+    health: null,
+    armour: null,
     pos: null,
     thetaDeg: 0,
     roomId: undefined,
@@ -63,17 +63,21 @@ interface Symbols {
 const readI32 = (reader: GameMemory, at: bigint | null): number | undefined =>
     at ? reader.read(at, 4)?.readInt32LE(0) : undefined;
 
-/* The circular player->weapons list, which also holds gadgets and briefcases. */
-export function readInventoryList(reader: GameMemory, head: bigint): number[] {
+/*
+ * The circular player->weapons list, which also holds gadgets and briefcases. A link that can't be
+ * read gives null (unread), not the items before it as if they were the whole list.
+ */
+export function readInventoryList(reader: GameMemory, head: bigint): number[] | null {
     const nums: number[] = [];
     if (head <= MIN_HEAP_POINTER) return nums;
     const visited = new Set<bigint>();
     let cur = head;
     for (let step = 0; step < MAX_INVENTORY_ITEMS; step++) {
-        if (visited.has(cur) || !reader.isValidRange(cur, INVITEM_BYTES)) break;
+        if (visited.has(cur)) break;
+        if (!reader.isValidRange(cur, INVITEM_BYTES)) return null;
         visited.add(cur);
         const item = reader.read(cur, INVITEM_BYTES);
-        if (!item) break;
+        if (!item) return null;
         const type = item.readInt32LE(O.invitem.type);
         const wnum =
             type === INVITEMTYPE_WEAP
@@ -119,16 +123,14 @@ function readPlayer(reader: GameMemory, playerPtr: bigint): PlayerFields {
     if (!p) return NO_PLAYER;
     const floorRoom = p.readInt16LE(O.player.floorroom);
     const prop = readProp(reader, p.readBigUInt64LE(O.player.prop));
+    const listed = readInventoryList(reader, p.readBigUInt64LE(O.player.weapons));
     return {
         pauseMode: p.readInt32LE(O.player.pausemode),
         health: p.readFloatLE(O.player.bondhealth),
         armour: p.readFloatLE(O.player.apparentarmour),
         thetaDeg: p.readFloatLE(O.player.vv_theta),
         equippedWeaponNum: p.readInt8(O.player.gunctrl_weaponnum),
-        weaponNums: [
-            ...readGunheld(p),
-            ...readInventoryList(reader, p.readBigUInt64LE(O.player.weapons)),
-        ],
+        weaponNums: listed === null ? null : [...readGunheld(p), ...listed],
         pos: prop?.pos ?? null,
         /* The prop's room wins over the floor room when it has one. */
         roomId: prop?.roomId ?? (floorRoom >= 0 ? floorRoom : undefined),

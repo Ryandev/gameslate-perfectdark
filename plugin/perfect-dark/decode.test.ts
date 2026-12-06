@@ -46,3 +46,22 @@ describe('what Joanna holds', () => {
         expect(evaluate({ has: 'reprogrammer' }, s)).toBe('unknown');
     });
 });
+
+describe('the health and shield bars', () => {
+    it('are read in a stage', () => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, health: 0.75, armour: 0.5 });
+        expect(s.counters).toEqual({ healthPct: 75, shieldPct: 50 });
+    });
+
+    /* Regression: before the player struct was read they showed 100% health and 0% shield. */
+    it.each([
+        ['on the title', { stageNum: 0 }],
+        ['in the front-end menus', { stageNum: 0x5a }],
+        ['while a stage loads', { tickMode: 0 }],
+        ['before the player struct is read', { health: null, armour: null }],
+    ])('are left out %s', (_, over) => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
+        expect(s).not.toHaveProperty('counters');
+        expect(s).not.toHaveProperty('stats');
+    });
+});

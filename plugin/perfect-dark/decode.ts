@@ -14,8 +14,9 @@ export interface PerfectDarkRawSnapshot {
     tickMode: number;
     inCutscene: number;
     pauseMode: number;
-    health: number;
-    armour: number;
+    /** null when the player struct wasn't read */
+    health: number | null;
+    armour: number | null;
     pos: { x: number; y: number; z: number } | null;
     thetaDeg: number;
     roomId: number | undefined;
@@ -37,7 +38,7 @@ const TICKMODE_AUTOWALK = 7;
 const MAX_ABS_XZ = 40000;
 const MAX_ABS_Y = 20000;
 const POSITIONED_PHASES = new Set<GamePhase>(['in_stage', 'paused', 'cutscene']);
-/* The front end and stage loads keep a stale or half-built player struct: its weapons aren't Joanna's. */
+/* The front end and stage loads keep a stale or half-built player struct: its weapons and meters aren't Joanna's. */
 const ARMED_PHASES = POSITIONED_PHASES;
 
 function phaseFor(snap: PerfectDarkRawSnapshot): GamePhase {
@@ -116,11 +117,20 @@ function stageFlagsFor(locationId: string, stageFlags: number): Record<string, b
 
 const clampUnit = (v: number): number => Math.max(0, Math.min(1, Math.round(v * 100) / 100));
 
+/* Health and shield bars, only where they are Joanna's and were read: unknown, not full or empty. */
+function meters(
+    snap: PerfectDarkRawSnapshot,
+    phase: GamePhase,
+): Pick<GameState, 'stats' | 'counters'> {
+    if (!ARMED_PHASES.has(phase) || snap.health === null || snap.armour === null) return {};
+    const stats = { health: clampUnit(snap.health), shield: clampUnit(snap.armour) };
+    return { stats, counters: shooterMeterCounters(stats) };
+}
+
 /** Pure deterministic decoder (used both at runtime and in sanitized fixture tests). */
 export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameState {
     const locationId = PD_STAGE_IDS[snap.stageNum] ?? `stage_0x${snap.stageNum.toString(16)}`;
     const phase = phaseFor(snap);
-    const stats = { health: clampUnit(snap.health), shield: clampUnit(snap.armour) };
     const actors =
         snap.chrs !== undefined && POSITIONED_PHASES.has(phase)
             ? classifyPdChrs(snap.chrs)
@@ -132,8 +142,7 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         difficulty: PD_DIFFICULTY_IDS[snap.difficulty] ?? 'agent',
         position: positionFor(snap, phase),
         ...(actors ? { enemies: actors.enemies, npcs: actors.npcs } : {}),
-        stats,
-        counters: shooterMeterCounters(stats),
+        ...meters(snap, phase),
         ...heldItems(snap, phase),
         objectives: objectivesFor(snap),
         flags: stageFlagsFor(locationId, snap.stageFlags),

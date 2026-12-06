@@ -110,6 +110,8 @@ describe('in the sandbox', () => {
         /* before the stage number settles the player isn't read: what she holds is unknown, not nothing */
         expect(polls[0]?.[0]).not.toHaveProperty('inventory');
         expect(polls[0]?.[0]).not.toHaveProperty('equipped');
+        expect(polls[0]?.[0]).not.toHaveProperty('counters');
+        expect(polls[0]?.[0]).not.toHaveProperty('stats');
         const last = polls[2]?.[0];
         expect(last).toMatchObject({
             locationId: 'chicago',

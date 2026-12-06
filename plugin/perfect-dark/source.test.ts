@@ -41,6 +41,19 @@ describe('readInventoryList', () => {
         expect(readInventoryList(r, BASE)).toHaveLength(32);
     });
 
+    /* Regression: a link it couldn't read ended the walk, and the items before it passed as the list. */
+    it('gives null, not a partial list, when a link points where it cannot read', () => {
+        const r = inventory([
+            { type: 1, weapon: 1, next: 1 },
+            { type: 1, weapon: 2, next: 7 },
+        ]);
+        expect(readInventoryList(r, BASE)).toBeNull();
+    });
+
+    it('reads a null head as an empty list', () => {
+        expect(readInventoryList(inventory([]), 0n)).toEqual([]);
+    });
+
     it('stops on a loop that skips the head', () => {
         const r = inventory([
             { type: 1, weapon: 1, next: 1 },
