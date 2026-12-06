@@ -65,7 +65,7 @@ panels:
 
 - **Geometry & Camera**: Multi-floor vector schematic floorplans (`multi_floor`) across solo missions, with pan/zoom and two-finger 2D rotation.
 - **Live Entities**: Joanna's live 3D position, heading (`vv_theta`), and active room ID (`prop->rooms` / `floorroom`), plus live guards, Skedar, allies (Elvis, Carrington, Jonathan, Dr. Caroll), and civilians read from `g_ChrSlots` (excluding dead, hidden, and cloaked characters, and filtered to the active floor via `roomId`).
-- **Pins**: Key mission objectives, gadgets, exits, and custom player map notes.
+- **Pins**: Mission objectives, exits, the stage start, enemy spawn points, and custom player map notes.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -73,12 +73,17 @@ panels:
 - **Inventory**: Full weapon, classic weapon, keycard, disguise, and mission gadget catalogue (`readGunheld` + `player.weapons`), with currently equipped item highlighted.
 - **Missions, Reference & AI**: Live per-difficulty stage objective statuses (`incomplete`, `complete`, `failed`), difficulty & field-gadget quick reference, live state facts (`describeState`), gadget-specific AI prompt chips, and 98 curated 3-tier stage hints.
 
-## Known Gaps
+## Limitations
 
-- Until the player builds the assets, stages have no map and objectives show as "Objective N".
-- Only the NTSC 1.1 ROM is read: a player with only a PAL or Japanese dump gets no maps.
-- Floorplans have no room titles (the registry's SVGs had them; a floorplan drawing has no text).
-- N64 ROM (`NPDE`) in an emulator is not covered here (only the native Linux x86_64 port).
+- **Not shown:** until the player builds the assets, stages have no map and objectives show as "Objective N".
+- **Not shown:** floorplans have no room titles (the registry's SVGs had them; a floorplan drawing has no text).
+- **Not shown:** weapon, ammo, shield and gadget pickups lying in a stage have no pins: the extractor pins objectives, exits, entries and enemies only (`map/pins.ts`, `map/landmarks.ts`).
+- **Not shown:** enemy pins mark at most 24 guards per stage, at most one per 160 units; the rest appear only as live dots (`MAX_ENEMIES`, `SAME_ENEMY_SPOT`, `map/pins.ts`).
+- **Not shown:** cloaked, hidden and dead characters have no live dot, and live characters show only on the floor Joanna is on (`actors.ts`).
+- **Not shown:** ammo isn't read: the inventory shows what Joanna carries, not how many rounds; the only counters are health and shield.
+- **Not shown:** the map has no wayfinding routes, and other players (co-op, counter-operative, Combat Simulator) aren't on it (front matter: `wayfinding: false`, `rivalsOrPlayers: none`).
+- **Not supported:** only the NTSC 1.1 ROM is read: a player with only a PAL or Japanese dump gets no maps.
+- **Not supported:** the N64 ROM (`NPDE`) in an emulator is not covered here (only the native Linux x86_64 port).
 
 ## Verification
 
