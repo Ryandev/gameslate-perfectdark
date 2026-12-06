@@ -1,6 +1,6 @@
 {
   "name": "gameslate-perfectdark",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "GameSlate plugin for Perfect Dark: read live from the PC port, with objective text built from the player's own ROM.",
   "type": "module",
