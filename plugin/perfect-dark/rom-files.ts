@@ -1,7 +1,8 @@
 /*! Derived from the Perfect Dark decompilation's tools/extract and tools/assetmgr/mklang
  * (https://github.com/fgsfdsfgs/perfect_dark, MIT, Copyright (c) 2022 Ryan Dwyer) */
 import { inflateRaw } from '../inflate.js';
-import { latin1, type Rom } from '../rom.js';
+import { Bytes } from '@gameslate/sdk';
+import type { Rom } from '../rom.js';
 
 /*
  * The files packed in a Perfect Dark ROM (NTSC 1.1). The compressed "data" segment holds a table
@@ -50,7 +51,7 @@ function readTable(b: Uint8Array, at: number): number[] {
 function readName(rom: Uint8Array, at: number): string {
     const end = rom.indexOf(0, at);
     if (end < 0) throw new Error(`a file name at 0x${at.toString(16)} never ends`);
-    return latin1(rom.subarray(at, end));
+    return new Bytes(rom).toString('latin1', at, end);
 }
 
 /** Each file's bytes in the ROM, by name (still compressed). */
@@ -96,6 +97,6 @@ export function readLangBank(
         const end = b.indexOf(0, o);
         if (end < 0) throw new Error(`L${bank}E: a string at 0x${o.toString(16)} never ends`);
         /* the banks are Latin-1 (mklang encodes them so) */
-        return latin1(b.subarray(o, end));
+        return new Bytes(b).toString('latin1', o, end);
     });
 }

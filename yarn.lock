@@ -393,7 +393,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gameslate/sdk@npm:0.3.25":
+"@gameslate/sdk@npm:^0.3.25":
   version: 0.3.25
   resolution: "@gameslate/sdk@npm:0.3.25"
   dependencies:
@@ -1225,7 +1225,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "gameslate-perfectdark@workspace:."
   dependencies:
-    "@gameslate/sdk": "npm:0.3.25"
+    "@gameslate/sdk": "npm:^0.3.25"
     "@types/node": "npm:^22.10.0"
     "@vitest/coverage-v8": "npm:2.1.9"
     prettier: "npm:^3"

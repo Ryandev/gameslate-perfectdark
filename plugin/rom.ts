@@ -45,17 +45,10 @@ export function toBigEndian(bytes: Uint8Array, order: 'z64' | 'v64' | 'n64'): Ui
     return out;
 }
 
-/** Latin-1 text from bytes, one character per byte. A loop, not `fromCharCode(...bytes)`: the
- * sandbox refuses a call of more than 65535 arguments, and it has no TextDecoder. */
-export function latin1(bytes: Uint8Array): string {
-    let text = '';
-    for (const b of bytes) text += String.fromCharCode(b);
-    return text;
-}
-
 /** The build id in a ROM's header (big-endian bytes). */
 export function headerBuildId(bytes: Uint8Array): string {
-    const code = latin1(bytes.subarray(GAME_CODE, GAME_CODE + 4));
+    /* spread-ok: four header bytes */
+    const code = String.fromCharCode(...bytes.subarray(GAME_CODE, GAME_CODE + 4));
     return `${code}.${bytes[VERSION] ?? 0}`;
 }
 
