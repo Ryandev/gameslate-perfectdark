@@ -1489,6 +1489,11 @@ the plugin repos) in the same change as the fix. The next game should not have t
   a loop. Treat a broken link as a race: walk again once from the head, and throw only if the
   second walk breaks too. Test both with a memory whose link is broken on the first walk only,
   and on both.
+- **A walk cap is a broken list, not the list.** A circular list that hasn't come back to its
+  head by the cap (or links to null, or loops past the head) is unread: return unknown and log
+  why with `GameMemory.log`, never the items walked so far. Take the cap from the array the game
+  allocates the nodes in (Perfect Dark's `equipmaxitems`, `invInit`), and test a full list that
+  closes on the cap's last item beside one that doesn't close (gameslate-perfectdark, 2026-12-07).
 - **Draw a map with the game's own spoiler rules.** Doom 64's automap draws a line flagged
   `ML_HIDEAUTOMAPTRIGGER` as the wall or step it is built as: colouring it by its special put
   the hidden secret exit on the map in purple. Before giving a line or pin a colour from what it

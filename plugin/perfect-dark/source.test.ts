@@ -29,16 +29,37 @@ describe('readInventoryList', () => {
         expect(readInventoryList(r, BASE)).toEqual([2, 5]);
     });
 
-    it('stops after 32 items on a corrupt, never-closing chain', () => {
+    /* Regression: a chain that never closed gave its first 32 items as the whole inventory. */
+    it('gives null, with the reason logged, on a chain longer than the equipment array', () => {
         const n = 40;
         const r = inventory(
             Array.from({ length: n }, (_, i) => ({
                 type: 1,
                 weapon: i + 1,
-                next: i + 1 < n ? i + 1 : null,
+                next: (i + 1) % n,
             })),
         );
+        const logged: string[] = [];
+        expect(readInventoryList({ ...r, log: m => logged.push(m) }, BASE)).toBeNull();
+        expect(logged).toEqual(['inventory list unread: no way back to the head after 32 items']);
+    });
+
+    it('reads a full 32-item list that closes at the head', () => {
+        const n = 32;
+        const r = inventory(
+            Array.from({ length: n }, (_, i) => ({ type: 1, weapon: i + 1, next: (i + 1) % n })),
+        );
         expect(readInventoryList(r, BASE)).toHaveLength(32);
+    });
+
+    it('gives null on a chain that ends in a null link', () => {
+        const r = inventory([
+            { type: 1, weapon: 1, next: 1 },
+            { type: 1, weapon: 2, next: null },
+        ]);
+        const logged: string[] = [];
+        expect(readInventoryList({ ...r, log: m => logged.push(m) }, BASE)).toBeNull();
+        expect(logged).toEqual(['inventory list unread: item 2 links to null']);
     });
 
     /* Regression: a link it couldn't read ended the walk, and the items before it passed as the list. */
@@ -54,13 +75,18 @@ describe('readInventoryList', () => {
         expect(readInventoryList(inventory([]), 0n)).toEqual([]);
     });
 
-    it('stops on a loop that skips the head', () => {
+    /* Regression: a loop that skipped the head passed the items on it as the whole inventory. */
+    it('gives null, with the reason logged, on a loop that skips the head', () => {
         const r = inventory([
             { type: 1, weapon: 1, next: 1 },
             { type: 1, weapon: 2, next: 2 },
             { type: 1, weapon: 3, next: 1 },
         ]);
-        expect(readInventoryList(r, BASE)).toEqual([1, 2, 3]);
+        const logged: string[] = [];
+        expect(readInventoryList({ ...r, log: m => logged.push(m) }, BASE)).toBeNull();
+        expect(logged).toEqual([
+            'inventory list unread: item 3 links to an earlier item, not the head',
+        ]);
     });
 });
 

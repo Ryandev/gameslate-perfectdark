@@ -26,6 +26,10 @@ const PROP_BYTES = 0x58;
 const INVITEM_BYTES = 0x20;
 const GUNHELD_SLOTS = 10;
 const GUNHELD_STRIDE = 12;
+/*
+ * The list lives in player->equipment, equipmaxitems = 30 + the stage's linked-gun pairs
+ * (invInit, invreset.c), at most 2 per stage setup: a chain longer than this never closes.
+ */
 const MAX_INVENTORY_ITEMS = 32;
 const MAX_OBJECTIVES = 10;
 const MAX_CHR_SLOTS = 256;
@@ -65,15 +69,16 @@ const readI32 = (reader: GameMemory, at: bigint | null): number | undefined =>
 
 /*
  * The circular player->weapons list, which also holds gadgets and briefcases. A link that can't be
- * read gives null (unread), not the items before it as if they were the whole list.
+ * read, or a chain that never comes back to the head (a null link, a loop past it, more items than
+ * the equipment array holds), gives null (unread), not the items walked so far as if they were the
+ * whole list. The game always relinks the list into one circle (invInsertItem, inv.c).
  */
 export function readInventoryList(reader: GameMemory, head: bigint): number[] | null {
     const nums: number[] = [];
     if (head <= MIN_HEAP_POINTER) return nums;
     const visited = new Set<bigint>();
     let cur = head;
-    for (let step = 0; step < MAX_INVENTORY_ITEMS; step++) {
-        if (visited.has(cur)) break;
+    while (visited.size < MAX_INVENTORY_ITEMS) {
         if (!reader.isValidRange(cur, INVITEM_BYTES)) return null;
         visited.add(cur);
         const item = reader.read(cur, INVITEM_BYTES);
@@ -87,10 +92,19 @@ export function readInventoryList(reader: GameMemory, head: bigint): number[] | 
                   : 0;
         if (wnum > 0) nums.push(wnum);
         const next = item.readBigUInt64LE(O.invitem.next);
-        if (next === 0n || next === head) break;
+        if (next === head) return nums;
+        if (next === 0n || visited.has(next)) {
+            reader.log?.(
+                `inventory list unread: item ${visited.size} links to ${next === 0n ? 'null' : 'an earlier item, not the head'}`,
+            );
+            return null;
+        }
         cur = next;
     }
-    return nums;
+    reader.log?.(
+        `inventory list unread: no way back to the head after ${MAX_INVENTORY_ITEMS} items`,
+    );
+    return null;
 }
 
 function readGunheld(player: Bytes): number[] {
