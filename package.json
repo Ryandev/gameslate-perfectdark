@@ -14,6 +14,7 @@
     "registry:build": "vite-node tools/perfect-dark/gen-map-tables.ts && vite-node tools/perfect-dark/build-registry.ts && vite-node tools/perfect-dark/build-hints.ts && prettier --write plugin/perfect-dark/data/stage-flags.ts plugin/perfect-dark/data/objective-text.ts plugin/perfect-dark/map/ai-commands.ts plugin/perfect-dark/map/body-labels.ts",
     "rom:check": "vite-node tools/perfect-dark/check-rom-text.ts",
     "check": "yarn typecheck && yarn test && yarn build && yarn validate && yarn support",
+    "check-and-commit": "node tools/check-and-commit.mjs",
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
