@@ -27,10 +27,12 @@ const INVITEM_BYTES = 0x20;
 const GUNHELD_SLOTS = 10;
 const GUNHELD_STRIDE = 12;
 /*
- * The list lives in player->equipment, equipmaxitems = 30 + the stage's linked-gun pairs
- * (invInit, invreset.c), at most 2 per stage setup: a chain longer than this never closes.
+ * The list's nodes live in player->equipment, equipmaxitems long: invInit (invreset.c) sets it to
+ * 30 + setupCountCommandType(OBJTYPE_LINKGUNS) (setup.c), and no stage setup has more than 2
+ * link_guns commands (setupeld.c, setuplee.c, setupwax.c). Outside 30..32 the count isn't real.
  */
-const MAX_INVENTORY_ITEMS = 32;
+const MIN_EQUIP_ITEMS = 30;
+const MAX_EQUIP_ITEMS = 32;
 const MAX_OBJECTIVES = 10;
 const MAX_CHR_SLOTS = 256;
 /* invitem.type values that carry a weapon number. */
@@ -67,22 +69,19 @@ interface Symbols {
 const readI32 = (reader: GameMemory, at: bigint | null): number | undefined =>
     at ? reader.read(at, 4)?.readInt32LE(0) : undefined;
 
-/*
- * The circular player->weapons list, which also holds gadgets and briefcases. A link that can't be
- * read, or a chain that never comes back to the head (a null link, a loop past it, more items than
- * the equipment array holds), gives null (unread), not the items walked so far as if they were the
- * whole list. The game always relinks the list into one circle (invInsertItem, inv.c).
- */
-export function readInventoryList(reader: GameMemory, head: bigint): number[] | null {
+type InventoryWalk = { nums: number[] } | { unread: string };
+
+/* One walk of the circle from its head, at most `maxItems` nodes. */
+function walkInventoryList(reader: GameMemory, head: bigint, maxItems: number): InventoryWalk {
     const nums: number[] = [];
-    if (head <= MIN_HEAP_POINTER) return nums;
     const visited = new Set<bigint>();
     let cur = head;
-    while (visited.size < MAX_INVENTORY_ITEMS) {
-        if (!reader.isValidRange(cur, INVITEM_BYTES)) return null;
+    while (visited.size < maxItems) {
+        if (!reader.isValidRange(cur, INVITEM_BYTES))
+            return { unread: `item ${visited.size + 1} can't be read` };
         visited.add(cur);
         const item = reader.read(cur, INVITEM_BYTES);
-        if (!item) return null;
+        if (!item) return { unread: `item ${visited.size} can't be read` };
         const type = item.readInt32LE(O.invitem.type);
         const wnum =
             type === INVITEMTYPE_WEAP
@@ -92,18 +91,37 @@ export function readInventoryList(reader: GameMemory, head: bigint): number[] | 
                   : 0;
         if (wnum > 0) nums.push(wnum);
         const next = item.readBigUInt64LE(O.invitem.next);
-        if (next === head) return nums;
-        if (next === 0n || visited.has(next)) {
-            reader.log?.(
-                `inventory list unread: item ${visited.size} links to ${next === 0n ? 'null' : 'an earlier item, not the head'}`,
-            );
-            return null;
-        }
+        if (next === head) return { nums };
+        if (next === 0n) return { unread: `item ${visited.size} links to null` };
+        if (visited.has(next))
+            return { unread: `item ${visited.size} links to an earlier item, not the head` };
         cur = next;
     }
-    reader.log?.(
-        `inventory list unread: no way back to the head after ${MAX_INVENTORY_ITEMS} items`,
-    );
+    return { unread: `no way back to the head after ${maxItems} items` };
+}
+
+/*
+ * The circular player->weapons list, which also holds gadgets and briefcases. A link that can't be
+ * read, or a chain that never comes back to the head (a null link, a loop past it, more items than
+ * the equipment array holds), gives null (unread), not the items walked so far as if they were the
+ * whole list. invInsertItem (inv.c) relinks the circle while the game runs, so a broken walk is
+ * walked once more before it counts, and the reason is logged.
+ */
+export function readInventoryList(
+    reader: GameMemory,
+    head: bigint,
+    equipMaxItems: number,
+): number[] | null {
+    if (head <= MIN_HEAP_POINTER) return [];
+    if (equipMaxItems < MIN_EQUIP_ITEMS || equipMaxItems > MAX_EQUIP_ITEMS) {
+        reader.log?.(`inventory list unread: equipmaxitems ${equipMaxItems} is outside 30..32`);
+        return null;
+    }
+    const first = walkInventoryList(reader, head, equipMaxItems);
+    if ('nums' in first) return first.nums;
+    const second = walkInventoryList(reader, head, equipMaxItems);
+    if ('nums' in second) return second.nums;
+    reader.log?.(`inventory list unread twice: ${first.unread}; then ${second.unread}`);
     return null;
 }
 
@@ -137,7 +155,11 @@ function readPlayer(reader: GameMemory, playerPtr: bigint): PlayerFields {
     if (!p) return NO_PLAYER;
     const floorRoom = p.readInt16LE(O.player.floorroom);
     const prop = readProp(reader, p.readBigUInt64LE(O.player.prop));
-    const listed = readInventoryList(reader, p.readBigUInt64LE(O.player.weapons));
+    const listed = readInventoryList(
+        reader,
+        p.readBigUInt64LE(O.player.weapons),
+        p.readInt32LE(O.player.equipmaxitems),
+    );
     return {
         pauseMode: p.readInt32LE(O.player.pausemode),
         health: p.readFloatLE(O.player.bondhealth),

@@ -56,7 +56,7 @@ const GUARD_PROP = BASE + 0x3600n;
 
 /* Joanna in Chicago on Special Agent with one objective done, the reprogrammer in hand and a
  * guard nearby: every struct the session reads. */
-function chicago() {
+function chicago(tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => undefined) {
     const p = fakePdProcess(BASE, 0x4000, new Map(Object.entries(SYMBOLS)), NTSC_FINAL);
     const g = (o: number) => SYMBOLS.g_Vars + BigInt(o);
     p.i32(g(O.g_vars.lvframenum), 420);
@@ -88,7 +88,21 @@ function chicago() {
     p.u8(GUARD_PROP + BigInt(O.prop.type), 3);
     p.f32(GUARD_PROP + BigInt(O.prop.pos), -1300);
     p.i16(GUARD_PROP + BigInt(O.prop.rooms), 78);
+    tweak(p);
     return p.memory;
+}
+
+const INVITEM = BASE + 0x3800n;
+
+/* One weapon in the weapons circle, linked back to itself, under invInit's equipmaxitems. */
+function chicagoHolding(equipMaxItems: number) {
+    return chicago(p => {
+        p.ptr(PLAYER + BigInt(O.player.weapons), INVITEM);
+        p.i32(PLAYER + BigInt(O.player.equipmaxitems), equipMaxItems);
+        p.i32(INVITEM + BigInt(O.invitem.type), 1);
+        p.i16(INVITEM + BigInt(O.invitem.weap_weapon1), 0x02);
+        p.ptr(INVITEM + BigInt(O.invitem.next), INVITEM);
+    });
 }
 
 const withoutClock = (s: GameState | null | undefined) =>
@@ -125,5 +139,15 @@ describe('in the sandbox', () => {
         expect(pack && last && packViewsFor(pack, last)).toEqual(
             last && packViewsFor(perfectDarkPack, last),
         );
+    });
+
+    /* the walk's cap is the player's own equipmaxitems: a count invInit can't set leaves it unread */
+    it("reads the weapons list under the player struct's equipmaxitems", () => {
+        const thirdPoll = (memory: ReturnType<typeof chicago>) => {
+            const session = perfectDarkPlugin.createSession(memory);
+            return [1, 2, 3].map(() => session?.poll()).at(-1);
+        };
+        expect(thirdPoll(chicagoHolding(30))).toHaveProperty('inventory');
+        expect(thirdPoll(chicagoHolding(0))).not.toHaveProperty('inventory');
     });
 });

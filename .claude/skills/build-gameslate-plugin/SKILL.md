@@ -1491,9 +1491,11 @@ the plugin repos) in the same change as the fix. The next game should not have t
   and on both.
 - **A walk cap is a broken list, not the list.** A circular list that hasn't come back to its
   head by the cap (or links to null, or loops past the head) is unread: return unknown and log
-  why with `GameMemory.log`, never the items walked so far. Take the cap from the array the game
-  allocates the nodes in (Perfect Dark's `equipmaxitems`, `invInit`), and test a full list that
-  closes on the cap's last item beside one that doesn't close (gameslate-perfectdark, 2026-12-07).
+  why with `GameMemory.log`, never the items walked so far. Read the cap live from the count the
+  game allocates the nodes by (Perfect Dark's `player->equipmaxitems`, `invInit`, offset probed
+  with `offsetof`) rather than a literal, refuse a count the game can't set, walk a broken list
+  once more before giving up (the previous pitfall), and test a full list that closes on the
+  cap's last item beside one item longer (gameslate-perfectdark, 2026-12-07).
 - **Draw a map with the game's own spoiler rules.** Doom 64's automap draws a line flagged
   `ML_HIDEAUTOMAPTRIGGER` as the wall or step it is built as: colouring it by its special put
   the hidden secret exit on the map in purple. Before giving a line or pin a colour from what it

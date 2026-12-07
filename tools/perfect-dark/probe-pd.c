@@ -32,6 +32,8 @@ int main(void) {
     printf("player.bondhealth = 0x%zx\n", offsetof(struct player, bondhealth));
     printf("player.floorroom  = 0x%zx\n", offsetof(struct player, floorroom));
     printf("player.pausemode  = 0x%zx\n", offsetof(struct player, pausemode));
+    printf("player.weapons    = 0x%zx\n", offsetof(struct player, weapons));
+    printf("player.equipmaxitems = 0x%zx\n", offsetof(struct player, equipmaxitems));
     printf("prop.type         = 0x%zx\n", offsetof(struct prop, type));
     printf("prop.pos          = 0x%zx\n", offsetof(struct prop, pos));
     printf("prop.rooms        = 0x%zx\n", offsetof(struct prop, rooms));

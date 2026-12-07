@@ -20,6 +20,7 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
         vv_theta: 0x17c,
         gunctrl_weaponnum: 0x1720,
         weapons: 0x1a90,
+        equipmaxitems: 0x1aa0,
         gunheldarr: 0x1aac,
         floorroom: 0x1bec,
         pausemode: 0x1c60,

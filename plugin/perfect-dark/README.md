@@ -75,7 +75,7 @@ panels:
 
 ## Limitations
 
-- **Not tracked:** on the title, in the front-end menus and while a stage loads, the inventory, the weapon in hand and the health and shield bars read "Not tracked": the player struct there is stale or half built (`heldItems`, `meters`, `decode.ts`). So does the inventory when a link of the weapons list can't be read, or the list never comes back to its head: a null link, a loop past the head, or more than the 32 items the equipment array holds (`readInventoryList`, `source.ts`; the reason goes to the plugin debug log).
+- **Not tracked:** on the title, in the front-end menus and while a stage loads, the inventory, the weapon in hand and the health and shield bars read "Not tracked": the player struct there is stale or half built (`heldItems`, `meters`, `decode.ts`). So does the inventory when, on two walks in a row, a link of the weapons list can't be read or the list never comes back to its head (a null link, a loop past the head, or more items than the player's `equipmaxitems` says the equipment array holds), or when `equipmaxitems` isn't a count `invInit` sets (30 to 32) (`readInventoryList`, `source.ts`; the reason goes to the plugin debug log).
 - **Not shown:** until the player builds the assets, stages have no map and objectives show as "Objective N".
 - **Not shown:** floorplans have no room titles (the registry's SVGs had them; a floorplan drawing has no text).
 - **Not shown:** weapon, ammo, shield and gadget pickups lying in a stage have no pins: the extractor pins objectives, exits, entries and enemies only (`map/pins.ts`, `map/landmarks.ts`).
