@@ -118,13 +118,10 @@ function stageFlagsFor(locationId: string, stageFlags: number): Record<string, b
 const clampUnit = (v: number): number => Math.max(0, Math.min(1, Math.round(v * 100) / 100));
 
 /* Health and shield bars, only where they are Joanna's and were read: unknown, not full or empty. */
-function meters(
-    snap: PerfectDarkRawSnapshot,
-    phase: GamePhase,
-): Pick<GameState, 'stats' | 'counters'> {
+function meters(snap: PerfectDarkRawSnapshot, phase: GamePhase): Pick<GameState, 'counters'> {
     if (!ARMED_PHASES.has(phase) || snap.health === null || snap.armour === null) return {};
-    const stats = { health: clampUnit(snap.health), shield: clampUnit(snap.armour) };
-    return { stats, counters: shooterMeterCounters(stats) };
+    const bars = { health: clampUnit(snap.health), shield: clampUnit(snap.armour) };
+    return { counters: shooterMeterCounters(bars) };
 }
 
 /** Pure deterministic decoder (used both at runtime and in sanitized fixture tests). */

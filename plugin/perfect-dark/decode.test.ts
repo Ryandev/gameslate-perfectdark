@@ -51,6 +51,8 @@ describe('the health and shield bars', () => {
     it('are read in a stage', () => {
         const s = decodePerfectDarkSnapshot({ ...inStage, health: 0.75, armour: 0.5 });
         expect(s.counters).toEqual({ healthPct: 75, shieldPct: 50 });
+        /* contract 4: the counters only, no `stats` copy */
+        expect(s).not.toHaveProperty('stats');
     });
 
     /* Regression: before the player struct was read they showed 100% health and 0% shield. */

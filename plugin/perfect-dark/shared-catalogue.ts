@@ -30,9 +30,9 @@ export const SHOOTER_METERS = [
 ] as const satisfies CatalogueCounter[];
 
 /** `SHOOTER_METERS` values from 0..1 bars */
-export function shooterMeterCounters(stats: {
+export function shooterMeterCounters(bars: {
     health: number;
     shield: number;
 }): Record<string, number> {
-    return { healthPct: Math.round(stats.health * 100), shieldPct: Math.round(stats.shield * 100) };
+    return { healthPct: Math.round(bars.health * 100), shieldPct: Math.round(bars.shield * 100) };
 }
