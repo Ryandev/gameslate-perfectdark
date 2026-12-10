@@ -1,6 +1,7 @@
 import { readCounter, type GamePack, type GameState } from '@gameslate/sdk';
 import { EMPTY_CATALOGUE, gadgetChips, SHOOTER_METERS } from './shared-catalogue.js';
 import { GADGETS, PD_ITEMS, PD_REFERENCE } from './catalogue.js';
+import { PD_THEME } from './theme.js';
 
 export { GADGETS };
 
@@ -38,6 +39,7 @@ const pack: GamePack = {
     },
     /* the PC port keeps the N64 scale: about 32 world units per metre */
     world: { unitsPerMeter: 32 },
+    theme: PD_THEME,
     describeState,
 };
 
