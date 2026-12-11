@@ -2,11 +2,15 @@ import type { PackTheme } from '@gameslate/sdk';
 
 /*
  * Perfect Dark's look, from its own menus: the standard (blue) palette, g_MenuColours[1] in the
- * decomp's src/game/menu.c. The base is the dialog body (0x00002f at alpha 0x7f, so #000017 over
- * black), the accent the cyan inner border (0x00f0ff), the page the outer border's blue (0x0060bf)
- * down to the title bar's navy (0x000050). The rest is laid out as gameslate-n64's n64-theme.ts
- * lays out every N64 game's theme from those four seeds, so Perfect Dark matches the other N64
- * games; theme.test.ts holds every pair to 4.5:1.
+ * decomp's src/game/menu.c. Its colours all carry alpha 0x7f. The base is the dialog body
+ * (0x00002f) blended over black, #000017, since the app's base sits behind everything as the
+ * dialog sits over the dark scene. The accent is the cyan inner border (0x00f0ff). The page runs
+ * from the outer border's blue (0x0060bf) to the title bar's navy (0x000050) unblended: blended,
+ * #00305f to #000028 would all but vanish into the base, and the app draws its pages opaque.
+ * The other fields are laid out as gameslate-n64 0.151.0's plugin/n64-theme.ts lays out every
+ * N64 game's theme from those four seeds (a copy, since a plugin can't import another plugin;
+ * re-derive it if that file changes), so Perfect Dark matches the other N64 games. theme.test.ts
+ * holds the text pairs to 4.5:1 and the base to dark.
  */
 export const PD_THEME: PackTheme = {
     colors: {
