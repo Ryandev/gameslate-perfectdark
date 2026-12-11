@@ -24,6 +24,7 @@ import { PD_NTSC_FINAL, readFileTable, readLangBank, unzipRare } from './rom-fil
 /* Perfect Dark's game code in any region (NPDE US, NPDP Europe, NPDJ Japan) */
 const PD_CODE = /^NPD.\./;
 /* Python's str.strip() whitespace within Latin-1, as the registry builder trimmed the text */
+// eslint-disable-next-line no-control-regex -- U+001C-U+001F are separators str.strip() removes
 const EDGE_SPACE = /^[\s\x1c-\x1f\x85]+|[\s\x1c-\x1f\x85]+$/g;
 
 /** An objective's text as the game stores it, as a label: trimmed, without its full stop. */

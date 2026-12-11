@@ -7,13 +7,14 @@
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "lint:caps": "node tools/lint-caps.mjs",
     "test": "vitest run",
     "build": "gameslate-plugin build plugin --out dist/perfect-dark --tested-with 2.3.0",
     "validate": "gameslate-plugin validate dist/perfect-dark",
     "support": "gameslate-plugin support plugin --built dist/perfect-dark",
     "registry:build": "vite-node tools/perfect-dark/gen-map-tables.ts && vite-node tools/perfect-dark/build-registry.ts && vite-node tools/perfect-dark/build-hints.ts && prettier --write plugin/perfect-dark/data/stage-flags.ts plugin/perfect-dark/data/objective-text.ts plugin/perfect-dark/map/ai-commands.ts plugin/perfect-dark/map/body-labels.ts",
     "rom:check": "vite-node tools/perfect-dark/check-rom-text.ts",
-    "check": "yarn typecheck && yarn test && yarn build && yarn validate && yarn support",
+    "check": "yarn typecheck && yarn lint:caps && yarn test && yarn build && yarn validate && yarn support",
     "check-and-commit": "node tools/check-and-commit.mjs",
     "postinstall": "git config core.hooksPath .githooks || true"
   },
@@ -22,10 +23,13 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@eslint/js": "^9",
     "@types/node": "^22.10.0",
     "@vitest/coverage-v8": "2.1.9",
+    "eslint": "^9",
     "prettier": "^3",
     "typescript": "~5.7.0",
+    "typescript-eslint": "^8",
     "vite-node": "~2.1.8",
     "vitest": "~2.1.8"
   },
