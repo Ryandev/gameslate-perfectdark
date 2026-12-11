@@ -17,6 +17,7 @@ const contrast = (a: string, b: string) => {
 };
 
 describe("Perfect Dark's theme", () => {
+    /* SKIN-01 */
     it("is the pack's, and takes its seeds from the game's blue menu palette", () => {
         expect(pack.theme).toBe(PD_THEME);
         const c = PD_THEME.colors ?? {};
@@ -28,6 +29,7 @@ describe("Perfect Dark's theme", () => {
         ]);
     });
 
+    /* SKIN-02 */
     /* text on what it sits on, as the app draws it: gameslate-n64's n64-theme.test.ts pairs */
     it.each([
         ['ink', 'appBg'],
@@ -46,6 +48,7 @@ describe("Perfect Dark's theme", () => {
         expect(contrast(c[fg] ?? '', c[bg] ?? '')).toBeGreaterThanOrEqual(4.5);
     });
 
+    /* SKIN-02 */
     it('sits on a dark base: the app is dark only', () => {
         expect(luminance(PD_THEME.colors?.appBg ?? '')).toBeLessThan(0.03);
     });
