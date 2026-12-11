@@ -28,17 +28,25 @@ describe("Perfect Dark's theme", () => {
         ]);
     });
 
+    /* text on what it sits on, as the app draws it: gameslate-n64's n64-theme.test.ts pairs */
     it.each([
         ['ink', 'appBg'],
         ['ink', 'surface'],
+        ['ink', 'surfaceSubtle'],
         ['muted', 'appBg'],
         ['muted', 'surface'],
         ['accent', 'appBg'],
+        ['accent', 'surface'],
         ['activeInk', 'activeBg'],
+        ['highlight', 'appBg'],
         ['pageInk', 'pageTop'],
         ['pageInk', 'pageBottom'],
     ] as const)('%s reads on %s at 4.5:1 or better', (fg, bg) => {
         const c = PD_THEME.colors ?? {};
         expect(contrast(c[fg] ?? '', c[bg] ?? '')).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('sits on a dark base: the app is dark only', () => {
+        expect(luminance(PD_THEME.colors?.appBg ?? '')).toBeLessThan(0.03);
     });
 });
