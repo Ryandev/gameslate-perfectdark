@@ -7,6 +7,20 @@
     {
       "id": "perfect-dark",
       "title": "Perfect Dark",
+      "inputs": [
+        {
+          "label": "Perfect Dark (US 1.1) ROM: .z64, .v64 or .n64",
+          "folders": [
+            "~/Games/PerfectDark/data",
+            "~/ROMs/n64",
+            "~/roms/n64",
+            "~/Emulation/roms/n64",
+            "~/retrodeck/roms/n64",
+            "~/.local/share/chimera/content/n64"
+          ],
+          "extensions": [".z64", ".v64", ".n64"]
+        }
+      ],
       "builds": [
         {
           "id": "0925a5f6e0de10051c35266dac91f2e6771078bd",
