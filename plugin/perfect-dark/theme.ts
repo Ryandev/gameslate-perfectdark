@@ -10,12 +10,15 @@ import type { PackTheme } from '@gameslate/sdk';
  * The other fields are laid out as gameslate-n64 0.151.0's plugin/n64-theme.ts lays out every
  * N64 game's theme from those four seeds (a copy, since a plugin can't import another plugin;
  * re-derive it if that file changes), so Perfect Dark matches the other N64 games. theme.test.ts
- * holds the text pairs to 4.5:1 and the base to dark.
+ * holds the text pairs to 4.5:1 and the base to dark. One field departs from the layout: the bar
+ * (panelBg) sits a shade under the base, not lifted, because the current tab's plate (a 13% tint of
+ * the page's top over the base) stood 1.03:1 off the lifted bar and 1.079:1 off the base itself,
+ * under the sdk's 1.08 (SHELL-16); #000010 gives 1.085 and keeps the decomp's page colours.
  */
 export const PD_THEME: PackTheme = {
     colors: {
         appBg: '#000017',
-        panelBg: '#08081e',
+        panelBg: '#000010',
         mapBg: '#0d0d23',
         surface: '#17172c',
         surfaceSubtle: '#242437',
