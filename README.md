@@ -7,11 +7,12 @@ against `GameSupportSchema`.
 
 ```bash
 yarn install
-yarn run check   # typecheck, tests (in the core's own sandbox), build, validate, support
+yarn run check   # typecheck, lint caps, tests (in the core's own sandbox), build, validate, support
 yarn check-and-commit -m "type(scope): description" <path>...   # the check, then a commit of only those paths, on exit 0
 ```
 
-Built against `@gameslate/sdk` ^0.3.34.
+Built against `@gameslate/sdk` ^0.4.5. The agent skills in `.claude/skills/` are the how-to, and
+`.claude/rules/` the rules they cite.
 
 ## Registry data and game text
 
@@ -29,6 +30,19 @@ and its objectives' real text. `plugin/perfect-dark/assets.rom.test.ts` runs it 
 of a real ROM when `N64_ROMS` is set (it skips otherwise), and `yarn rom:check` checks the text
 reader against the decomp.
 
+## Tests against your own files
+
+Tests that need the game's files (the ROM, the decomp) run only when their variable is set, and
+the normal check skips them. `.env.local.example` lists every variable the repo reads: copy it to
+`.env.local` (git-ignored) and fill in your paths. Code ported from another project is named in
+`THIRD_PARTY_NOTICES.md` (`plugin/notices.test.ts` checks every `Derived from` file is).
+
+## Themes
+
+The game's look comes from four seed colours taken from its own menus
+(`plugin/perfect-dark/theme.ts`). `plugin/theme.test.ts` holds its text to 4.5:1, its base dark
+and its accent out of the done green, as the sdk's `themeProblems` checks every game.
+
 ## Support Matrix
 
 <!-- gameslate:support-table:start -->
@@ -38,3 +52,11 @@ reader against the decomp.
 | [Perfect Dark](plugin/perfect-dark/README.md) | `0925a5f6…` (live), `78eeb068…` (live) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, notes | items (full)+gear; missions (main) | ref (2), chips, hints, wayfind UI |
 
 <!-- gameslate:support-table:end -->
+
+## Release
+
+Bump the version in `package.json` and `plugin/manifest.json`, then push a `vX.Y.Z` tag. The release
+workflow runs the whole check, then uploads `perfect-dark-X.Y.Z.zip`, its `.sha256` and
+`manifest.json`. Players add the plugin in GameSlate's settings (the cog, "Add plugin") with
+`https://github.com/<owner>/gameslate-perfectdark/releases/latest/download/manifest.json`, and
+GameSlate checks that URL for updates.
