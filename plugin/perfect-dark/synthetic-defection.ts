@@ -1,0 +1,82 @@
+import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
+import {
+    beginObjective,
+    chr,
+    destroyObject,
+    endObjective,
+    enterRoom,
+    padsFile,
+    placedObject,
+    setupFile,
+    square,
+    tag,
+    tilesFile,
+} from './map/synthetic-level.js';
+import { langBank, syntheticPdRom, zipRare } from './synthetic-rom.js';
+
+/*
+ * A made-up Defection in a synthetic NTSC 1.1 ROM, for the extractor's tests, native and in the
+ * sandbox (Node only, never bundled). No game data: the rooms, pads and text are invented.
+ */
+
+const GUARD = 0x58;
+/* Defection's obj_4 text, made up: what a pin is (exit or objective) comes from the text */
+export const EXIT_TEXT = { bank: 'ame', index: 20, text: 'Exit through the made-up door.' };
+
+/* Made-up level files for Defection (bg, pads and setup "ame"): three rooms in a row, the player
+ * spawning in the first, obj_0's prop in the second, obj_4 the third room, a guard beside it. */
+export function defectionLevel(): Map<string, Uint8Array> {
+    return new Map([
+        [
+            'bgdata/bg_ame_tilesZ',
+            zipRare(tilesFile([[square(0, 0, 200)], [square(400, 0, 200)], [square(800, 0, 200)]])),
+        ],
+        [
+            'bgdata/bg_ame_padsZ',
+            zipRare(
+                padsFile([
+                    [100, 0, 100],
+                    [500, 0, 100],
+                    [900, 0, 300],
+                ]),
+            ),
+        ],
+        [
+            'UsetupameZ',
+            zipRare(
+                setupFile({
+                    intro: [[0, 0, 0]],
+                    props: [
+                        placedObject(1),
+                        tag(0, -1),
+                        chr({ chrnum: 1, pad: 2, body: GUARD, team: 2 }),
+                        beginObjective(0),
+                        destroyObject(0),
+                        endObjective(),
+                        beginObjective(4),
+                        enterRoom(2),
+                        endObjective(),
+                    ],
+                }),
+            ),
+        ],
+    ]);
+}
+
+/* Made-up text at the entries each stage's objectives name, in their banks. */
+export function romWithMadeUpText(version = 1, level = defectionLevel()): Uint8Array {
+    const banks = new Map<string, Array<string | null>>();
+    for (const stage of Object.values(PD_OBJECTIVE_TEXT)) {
+        for (const o of stage.objectives) {
+            const entries = banks.get(o.bank) ?? [];
+            while (entries.length <= o.index) entries.push(null);
+            entries[o.index] = ` Made-up ${o.bank} ${o.index}.\n`;
+            banks.set(o.bank, entries);
+        }
+    }
+    const ame = banks.get(EXIT_TEXT.bank);
+    if (ame) ame[EXIT_TEXT.index] = EXIT_TEXT.text;
+    const files = new Map([...banks].map(([bank, e]) => [`L${bank}E`, zipRare(langBank(e))]));
+    for (const [name, bytes] of level) files.set(name, bytes);
+    return syntheticPdRom(files, version);
+}
