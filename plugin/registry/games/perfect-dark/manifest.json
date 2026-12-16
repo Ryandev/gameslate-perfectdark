@@ -1525,12 +1525,12 @@
   "chips": [
     {
       "id": "pd-gadget-check",
-      "label": "\u2756 Which gadget do I use here?",
+      "label": "Which gadget do I use here?",
       "prompt": "Based on my current incomplete objectives and inventory, which gadget or item is meant for my next objective, without spoiling later stages?"
     },
     {
       "id": "pd-difficulty-diff",
-      "label": "\u25c8 Explain my difficulty objectives",
+      "label": "Explain my difficulty objectives",
       "prompt": "Briefly summarize what my current difficulty setting requires in this mission that's still incomplete."
     }
   ]

@@ -32,6 +32,11 @@ describe('stages and objectives', () => {
         ),
     );
 
+    it('labels each chip in words, with no decorative symbol before them (design rule 1)', () => {
+        expect(pdManifest.chips?.length).toBeGreaterThan(0);
+        for (const chip of pdManifest.chips ?? []) expect(chip.label, chip.id).toMatch(/^[A-Za-z]/);
+    });
+
     it("lists every stage, with no map: the maps are built from the player's ROM", () => {
         for (const stage of STAGES) {
             expect(pdManifest.locations[stage.locId], stage.locId).toMatchObject({

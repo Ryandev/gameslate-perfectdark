@@ -82,6 +82,10 @@ panels:
 - **Not shown:** weapon, ammo, shield and gadget pickups lying in a stage have no pins: the extractor pins objectives, exits, entries and enemies only (`map/pins.ts`, `map/landmarks.ts`).
 - **Not shown:** enemy pins mark at most 24 guards per stage, at most one per 160 units; the rest appear only as live dots (`MAX_ENEMIES`, `SAME_ENEMY_SPOT`, `map/pins.ts`).
 - **Not shown:** cloaked, hidden and dead characters have no live dot, and live characters show only on the floor Joanna is on (`actors.ts`).
+- **Not shown:** pictures in the Inventory: every weapon, gadget, keycard and disguise is its name
+  alone. The game has no flat icon to build for them: its inventory menu draws the item's 3D model,
+  turning. A picture would mean rendering each model from the player's ROM, as gameslate-gamecube
+  draws The Wind Waker's figurines; that isn't built.
 - **Not shown:** ammo isn't read: the inventory shows what Joanna carries, not how many rounds; the only counters are health and shield.
 - **Not shown:** the map has no wayfinding routes, and other players (co-op, counter-operative, Combat Simulator) aren't on it (front matter: `wayfinding: false`, `rivalsOrPlayers: none`).
 - **Not supported:** only the NTSC 1.1 ROM is read: a player with only a PAL or Japanese dump gets no maps.
