@@ -75,6 +75,9 @@ describe("VALUES-01: a hacked game's values, shown as the game holds them", () =
         ['health past a full bar', { health: 2.5, armour: 0.5 }, { healthPct: 250, shieldPct: 50 }],
         ['a shield past a full bar', { health: 1, armour: 4 }, { healthPct: 100, shieldPct: 400 }],
         ['negative health', { health: -0.25, armour: 0 }, { healthPct: -25, shieldPct: 0 }],
+        /* a float that is no number can't be sent: that bar alone is left out */
+        ['an infinite health, without it', { health: Infinity, armour: 0.5 }, { shieldPct: 50 }],
+        ['a NaN shield, without it', { health: 0.75, armour: NaN }, { healthPct: 75 }],
     ])('shows %s', (_, over, counters) => {
         const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
         expect(s).not.toBeNull();
@@ -101,5 +104,15 @@ describe("VALUES-01: a hacked game's values, shown as the game holds them", () =
         expect(s.difficulty).toBe('difficulty_7');
         expect(s.locationId).toBe('chicago');
         expect(s.equipped).toBe('falcon2');
+    });
+
+    it('leaves out a difficulty that was not read, never reading it as Agent', () => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, difficulty: null });
+        expect(s).not.toHaveProperty('difficulty');
+        expect(s.locationId).toBe('chicago');
+    });
+
+    it('leaves out the stage flags of a build without g_StageFlags, not all clear', () => {
+        expect(decodePerfectDarkSnapshot({ ...inStage, stageFlags: null }).flags).toEqual({});
     });
 });

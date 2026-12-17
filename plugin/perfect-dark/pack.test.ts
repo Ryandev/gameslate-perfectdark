@@ -32,6 +32,12 @@ describe('perfect-dark pack ↔ decoder', () => {
         ]);
     });
 
+    it('VALUES-01: tells the AI a difficulty number with no difficulty as its number', () => {
+        const state = decodePerfectDarkSnapshot({ ...snapshot, difficulty: 7 });
+        expect(state.difficulty).toBe('difficulty_7');
+        expect(pack.describeState?.(state)).toContain('difficulty: difficulty 7');
+    });
+
     it('decodes a variant the pack treats as plain (curated hints apply)', () => {
         expect(variantShuffling(decodePerfectDarkSnapshot(snapshot), pack.catalogue)).toBe('plain');
     });

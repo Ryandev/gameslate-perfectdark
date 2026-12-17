@@ -9,8 +9,10 @@ export interface PerfectDarkRawSnapshot {
     timestamp: number;
     frame: number;
     stageNum: number;
-    difficulty: number;
-    stageFlags: number;
+    /** null when g_Difficulty wasn't read */
+    difficulty: number | null;
+    /** null when the build has no g_StageFlags: the flags are left out, not all clear */
+    stageFlags: number | null;
     tickMode: number;
     inCutscene: number;
     pauseMode: number;
@@ -102,8 +104,9 @@ function objectivesFor(snap: PerfectDarkRawSnapshot): Record<string, ObjectiveSt
     return objectives;
 }
 
-function stageFlagsFor(locationId: string, stageFlags: number): Record<string, boolean> {
+function stageFlagsFor(locationId: string, stageFlags: number | null): Record<string, boolean> {
     const flags: Record<string, boolean> = {};
+    if (stageFlags === null) return flags;
     for (const [flagName, mask] of Object.entries(PD_ALL_STAGE_FLAGS[locationId] ?? {})) {
         flags[flagName] = (stageFlags & mask) !== 0;
     }
@@ -115,8 +118,17 @@ function stageFlagsFor(locationId: string, stageFlags: number): Record<string, b
  * value" (decided 2026-12-17). */
 function meters(snap: PerfectDarkRawSnapshot, phase: GamePhase): Pick<GameState, 'counters'> {
     if (!ARMED_PHASES.has(phase) || snap.health === null || snap.armour === null) return {};
-    const bars = { health: snap.health, shield: snap.armour };
-    return { counters: shooterMeterCounters(bars) };
+    const bars = shooterMeterCounters({ health: snap.health, shield: snap.armour });
+    /* a float that is no number (NaN, infinite) can't go over the wire: that bar alone is left out */
+    const counters = Object.fromEntries(Object.entries(bars).filter(([, v]) => Number.isFinite(v)));
+    return Object.keys(counters).length > 0 ? { counters } : {};
+}
+
+/* A number with no difficulty is shown raw, as a stage with no id is, never as Agent; unread,
+ * it's left out. */
+function difficultyOf(difficulty: number | null): Pick<GameState, 'difficulty'> {
+    if (difficulty === null) return {};
+    return { difficulty: PD_DIFFICULTY_IDS[difficulty] ?? `difficulty_${difficulty}` };
 }
 
 /** Pure deterministic decoder (used both at runtime and in sanitized fixture tests). */
@@ -131,8 +143,7 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         phase,
         provenance: { source: 'ram', asOf: snap.timestamp, frame: snap.frame },
         locationId,
-        /* a number with no difficulty is shown raw, as a stage with no id is, never as Agent */
-        difficulty: PD_DIFFICULTY_IDS[snap.difficulty] ?? `difficulty_${snap.difficulty}`,
+        ...difficultyOf(snap.difficulty),
         position: positionFor(snap, phase),
         ...(actors ? { enemies: actors.enemies, npcs: actors.npcs } : {}),
         ...meters(snap, phase),

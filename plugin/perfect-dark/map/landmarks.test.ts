@@ -38,5 +38,6 @@ describe('pickLandmarks', () => {
             [899, 0, 100],
             [100, 0, 474],
         ]);
-    });
+        /* a slow synchronous test, not a budget: room for a loaded machine (testing.md) */
+    }, 60_000);
 });

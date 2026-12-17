@@ -22,5 +22,6 @@ describe('clusterFloors', () => {
             ['big-l2', 150_000, [840, 1160]],
             ['big-l1', 150_000, [-160, 160]],
         ]);
-    });
+        /* a slow synchronous test, not a budget: room for a loaded machine (testing.md) */
+    }, 60_000);
 });

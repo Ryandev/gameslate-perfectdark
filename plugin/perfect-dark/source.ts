@@ -252,6 +252,10 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
         const stageBuf = reader.read(syms.stageNum, 4);
         if (!gvars || !stageBuf) return null;
         const stageNum = stageBuf.readInt32LE(0);
+        /* the stage's flags decide the flag set's every status: a failed read aborts the sample
+         * (testing.md, "Failed reads abort"), rather than read as every flag clear */
+        const stageFlagsBuf = syms.stageFlags ? reader.read(syms.stageFlags, 4) : null;
+        if (syms.stageFlags && !stageFlagsBuf) return null;
         stableStageTicks = stageNum === lastStage ? stableStageTicks + 1 : 0;
         lastStage = stageNum;
         const playerPtr = gvars.readBigUInt64LE(O.g_vars.currentplayer);
@@ -265,10 +269,9 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             : undefined;
         return {
             stageNum,
-            difficulty: readI32(reader, syms.difficulty) ?? 0,
-            stageFlags: syms.stageFlags
-                ? (reader.read(syms.stageFlags, 4)?.readUInt32LE(0) ?? 0)
-                : 0,
+            /* unread, the difficulty is left out, never read as Agent */
+            difficulty: readI32(reader, syms.difficulty) ?? null,
+            stageFlags: stageFlagsBuf?.readUInt32LE(0) ?? null,
             tickMode: gvars.readInt32LE(O.g_vars.tickmode),
             inCutscene: gvars.readInt32LE(O.g_vars.in_cutscene),
             ...(stageStable ? readPlayer(reader, playerPtr) : NO_PLAYER),

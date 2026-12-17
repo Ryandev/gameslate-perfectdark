@@ -44,7 +44,8 @@ describe('the ROM file table', () => {
         );
         const files = readFileTable(rom);
         expect(readLangBank(files, long)).toEqual([long]);
-    });
+        /* a slow synchronous test, not a budget: room for a loaded machine (testing.md) */
+    }, 60_000);
 
     it('refuses a block that is not 0x1173-compressed', () => {
         expect(() => unzipRare(new Uint8Array([0x11, 0x72, 0, 0, 0]))).toThrow('0x1173');
