@@ -34,9 +34,6 @@ const MENU_STAGES = new Set([0x5a, 0x5b, 0x5d]);
 const TICKMODE_NORMAL = 1;
 const TICKMODE_CUTSCENE = 6;
 const TICKMODE_AUTOWALK = 7;
-/* Coordinates beyond these are garbage reads, not positions in a level. */
-const MAX_ABS_XZ = 40000;
-const MAX_ABS_Y = 20000;
 const POSITIONED_PHASES = new Set<GamePhase>(['in_stage', 'paused', 'cutscene']);
 /* The front end and stage loads keep a stale or half-built player struct: its weapons and meters aren't Joanna's. */
 const ARMED_PHASES = POSITIONED_PHASES;
@@ -52,18 +49,16 @@ function phaseFor(snap: PerfectDarkRawSnapshot): GamePhase {
 
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
-function isPlausiblePosition(pos: { x: number; y: number; z: number }, thetaDeg: number): boolean {
-    return (
-        [pos.x, pos.y, pos.z, thetaDeg].every(Number.isFinite) &&
-        Math.abs(pos.x) < MAX_ABS_XZ &&
-        Math.abs(pos.y) < MAX_ABS_Y &&
-        Math.abs(pos.z) < MAX_ABS_XZ
-    );
+/* Joanna's position as the game holds it, however far out (a hacked game's, past any level):
+ * the fail-loud rule's "The game's own value" (decided 2026-12-17). Only a float that is no number
+ * at all (NaN, infinite) is no position. */
+function isFinitePosition(pos: { x: number; y: number; z: number }, thetaDeg: number): boolean {
+    return [pos.x, pos.y, pos.z, thetaDeg].every(Number.isFinite);
 }
 
 function positionFor(snap: PerfectDarkRawSnapshot, phase: GamePhase): Position3D | null {
     const pos = snap.pos;
-    if (!pos || !POSITIONED_PHASES.has(phase) || !isPlausiblePosition(pos, snap.thetaDeg)) {
+    if (!pos || !POSITIONED_PHASES.has(phase) || !isFinitePosition(pos, snap.thetaDeg)) {
         return null;
     }
     return {
@@ -115,12 +110,12 @@ function stageFlagsFor(locationId: string, stageFlags: number): Record<string, b
     return flags;
 }
 
-const clampUnit = (v: number): number => Math.max(0, Math.min(1, Math.round(v * 100) / 100));
-
-/* Health and shield bars, only where they are Joanna's and were read: unknown, not full or empty. */
+/* Health and shield bars, only where they are Joanna's and were read: unknown, not full or empty.
+ * Shown as the game holds them, past a full bar too (a hacked game's 250%): "The game's own
+ * value" (decided 2026-12-17). */
 function meters(snap: PerfectDarkRawSnapshot, phase: GamePhase): Pick<GameState, 'counters'> {
     if (!ARMED_PHASES.has(phase) || snap.health === null || snap.armour === null) return {};
-    const bars = { health: clampUnit(snap.health), shield: clampUnit(snap.armour) };
+    const bars = { health: snap.health, shield: snap.armour };
     return { counters: shooterMeterCounters(bars) };
 }
 
@@ -136,7 +131,8 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         phase,
         provenance: { source: 'ram', asOf: snap.timestamp, frame: snap.frame },
         locationId,
-        difficulty: PD_DIFFICULTY_IDS[snap.difficulty] ?? 'agent',
+        /* a number with no difficulty is shown raw, as a stage with no id is, never as Agent */
+        difficulty: PD_DIFFICULTY_IDS[snap.difficulty] ?? `difficulty_${snap.difficulty}`,
         position: positionFor(snap, phase),
         ...(actors ? { enemies: actors.enemies, npcs: actors.npcs } : {}),
         ...meters(snap, phase),

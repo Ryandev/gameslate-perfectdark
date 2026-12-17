@@ -67,3 +67,39 @@ describe('the health and shield bars', () => {
         expect(s).not.toHaveProperty('stats');
     });
 });
+
+/* the maintainer, 2026-12-17: "If someone has hacked the game, we should be as authentic to the
+ * game memory data as we can" */
+describe("VALUES-01: a hacked game's values, shown as the game holds them", () => {
+    it.each([
+        ['health past a full bar', { health: 2.5, armour: 0.5 }, { healthPct: 250, shieldPct: 50 }],
+        ['a shield past a full bar', { health: 1, armour: 4 }, { healthPct: 100, shieldPct: 400 }],
+        ['negative health', { health: -0.25, armour: 0 }, { healthPct: -25, shieldPct: 0 }],
+    ])('shows %s', (_, over, counters) => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
+        expect(s).not.toBeNull();
+        expect(s.counters).toEqual(counters);
+    });
+
+    it('shows a position far outside any level', () => {
+        const s = decodePerfectDarkSnapshot({
+            ...inStage,
+            pos: { x: 90_000, y: -50_000, z: 1e6 },
+            thetaDeg: 90,
+        });
+        expect(s.position).toMatchObject({ x: 90_000, y: -50_000, z: 1e6, headingDeg: 90 });
+    });
+
+    it('leaves out a position that is no number, keeping the rest', () => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, pos: { x: NaN, y: 0, z: 0 } });
+        expect(s.position).toBeNull();
+        expect(s.equipped).toBe('falcon2');
+    });
+
+    it('shows a difficulty number with no difficulty raw, never as Agent, keeping the rest', () => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, difficulty: 7 });
+        expect(s.difficulty).toBe('difficulty_7');
+        expect(s.locationId).toBe('chicago');
+        expect(s.equipped).toBe('falcon2');
+    });
+});
