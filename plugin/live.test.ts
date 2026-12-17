@@ -151,7 +151,7 @@ describe('in the sandbox', () => {
         expect(thirdPoll(chicagoHolding(0))).not.toHaveProperty('inventory');
     });
 
-    /* a failed read of one address: the difficulty's is left out, the stage flags' aborts */
+    /* a failed read of one address the state's statuses hang on aborts the sample */
     const thirdPollBlocking = (blocked: bigint) => {
         const memory = chicago();
         const session = perfectDarkPlugin.createSession({
@@ -161,10 +161,12 @@ describe('in the sandbox', () => {
         return [1, 2, 3].map(() => session?.poll()).at(-1);
     };
 
-    it('VALUES-01: leaves out a difficulty it could not read, never reading it as Agent', () => {
-        const state = thirdPollBlocking(SYMBOLS.g_Difficulty);
-        expect(state).toMatchObject({ locationId: 'chicago', counters: { healthPct: 75 } });
-        expect(state).not.toHaveProperty('difficulty');
+    it('VALUES-01: reads nothing while the difficulty cannot be read, never reading it as Agent', () => {
+        expect(thirdPollBlocking(SYMBOLS.g_Difficulty)).toBeNull();
+        /* the same poll with nothing blocked has a state, so the null is the difficulty's */
+        expect(thirdPollBlocking(SYMBOLS.g_ChrSlots + 0x10000n)).toMatchObject({
+            locationId: 'chicago',
+        });
     });
 
     it('reads nothing while the stage flags cannot be read, rather than every flag clear', () => {
