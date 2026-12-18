@@ -8,6 +8,13 @@ import { perfectDarkExtractor } from './perfect-dark/assets.js';
 import { STAGES } from './perfect-dark/data/stages.js';
 import { romWithMadeUpText } from './perfect-dark/synthetic-defection.js';
 
+/*
+ * A clock that never moves: this test isn't about the sandbox's time budgets, and on the real
+ * clock a load or poll slow on a loaded machine was cut off as over its budget (2026-12-18).
+ * The core holds each budget with its own test. The plugin's code here must end by itself.
+ */
+const stillClock = (): number => 0;
+
 /* Building the bundle and starting the sandbox ran past vitest's 5 s default under load in
  * gameslate-n64 (2026-12-06): this test gets room for its own work. */
 const BUILD_AND_SANDBOX_TIMEOUT_MS = 30_000;
@@ -36,6 +43,7 @@ it(
             code: fs.readFileSync(path.join(out, assetsFile), 'utf8'),
             inputs,
             log: () => {},
+            now: stillClock,
         });
         try {
             expect(sandbox.games()).toEqual(['perfect-dark']);
