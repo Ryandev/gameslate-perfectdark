@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkCatalogue, packViewsFor, type GameState } from '@gameslate/sdk';
+import {
+    checkCatalogue,
+    packViewsFor,
+    progressCountProblems,
+    spoilerProblems,
+    type GameState,
+} from '@gameslate/sdk';
 import { buildPlugin } from '@gameslate/sdk/build';
 import {
     inspectPlugin,
@@ -21,6 +27,13 @@ import { perfectDarkPlugin } from './perfect-dark/source.js';
  * core's tests/sandbox-plugins.test.ts.
  */
 
+/*
+ * A clock that never moves: this test isn't about the sandbox's time budgets, and on the real
+ * clock a load or poll slow on a loaded machine was cut off as over its budget (2026-12-18).
+ * The core holds each budget with its own test. The plugin's code here must end by itself.
+ */
+const stillClock = (): number => 0;
+
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'perfect-dark-sandbox-'));
 let plugin: InspectedPlugin;
 
@@ -31,6 +44,7 @@ beforeAll(async () => {
     const inspected = inspectPlugin(await loadQuickJs(), out, read.manifest, {
         coreVersion: 'test',
         log: () => {},
+        now: stillClock,
     });
     if (typeof inspected === 'string') throw new Error(inspected);
     plugin = inspected;
@@ -113,6 +127,10 @@ describe('in the sandbox', () => {
         expect(plugin.live.sources.map(s => s.gameId)).toEqual(['perfect-dark']);
         expect(plugin.warnings).toEqual([]);
         for (const pack of plugin.live.packs) expect(checkCatalogue(pack.catalogue)).toEqual([]);
+        /* always-drawn text names nothing the pack gates with revealWhen (sdk 0.6.0's spoiler levels) */
+        for (const pack of plugin.live.packs) expect(spoilerProblems(pack.catalogue)).toEqual([]);
+        /* design rule 12: a count toward a whole opens the checklist of what's left */
+        for (const pack of plugin.live.packs) expect(progressCountProblems(pack.catalogue)).toEqual([]);
     });
 
     it('decodes the PC port exactly as natively, poll after poll', () => {
