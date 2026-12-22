@@ -1,7 +1,8 @@
 /*
  * Compiler-verified 64-bit struct offset probe for Perfect Dark PC port (`fgsfdsfgs/perfect_dark`,
  * commit `514bf7a`). Reproduces every offset already in `games/perfect-dark/offsets.ts`, then
- * prints `struct chrdata` and `struct prop` layout for live map actors.
+ * prints `struct chrdata` and `struct prop` layout for live map actors, and `struct gamefile`'s
+ * mission completions (`g_GameFile`, the save the Ref manual's story opens by).
  *
  * Compile & run against PAL (`VERSION=4, PAL=1`) and NTSC (`VERSION=2, PAL=0`):
  *   mkdir -p /tmp/pd-stubs && : > /tmp/pd-stubs/animations.h && : > /tmp/pd-stubs/sequences.h
@@ -50,5 +51,9 @@ int main(void) {
     printf("chrdata.team      = 0x%zx\n", offsetof(struct chrdata, team));
     printf("chrdata.hidden2   = 0x%zx\n", offsetof(struct chrdata, hidden2));
     printf("chrdata.floorroom = 0x%zx\n", offsetof(struct chrdata, floorroom));
+    printf("sizeof(gamefile)  = 0x%zx\n", sizeof(struct gamefile));
+    printf("gamefile.besttimes = 0x%zx\n", offsetof(struct gamefile, besttimes));
+    printf("gamefile.coopcompletions = 0x%zx\n", offsetof(struct gamefile, coopcompletions));
+    printf("NUM_SOLOSTAGES    = %d\n", NUM_SOLOSTAGES);
     return 0;
 }

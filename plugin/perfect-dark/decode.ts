@@ -1,7 +1,13 @@
 import type { GamePhase, GameState, ObjectiveStatus, Position3D } from '@gameslate/sdk';
 import { classifyPdChrs, type PdRawChr } from './actors.js';
 import { PD_ALL_STAGE_FLAGS } from './data/stage-flags.js';
-import { PD_DIFFICULTY_IDS, PD_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
+import {
+    missionDoneFlag,
+    PD_DIFFICULTY_IDS,
+    PD_SOLO_STAGE_IDS,
+    PD_STAGE_IDS,
+    PD_WEAPON_IDS,
+} from './ids.js';
 import { shooterMeterCounters } from './shared-catalogue.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
@@ -13,6 +19,9 @@ export interface PerfectDarkRawSnapshot {
     difficulty: number | null;
     /** null when the build has no g_StageFlags: the flags are left out, not all clear */
     stageFlags: number | null;
+    /** the loaded save's completed solo stages, by solo stage index; null when the build has no
+     * g_GameFile: left out, not none completed */
+    missionsDone: boolean[] | null;
     tickMode: number;
     inCutscene: number;
     pauseMode: number;
@@ -113,6 +122,21 @@ function stageFlagsFor(locationId: string, stageFlags: number | null): Record<st
     return flags;
 }
 
+/* The Carrington Institute (STAGE_CITRAINING): the file select opens there at power-on and on
+ * "Change agent", with the save still the defaults (menutick.c, gamefileLoadDefaults). */
+const CI_HUB_STAGE = 0x26;
+
+/* The save's completions, only in a mission: a mission is started from a chosen file, so there the
+ * save is the player's; in the Institute hub, on the title and in the menus it may still be the
+ * defaults (none done), so it is left out, not read as nothing done. */
+function missionFlags(snap: PerfectDarkRawSnapshot, phase: GamePhase): Record<string, boolean> {
+    if (snap.missionsDone === null || !POSITIONED_PHASES.has(phase)) return {};
+    if (snap.stageNum === CI_HUB_STAGE) return {};
+    return Object.fromEntries(
+        PD_SOLO_STAGE_IDS.map((id, i) => [missionDoneFlag(id), snap.missionsDone?.[i] === true]),
+    );
+}
+
 /* Health and shield bars, only where they are Joanna's and were read: unknown, not full or empty.
  * Shown as the game holds them, past a full bar too (a hacked game's 250%): "The game's own
  * value" (decided 2026-12-17). */
@@ -149,6 +173,6 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         ...meters(snap, phase),
         ...heldItems(snap, phase),
         objectives: objectivesFor(snap),
-        flags: stageFlagsFor(locationId, snap.stageFlags),
+        flags: { ...stageFlagsFor(locationId, snap.stageFlags), ...missionFlags(snap, phase) },
     };
 }

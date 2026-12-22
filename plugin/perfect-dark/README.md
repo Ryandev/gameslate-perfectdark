@@ -44,7 +44,7 @@ panels:
         main: true
         side: false
         collectibles: false
-    reference: [difficulties, gadgets_guide]
+    reference: [backstory, story_so_far, people, how_to_play, enemies, difficulties, gadgets_guide]
     timelines: false
     ai:
         stateFacts: true
@@ -72,7 +72,17 @@ panels:
 - **Vitals**: Health and shield meters (`SHOOTER_METERS`), plus current Agent / Special Agent / Perfect Agent difficulty.
 - **Inventory**: Full weapon, classic weapon, keycard, disguise, and mission gadget catalogue (`readGunheld` + `player.weapons`), with currently equipped item highlighted.
 - **Look**: the app takes the game's blue menu palette (`g_MenuColours[1]`, `theme.ts`): the dialog body's navy, the cyan inner border for what's picked, and the outer border's blue down to the title bar's navy for the pages.
+- **Ref, read like the game's manual** (`manual.ts`, `manual-text.ts`, the Nintendo 64 release): a Backstory, The Story So Far (one part per campaign mission, each opening once the loaded save has that mission complete on any difficulty, solo or co-op), the Characters and Enemies (each named once the mission they are met in is complete; those in Joanna's first briefing and dataDyne's guards from the start), and How to Play (the N64 controller's default layout, Control Style 1.1, and the weapons' second functions). The save is `g_GameFile` (`filemgr.c`): a best time on any difficulty, or a co-op completion bit, marks a mission complete (`readMissionsDone`, `source.ts`; offsets probed with `tools/perfect-dark/probe-pd.c` on 2026-12-22, PAL and NTSC alike). A run finished with cheats on or in Perfect Dark mode doesn't count, as in the game's own menus (`endscreen.c`). The save is read only in a mission: in the Carrington Institute hub, where the file select opens, and on the title it may still be the defaults (`menutick.c`).
 - **Missions, Reference & AI**: Live per-difficulty stage objective statuses (`incomplete`, `complete`, `failed`), difficulty & field-gadget quick reference, live state facts (`describeState`), gadget-specific AI prompt chips, and 98 curated 3-tier stage hints.
+
+## Caveats
+
+What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
+
+- **The Ref manual's story (untested):** its parts, characters and enemies open by the loaded save's
+  completed missions (`g_GameFile`), a read the decomp names and a probe placed but no screen has
+  shown yet. Outside a mission (the Institute hub, the title, the menus) it isn't read, so there
+  the gated entries are a "?" with a Reveal.
 
 ## Limitations
 
@@ -88,6 +98,11 @@ panels:
   draws The Wind Waker's figurines; that isn't built.
 - **Not shown:** ammo isn't read: the inventory shows what Joanna carries, not how many rounds; the only counters are health and shield.
 - **Not shown:** the map has no wayfinding routes, and other players (co-op, counter-operative, Combat Simulator) aren't on it (front matter: `wayfinding: false`, `rivalsOrPlayers: none`).
+- **Not shown:** the Ref manual's story past the Backstory on the title, in the menus, in the
+  Carrington Institute hub and while a stage loads: the save (`g_GameFile`) is read only in a
+  mission (`missionFlags`, `decode.ts`), so the gated parts, characters and enemies are a "?" with a
+  Reveal there. A mission finished with cheats on or in Perfect Dark mode doesn't open its part
+  (the game records no completion for it). The four special assignments have no part.
 - **Not supported:** only the NTSC 1.1 ROM is read: a player with only a PAL or Japanese dump gets no maps.
 - **Not supported:** the N64 ROM (`NPDE`) in an emulator is not covered here (only the native Linux x86_64 port).
 

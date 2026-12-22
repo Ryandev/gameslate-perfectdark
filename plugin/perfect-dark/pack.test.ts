@@ -10,6 +10,7 @@ const snapshot: PerfectDarkRawSnapshot = {
     stageNum: 0x09,
     difficulty: 0,
     stageFlags: 0,
+    missionsDone: null,
     tickMode: 1,
     inCutscene: 0,
     pauseMode: 0,

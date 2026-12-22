@@ -4,7 +4,12 @@ import { seqlockSample } from '@gameslate/sdk/plugin';
 import type { PdRawChr } from './actors.js';
 import type { PerfectDarkRawSnapshot } from './decode.js';
 import { decodePerfectDarkSnapshot } from './decode.js';
-import { PD_STRUCT_OFFSETS_514BF7A as O, PD_SUPPORTED_BUILDS } from './offsets.js';
+import {
+    PD_SAVED_DIFFICULTIES,
+    PD_SOLO_STAGE_COUNT,
+    PD_STRUCT_OFFSETS_514BF7A as O,
+    PD_SUPPORTED_BUILDS,
+} from './offsets.js';
 
 type Snapshot = Omit<PerfectDarkRawSnapshot, 'timestamp' | 'frame'>;
 type PlayerFields = Pick<
@@ -64,6 +69,7 @@ interface Symbols {
     objLastIdx: bigint | null;
     chrSlots: bigint | null;
     numChrSlots: bigint | null;
+    gameFile: bigint | null;
 }
 
 const readI32 = (reader: GameMemory, at: bigint | null): number | undefined =>
@@ -123,6 +129,25 @@ export function readInventoryList(
     if ('nums' in second) return second.nums;
     reader.log?.(`inventory list unread twice: ${first.unread}; then ${second.unread}`);
     return null;
+}
+
+/**
+ * Which solo stages the loaded save (`g_GameFile`) has completed, by solo stage index: a best time
+ * on any difficulty (endscreen.c writes one on completion; isStageDifficultyUnlocked, mainmenu.c,
+ * reads them as completions) or a co-op completion bit. Null when the save can't be read.
+ */
+export function readMissionsDone(reader: GameMemory, gameFile: bigint): boolean[] | null {
+    const file = reader.read(gameFile, O.gamefile.size);
+    if (!file) return null;
+    const coop = Array.from({ length: PD_SAVED_DIFFICULTIES }, (_, d) =>
+        file.readUInt32LE(O.gamefile.coopcompletions + d * 4),
+    );
+    return Array.from({ length: PD_SOLO_STAGE_COUNT }, (_, stage) => {
+        const timed = Array.from({ length: PD_SAVED_DIFFICULTIES }, (_, d) =>
+            file.readUInt16LE(O.gamefile.besttimes + (stage * PD_SAVED_DIFFICULTIES + d) * 2),
+        ).some(t => t !== 0);
+        return timed || coop.some(bits => (bits & (1 << stage)) !== 0);
+    });
 }
 
 function readGunheld(player: Bytes): number[] {
@@ -260,6 +285,10 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
          * and hide the harder ones, so a failed read aborts too; a build without it leaves it out */
         const difficulty = syms.difficulty ? readI32(reader, syms.difficulty) : null;
         if (difficulty === undefined) return null;
+        /* the save's completions open the Ref manual's story: a failed read aborts too, rather
+         * than read as nothing completed; a build without the symbol leaves them out */
+        const missionsDone = syms.gameFile ? readMissionsDone(reader, syms.gameFile) : null;
+        if (syms.gameFile && !missionsDone) return null;
         stableStageTicks = stageNum === lastStage ? stableStageTicks + 1 : 0;
         lastStage = stageNum;
         const playerPtr = gvars.readBigUInt64LE(O.g_vars.currentplayer);
@@ -275,6 +304,7 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             stageNum,
             difficulty,
             stageFlags: stageFlagsBuf?.readUInt32LE(0) ?? null,
+            missionsDone,
             tickMode: gvars.readInt32LE(O.g_vars.tickmode),
             inCutscene: gvars.readInt32LE(O.g_vars.in_cutscene),
             ...(stageStable ? readPlayer(reader, playerPtr) : NO_PLAYER),
@@ -325,6 +355,7 @@ export const perfectDarkPlugin: GamePlugin = {
             objLastIdx: reader.resolveSymbol('g_ObjectiveLastIndex'),
             chrSlots: reader.resolveSymbol('g_ChrSlots'),
             numChrSlots: reader.resolveSymbol('g_NumChrSlots'),
+            gameFile: reader.resolveSymbol('g_GameFile'),
         });
     },
 };

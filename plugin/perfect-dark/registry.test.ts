@@ -94,6 +94,7 @@ describe('Layer 1: Perfect Dark snapshot decoder & spoiler-safe gated hint filte
             stageNum: 0x1d, // STAGE_CHICAGO
             difficulty: 1, // DIFF_SA
             stageFlags: 0x00000800, // STAGEFLAG_TAXI_REPROGRAMMED
+            missionsDone: null,
             tickMode: 1,
             inCutscene: 0,
             pauseMode: 0,

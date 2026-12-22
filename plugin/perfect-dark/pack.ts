@@ -1,6 +1,7 @@
 import { readCounter, type GamePack, type GameState } from '@gameslate/sdk';
 import { EMPTY_CATALOGUE, gadgetChips, SHOOTER_METERS } from './shared-catalogue.js';
 import { GADGETS, PD_ITEMS, PD_REFERENCE } from './catalogue.js';
+import { PD_MANUAL } from './manual.js';
 import { PD_THEME } from './theme.js';
 
 export { GADGETS };
@@ -34,7 +35,8 @@ const pack: GamePack = {
         ...EMPTY_CATALOGUE,
         items: PD_ITEMS,
         counters: [...SHOOTER_METERS],
-        reference: PD_REFERENCE,
+        /* the manual first, as a booklet reads; then the difficulty and gadget tables */
+        reference: [...PD_MANUAL, ...PD_REFERENCE],
         chips: gadgetChips(GADGETS),
     },
     /* the PC port keeps the N64 scale: about 32 world units per metre */

@@ -24,4 +24,5 @@ to Perfect Dark is here.
 
 | File | Ids |
 |---|---|
+| `manual.md` | the Ref page's manual (PDREF) |
 | `skins.md` | Perfect Dark's look |

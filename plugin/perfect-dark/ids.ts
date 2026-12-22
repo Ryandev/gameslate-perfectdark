@@ -30,6 +30,35 @@ export const PD_STAGE_IDS: Record<number, string> = {
     0x5d: 'menu_4mb',
 };
 
+/* SOLOSTAGEINDEX_* (constants.h), the order g_SoloStages (mainmenu.c) and the save list them in:
+ * the 17 story missions, then the four special assignments. */
+export const PD_SOLO_STAGE_IDS: readonly string[] = [
+    'defection',
+    'investigation',
+    'extraction',
+    'villa',
+    'chicago',
+    'g5_building',
+    'infiltration',
+    'rescue',
+    'escape',
+    'air_base',
+    'air_force_one',
+    'crash_site',
+    'pelagic_ii',
+    'deep_sea',
+    'defense',
+    'attack_ship',
+    'skedar_ruins',
+    'mbr',
+    'maian_sos',
+    'war',
+    'duel',
+];
+
+/** The flag the loaded save's completion of a solo stage sets (any difficulty, solo or co-op). */
+export const missionDoneFlag = (stageId: string) => `done-${stageId}`;
+
 export const PD_DIFFICULTY_IDS: Record<number, string> = {
     0: 'agent',
     1: 'special_agent',

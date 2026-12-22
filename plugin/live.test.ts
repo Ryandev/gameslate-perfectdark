@@ -62,6 +62,7 @@ const SYMBOLS = {
     g_ObjectiveLastIndex: BASE + 0x870n,
     g_ChrSlots: BASE + 0x880n,
     g_NumChrSlots: BASE + 0x890n,
+    g_GameFile: BASE + 0x900n,
 };
 const PLAYER = BASE + 0x1000n;
 const PLAYER_PROP = BASE + 0x3000n;
@@ -102,6 +103,21 @@ function chicago(tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => un
     p.u8(GUARD_PROP + BigInt(O.prop.type), 3);
     p.f32(GUARD_PROP + BigInt(O.prop.pos), -1300);
     p.i16(GUARD_PROP + BigInt(O.prop.rooms), 78);
+    /* the save: Defection on Agent, Investigation on Special Agent and Extraction on Perfect
+     * Agent by best time; the Villa by a co-op completion on Agent, Chicago by one on Special
+     * Agent and the G5 Building by one on Perfect Agent; the first and last special assignments
+     * (Mr. Blonde's Revenge, the Duel) by best time; Area 51 not yet */
+    const file = (o: number) => SYMBOLS.g_GameFile + BigInt(o);
+    const bestTime = (stage: number, difficulty: number) =>
+        file(O.gamefile.besttimes + (stage * 3 + difficulty) * 2);
+    p.i16(bestTime(0, 0), 312);
+    p.i16(bestTime(1, 1), 455);
+    p.i16(bestTime(2, 2), 0xfff);
+    p.u32(file(O.gamefile.coopcompletions + 0 * 4), 1 << 3);
+    p.u32(file(O.gamefile.coopcompletions + 1 * 4), 1 << 4);
+    p.u32(file(O.gamefile.coopcompletions + 2 * 4), 1 << 5);
+    p.i16(bestTime(17, 0), 600);
+    p.i16(bestTime(20, 2), 90);
     tweak(p);
     return p.memory;
 }
@@ -130,7 +146,8 @@ describe('in the sandbox', () => {
         /* always-drawn text names nothing the pack gates with revealWhen (sdk 0.6.0's spoiler levels) */
         for (const pack of plugin.live.packs) expect(spoilerProblems(pack.catalogue)).toEqual([]);
         /* design rule 12: a count toward a whole opens the checklist of what's left */
-        for (const pack of plugin.live.packs) expect(progressCountProblems(pack.catalogue)).toEqual([]);
+        for (const pack of plugin.live.packs)
+            expect(progressCountProblems(pack.catalogue)).toEqual([]);
     });
 
     it('decodes the PC port exactly as natively, poll after poll', () => {
@@ -185,6 +202,39 @@ describe('in the sandbox', () => {
         expect(thirdPollBlocking(SYMBOLS.g_ChrSlots + 0x10000n)).toMatchObject({
             locationId: 'chicago',
         });
+    });
+
+    it("reads the save's completed missions, by best time on any difficulty or co-op", () => {
+        const flags = thirdPollBlocking(SYMBOLS.g_ChrSlots + 0x10000n)?.flags ?? {};
+        expect(Object.entries(flags).filter(([f, on]) => f.startsWith('done-') && on)).toEqual([
+            ['done-defection', true],
+            ['done-investigation', true],
+            ['done-extraction', true],
+            ['done-villa', true],
+            ['done-chicago', true],
+            ['done-g5_building', true],
+            ['done-mbr', true],
+            ['done-duel', true],
+        ]);
+        /* every solo stage is read, the rest as not done: 17 missions and 4 special assignments */
+        expect(Object.keys(flags).filter(f => f.startsWith('done-'))).toHaveLength(21);
+        expect(flags['done-infiltration']).toBe(false);
+        expect(flags['done-war']).toBe(false);
+    });
+
+    it('reads nothing while the save cannot be read, rather than no mission done', () => {
+        expect(thirdPollBlocking(SYMBOLS.g_GameFile)).toBeNull();
+    });
+
+    it('leaves the missions out on a build without g_GameFile', () => {
+        const memory = chicago();
+        const session = perfectDarkPlugin.createSession({
+            ...memory,
+            resolveSymbol: name => (name === 'g_GameFile' ? null : memory.resolveSymbol(name)),
+        });
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        expect(last).toMatchObject({ locationId: 'chicago' });
+        expect(Object.keys(last?.flags ?? {}).filter(f => f.startsWith('done-'))).toEqual([]);
     });
 
     it('reads nothing while the stage flags cannot be read, rather than every flag clear', () => {

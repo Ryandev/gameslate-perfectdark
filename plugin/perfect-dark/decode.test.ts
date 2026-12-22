@@ -9,6 +9,7 @@ const inStage: PerfectDarkRawSnapshot = {
     stageNum: 0x1d,
     difficulty: 0,
     stageFlags: 0,
+    missionsDone: null,
     tickMode: 1,
     inCutscene: 0,
     pauseMode: 0,
@@ -114,5 +115,38 @@ describe("VALUES-01: a hacked game's values, shown as the game holds them", () =
 
     it('leaves out the stage flags of a build without g_StageFlags, not all clear', () => {
         expect(decodePerfectDarkSnapshot({ ...inStage, stageFlags: null }).flags).toEqual({});
+    });
+});
+
+describe("PDREF-02: the save's completed missions", () => {
+    /* the first four solo stages done, the rest not */
+    const done = Array.from({ length: 21 }, (_, i) => i < 4);
+
+    it.each([
+        ['in a stage', {}],
+        ['paused', { pauseMode: 1 }],
+        ['in a cutscene', { inCutscene: 1 }],
+    ])('are read %s, one flag per solo stage', (_, over) => {
+        const flags = decodePerfectDarkSnapshot({ ...inStage, ...over, missionsDone: done }).flags;
+        expect(flags['done-defection']).toBe(true);
+        expect(flags['done-villa']).toBe(true);
+        expect(flags['done-chicago']).toBe(false);
+        expect(flags['done-skedar_ruins']).toBe(false);
+        expect(Object.keys(flags).filter(f => f.startsWith('done-'))).toHaveLength(21);
+    });
+
+    /* outside a mission the save may still be the defaults: unknown there, not "none done" */
+    it.each([
+        ['on the title', { stageNum: 0 }],
+        ['in the front-end menus', { stageNum: 0x5a }],
+        ['while a stage loads', { tickMode: 0 }],
+        /* the file select opens in the Institute hub, the save still the defaults (menutick.c) */
+        ['in the Carrington Institute hub', { stageNum: 0x26 }],
+        ['on a build without g_GameFile', { missionsDone: null }],
+    ])('are left out %s', (_, over) => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, missionsDone: done, ...over });
+        expect(s).not.toBeNull();
+        expect(Object.keys(s.flags).filter(f => f.startsWith('done-'))).toEqual([]);
+        expect(evaluate({ flag: 'done-defection' }, s)).toBe('unknown');
     });
 });

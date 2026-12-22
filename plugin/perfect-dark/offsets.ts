@@ -49,7 +49,20 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
         weap_weapon1: 0x08,
         next: 0x10,
     },
+    /* `struct gamefile` (types.h), the loaded save `g_GameFile` (filemgr.c): its best times are
+     * u16[NUM_SOLOSTAGES][3] by solo stage index and difficulty, 0 until completed
+     * (endscreen.c); its co-op completions a bit per solo stage index, one s32 per difficulty.
+     * Probed with probe-pd.c on 2026-12-22, PAL and NTSC alike. */
+    gamefile: {
+        size: 0xbc,
+        besttimes: 0x20,
+        coopcompletions: 0xa0,
+    },
 } as const;
+
+/* NUM_SOLOSTAGES and the difficulties a save keeps times for (DIFF_A..DIFF_PA), constants.h */
+export const PD_SOLO_STAGE_COUNT = 21;
+export const PD_SAVED_DIFFICULTIES = 3;
 
 /* ELF build ids of the binaries the offsets above were verified against (memory-offsets.md). */
 export const PD_SUPPORTED_BUILDS: ReadonlyMap<string, { region: string }> = new Map([
