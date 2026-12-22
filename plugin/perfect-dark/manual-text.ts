@@ -71,18 +71,16 @@ export const PD_BACKSTORY: readonly PdText[] = [
     {
         id: 'institute',
         title: 'The Carrington Institute',
-        summary: 'Daniel Carrington’s research center, and a cover for something else.',
-        notes: [
-            'Behind the labs, the Institute trains field agents of its own and sends them after those it sees as a threat.',
-        ],
+        summary: 'Daniel Carrington’s outfit, and Joanna’s employer.',
+        notes: ['Joanna works for it as a spy, though the world knows it for its science.'],
     },
     {
         id: 'first-mission',
         title: 'Joanna’s first mission',
         summary: 'Someone inside dataDyne has asked for help getting out.',
         notes: [
-            'The man goes by Dr. Caroll. His conscience troubles him over the work he does there, and dataDyne is not a company that lets a doubter walk away.',
-            'Carrington hands the job to Joanna Dark, a recruit whose results no trainee had come near: it is her first time in the field.',
+            'The insider is Dr. Caroll, who wants no further part in the project he was put on.',
+            'Carrington gives the job to Joanna Dark, though she has never yet worked outside the training rooms.',
         ],
     },
 ];
@@ -92,7 +90,7 @@ export const PD_STORY: Readonly<Record<PdStoryStage, PdStoryText>> = {
         title: 'dataDyne Central: Defection',
         summary: 'Joanna’s first night in the field begins on dataDyne’s roof.',
         notes: [
-            'Working down through the offices, she takes Cassandra’s own pass off her, alive, and finds the way to where the defector is kept, out of sight below ground.',
+            'This is where Joanna first meets Cassandra de Vries face to face, in her office, and leaves her breathing.',
         ],
     },
     investigation: {
@@ -106,15 +104,15 @@ export const PD_STORY: Readonly<Record<PdStoryStage, PdStoryText>> = {
         title: 'dataDyne Central: Extraction',
         summary: 'Getting the defector out turns into a running battle.',
         notes: [
-            'With the whole tower awake, Joanna takes Dr. Caroll up instead of out, fighting off Cassandra’s personal guard on the way to the Institute’s aircraft.',
+            'The fight here is with Cassandra’s personal guard, and the prize is getting Dr. Caroll home.',
         ],
     },
     villa: {
         title: 'Carrington Villa: Hostage One',
         summary: 'dataDyne strikes back at the Institute’s founder.',
         notes: [
-            'Cassandra’s men seize Carrington at his house by the sea and want Dr. Caroll in exchange, for the defector was never a man: it is a thinking machine dataDyne made.',
-            'Joanna frees him, yet the AI is gone again: dataDyne has moved it to Chicago.',
+            'Dr. Caroll is an AI, dataDyne’s own work.',
+            'Carrington comes home safe; the AI does not.',
         ],
     },
     chicago: {
@@ -128,15 +126,16 @@ export const PD_STORY: Readonly<Record<PdStoryStage, PdStoryText>> = {
         title: 'G5 Building: Reconnaissance',
         summary: 'Inside G5, Joanna spies on the people behind the plot.',
         notes: [
-            'Her camera catches Cassandra with two allies: Trent Easton, who heads the NSA, and a man called Mr. Blonde. What they are after is a deep-sea ship, the Pelagic II, and the President, who could lend it, stands in their way.',
+            'The plot turns out to be about a ship: the Pelagic II, a research vessel only the President can release, which makes him a target.',
+            'Cassandra is not alone in it. Mr. Blonde sits at her table, and so does Trent Easton of the NSA.',
             'She also gets away with a stored copy of Dr. Caroll’s original personality.',
         ],
     },
     infiltration: {
         title: 'Area 51: Infiltration',
-        summary: 'An Institute flight goes down in the desert, and the wreck ends up in Area 51.',
+        summary: 'The Institute’s next fight is inside Area 51.',
         notes: [
-            'Joanna breaks into the base to find whoever survived, and links up with the Institute’s man on the inside.',
+            'The base’s guards include one of the Institute’s own, Jonathan, and someone held there may still be alive.',
         ],
     },
     rescue: {
@@ -147,64 +146,62 @@ export const PD_STORY: Readonly<Record<PdStoryStage, PdStoryText>> = {
     escape: {
         title: 'Area 51: Escape',
         summary: 'Three fugitives leave Area 51 by air.',
-        notes: [
-            'Elvis is a Maian. Once he is brought round, Jonathan gets them into a guarded hangar, and Elvis flies all three out in one of his people’s craft.',
-        ],
+        notes: ['Elvis is a Maian, one of the people the Institute has quietly been working with.'],
     },
     air_base: {
         title: 'Air Base: Espionage',
         summary: 'The conspiracy’s next move comes at an air base in Alaska.',
         notes: [
-            'Joanna arrives dressed as cabin crew, tells the plotters from the innocent staff, and gets herself aboard Air Force One.',
+            'The plotters mean to strike aboard Air Force One, so Joanna has to be on it when it takes off; at the base she passes for one of its flight attendants.',
         ],
     },
     air_force_one: {
         title: 'Air Force One: Antiterrorism',
         summary: 'In the air, Joanna races the kidnappers to the plane’s most important passenger.',
         notes: [
-            'She convinces the President he is in danger and gets him into the escape pod, then frees the plane from a strange craft latched onto it, and Air Force One comes down.',
+            'Air Force One never lands: a strange craft has clamped onto it, and breaking it loose brings the plane down. The President is clear of it by then, in the escape pod.',
         ],
     },
     crash_site: {
         title: 'Crash Site: Confrontation',
-        summary: 'Among the wreckage, a double waits to take a leader’s place.',
+        summary: 'Down in the wilderness, the plotters make their last move.',
         notes: [
-            'Joanna disposes of the impostor, a grown copy, and brings the real President to safety.',
+            'The conspiracy’s plan was a grown copy of the President all along, and it ends here.',
             'The Mr. Blondes who hunt her here are a disguise: under it are the Skedar, the aliens backing dataDyne.',
         ],
     },
     pelagic_ii: {
         title: 'Pelagic II: Exploration',
-        summary: 'dataDyne takes a research vessel by force and heads for the deep.',
-        notes: ['Joanna and Elvis get aboard and follow its dive to the ocean floor.'],
+        summary: 'The plotters stop waiting for permission.',
+        notes: [
+            'Elvis is at Joanna’s side for this one, and by the end they are ready to follow it down.',
+        ],
     },
     deep_sea: {
         title: 'Deep Sea: Nullify Threat',
-        summary: 'An ancient ship on the ocean floor holds a world-ending weapon.',
+        summary: 'The ocean floor is where the whole plot has been heading.',
         notes: [
-            'Joanna finds Dr. Caroll there, rewritten to serve dataDyne, and puts the backup of its true self back in charge. The restored AI wrecks the weapon, and the three of them get away.',
+            'The copy of Dr. Caroll that Joanna took from the G5 Building is what turns the day, and the weapon never fires.',
         ],
     },
     defense: {
         title: 'Carrington Institute: Defense',
         summary: 'The Skedar bring the fight into the Institute’s own halls.',
-        notes: [
-            'Joanna fights through her home ground to save her colleagues and keep the Institute’s secrets from the enemy, and is taken captive at the end.',
-        ],
+        notes: ['The enemy is inside the Institute, and Joanna ends the mission a prisoner.'],
     },
     attack_ship: {
         title: 'Attack Ship: Covert Assault',
         summary: 'Joanna breaks out of a Skedar ship in deep space.',
         notes: [
             'A fellow prisoner, Cassandra, buys her the moment she needs.',
-            'Elvis and other Maians catch up, and together they seize the ship and set it down on the Skedar home world.',
+            'The Skedar home world is where the last fight waits, and Joanna arrives there in a Skedar ship of her own.',
         ],
     },
     skedar_ruins: {
         title: 'Skedar Ruins: Battle Shrine',
         summary: 'On the Skedar world, Joanna takes the fight into their holiest place.',
         notes: [
-            'Her kill throws the Skedar into chaos. Elvis flies her off-world, and behind them the Maian warships open up on the planet.',
+            'By the time the Maian fleet’s guns reach the shrine, Joanna and Elvis are gone, and the Skedar leader is already dead at her hand.',
         ],
     },
 };
@@ -215,7 +212,7 @@ export const PD_PEOPLE: readonly PdMet[] = [
         title: 'Joanna Dark',
         summary: 'The Institute’s top trainee, and the agent you play.',
         where: 'In every mission, starting with her first.',
-        notes: ['No recruit had ever scored as she did, and the name “Perfect Dark” stuck.'],
+        notes: ['Her nickname, Perfect Dark, comes from her training results.'],
         metIn: null,
     },
     {
@@ -228,7 +225,7 @@ export const PD_PEOPLE: readonly PdMet[] = [
     {
         id: 'caroll',
         title: 'Dr. Caroll',
-        summary: 'A dataDyne scientist who asks the Institute to get him out.',
+        summary: 'The defector, and the reason for Joanna’s first mission.',
         where: 'Held in the labs below dataDyne’s tower.',
         metIn: null,
     },
@@ -380,7 +377,7 @@ export const PD_ENEMIES: readonly PdMet[] = [
     {
         id: 'bodyguards',
         title: 'Cassandra’s bodyguards',
-        summary: 'Her elite guards, who block the way to the helipad.',
+        summary: 'Her own guard, who make their last stand on the top floor.',
         where: 'On the top floors of dataDyne’s tower, in dataDyne Central: Extraction.',
         metIn: 'extraction',
     },
@@ -404,13 +401,12 @@ export const PD_ENEMIES: readonly PdMet[] = [
         title: 'Trent’s NSA men',
         summary: 'Government agents who serve the conspiracy.',
         where: 'Air Base: Espionage, and on board Air Force One.',
-        notes: ['Most of the base’s people are innocent: only the NSA team are enemies.'],
         metIn: 'air_base',
     },
     {
         id: 'skedar',
         title: 'Skedar warriors',
-        summary: 'Short, scaly fighters who hide behind cloaks and borrowed faces.',
+        summary: 'dataDyne’s hidden backers, and the real enemy behind the plot.',
         where: 'Crash Site: Confrontation, and from there on.',
         notes: ['Mr. Blonde’s human face is a disguise worn by one of their kind.'],
         metIn: 'crash_site',
