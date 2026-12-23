@@ -1394,7 +1394,7 @@
       "category": "gadget"
     },
     "tester": {
-      "name": "Analyzer",
+      "name": "Tester",
       "category": "gadget"
     },
     "ecmmine": {
@@ -1402,11 +1402,11 @@
       "category": "gadget"
     },
     "data_uplink": {
-      "name": "Data Uplink",
+      "name": "Data Uplink / Reprogrammer",
       "category": "gadget"
     },
-    "reprogrammer": {
-      "name": "Reprogrammer",
+    "rtracker": {
+      "name": "R-Tracker",
       "category": "gadget"
     },
     "president_scanner": {
@@ -1418,11 +1418,11 @@
       "category": "gadget"
     },
     "autosurgeon": {
-      "name": "Maian Medpack",
+      "name": "Alien Medpack",
       "category": "key_item"
     },
     "explosives": {
-      "name": "Mining Explosives",
+      "name": "Explosives",
       "category": "gadget"
     },
     "skedar_bomb": {
@@ -1442,11 +1442,11 @@
       "category": "gadget"
     },
     "disguise_lab": {
-      "name": "Lab Technician Disguise",
+      "name": "Lab Clothes",
       "category": "disguise"
     },
     "disguise_stewardess": {
-      "name": "Stewardess Uniform",
+      "name": "Stewardess Disguise",
       "category": "disguise"
     },
     "flight_plans": {
@@ -1454,63 +1454,63 @@
       "category": "key_item"
     },
     "research_tape": {
-      "name": "Research Data Tape",
+      "name": "Research Data Disk",
       "category": "key_item"
     },
     "backup_disk": {
-      "name": "Dr. Caroll Backup Disk",
+      "name": "Backup Disk",
       "category": "key_item"
     },
     "keycard_1": {
-      "name": "Security Keycard A",
+      "name": "Level 1 Key Card",
       "category": "key_item"
     },
     "keycard_2": {
-      "name": "Security Keycard B",
+      "name": "Level 2 Key Card",
       "category": "key_item"
     },
     "keycard_3": {
-      "name": "Security Keycard C",
+      "name": "Medlab 2 Key Card",
       "category": "key_item"
     },
     "keycard_4": {
-      "name": "Security Keycard D",
+      "name": "Op Room Key Card",
       "category": "key_item"
     },
     "keycard_5": {
-      "name": "Security Keycard E",
+      "name": "Key Card",
       "category": "key_item"
     },
     "keycard_6": {
-      "name": "Security Keycard F",
+      "name": "Door Key",
       "category": "key_item"
     },
     "keycard_7": {
-      "name": "Security Keycard G",
+      "name": "Lift Key Card",
       "category": "key_item"
     },
     "keycard_8": {
-      "name": "Security Keycard H",
+      "name": "Office Key Card",
       "category": "key_item"
     },
     "suitcase": {
-      "name": "Equipment Suitcase",
+      "name": "Suitcase",
       "category": "key_item"
     },
     "briefcase": {
-      "name": "Equipment Briefcase",
+      "name": "Sensitive Info",
       "category": "key_item"
     },
     "shield_tech": {
-      "name": "Experimental Shield Tech",
+      "name": "Shield Tech Item",
       "category": "key_item"
     },
     "necklace": {
-      "name": "Cassandra's Keycode Necklace",
+      "name": "De Vries' Necklace",
       "category": "key_item"
     },
     "hammer": {
-      "name": "Tool",
+      "name": "Hammer",
       "category": "key_item"
     },
     "screwdriver": {

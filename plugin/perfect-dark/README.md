@@ -114,6 +114,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Verification
 
+- Item names: on 2026-12-23, read from the NTSC 1.1 ROM's gun names and each mission's setup file (its text overrides). "De Vries' Necklace" and "Hammer" are ours: the game writes "Necklace" and has no name for the other. Not compared with a running game's menu.
 - Item pictures: on 2026-12-23, all 75 looked at large and at 32 px; every bank texture not packed with zlib (616) unpacked the same by the decompilation's own C. Not compared with the menu of a running game, and not seen in the app with the plugin installed.
 - The save: on 2026-12-23, `pd.pal.x86_64` on the dev machine with a new agent: from power-on through the file select, the Institute, its pause menu and "Change Agent", the plugin's rule for a chosen save matched what the game's menus showed at each step.
 - Pickups: on 2026-12-23, `pd.pal.x86_64` on the dev machine, with Joanna moved onto them: Defection's and Investigation's shield, weapons and ammo each ticked as the shield bar or ammo count rose; in Skedar Ruins a crate broken by gunfire left its Mauler's pin, which ticked as the game said "Picked up a Mauler"; Rescue on Perfect Agent had one of the five disguises; Extraction's rocket launchers lay where the Agent pins are. The pickups of the PAL and NTSC setup files are the same in every stage. Not seen in a running game: a pickup destroyed, Escape's Autosurgeon and the G5 Building's N-Bomb present, and the hidden guns of Skedar Ruins and Investigation appearing.

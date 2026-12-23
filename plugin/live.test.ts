@@ -91,8 +91,8 @@ function chicago(tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => un
     p.f32(pl(O.player.bondhealth), 0.75);
     p.f32(pl(O.player.apparentarmour), 0.5);
     p.f32(pl(O.player.vv_theta), 90);
-    p.i8(pl(O.player.gunctrl_weaponnum), 0x37);
-    p.i32(pl(O.player.gunheldarr), 0x37);
+    p.i8(pl(O.player.gunctrl_weaponnum), 0x36);
+    p.i32(pl(O.player.gunheldarr), 0x36);
     p.i16(pl(O.player.floorroom), 12);
     p.f32(PLAYER_PROP + BigInt(O.prop.pos), -1412);
     p.f32(PLAYER_PROP + BigInt(O.prop.pos + 4), -75);
@@ -176,7 +176,7 @@ describe('in the sandbox', () => {
             objectives: { obj_0: 'complete' },
             counters: { healthPct: 75, shieldPct: 50 },
         });
-        expect(last?.inventory).toContain('reprogrammer');
+        expect(last?.inventory).toContain('data_uplink');
         expect(last?.enemies?.length).toBe(1);
         const pack = plugin.live.packs[0];
         expect(pack && last && packViewsFor(pack, last)).toEqual(

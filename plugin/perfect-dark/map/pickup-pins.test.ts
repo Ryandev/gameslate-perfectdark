@@ -62,7 +62,7 @@ describe('pickupPins', () => {
         ]);
         expect(pins.map(p => [p.id, p.label, p.category, p.world.map(num)])).toEqual([
             ['pickup_1', 'Falcon 2', 'weapons', [300, 3, 0]],
-            ['pickup_2', 'Lab Technician Disguise', 'gadgets', [400, 4, 0]],
+            ['pickup_2', 'Lab Clothes', 'gadgets', [400, 4, 0]],
             ['pickup_3', 'Rifle Ammo', 'ammo', [500, 5, 0]],
             ['pickup_4', 'Shield', 'shields', [600, 6, 0]],
         ]);

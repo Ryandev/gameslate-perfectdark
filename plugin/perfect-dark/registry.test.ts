@@ -12,6 +12,7 @@ import {
     variantShuffling,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { PD_WEAPON_IDS } from './ids.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { PD_ALL_STAGE_FLAGS } from './data/stage-flags.js';
 import { STAGES } from './data/stages.js';
@@ -45,6 +46,33 @@ describe('stages and objectives', () => {
             });
         }
         expect(Object.values(pdManifest.locations).filter(l => l.map)).toEqual([]);
+    });
+
+    it('VALUES-03: names each item as the game does, the same in the list and in a clue', () => {
+        const { items } = pdManifest;
+        for (const { id, label } of pdPack.catalogue.items) expect(items[id]?.name, id).toBe(label);
+        const named = (id: string) => items[id]?.name;
+        /* the ones a mission's setup file or the gun table names, by weapon number */
+        expect([0x36, 0x37, 0x3b, 0x3d].map(n => named(PD_WEAPON_IDS[n] ?? ''))).toEqual([
+            'Data Uplink / Reprogrammer',
+            'R-Tracker',
+            'Explosives',
+            'Comms Rider',
+        ]);
+        expect(
+            [0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c].map(n =>
+                named(PD_WEAPON_IDS[n] ?? ''),
+            ),
+        ).toEqual([
+            'Level 1 Key Card',
+            'Level 2 Key Card',
+            'Medlab 2 Key Card',
+            'Op Room Key Card',
+            'Key Card',
+            'Door Key',
+            'Lift Key Card',
+            'Office Key Card',
+        ]);
     });
 
     it('keeps the non-monotonic difficulty objectives', () => {
@@ -87,33 +115,35 @@ describe('Layer 1: Perfect Dark snapshot decoder & spoiler-safe gated hint filte
         ),
     );
 
+    const chicago = {
+        timestamp: 1795685000000,
+        frame: 420,
+        stageNum: 0x1d, // STAGE_CHICAGO
+        difficulty: 1, // DIFF_SA
+        stageFlags: 0x00000800, // STAGEFLAG_TAXI_REPROGRAMMED
+        missionsDone: null,
+        tickMode: 1,
+        inCutscene: 0,
+        pauseMode: 0,
+        health: 1.0,
+        armour: 0.5,
+        pos: { x: -1412, y: -75, z: 1930 },
+        thetaDeg: 90,
+        roomId: 78,
+        equippedWeaponNum: 0x36, // WEAPON_DATAUPLINK: Chicago calls it the Reprogrammer
+        weaponNums: [0x01, 0x04, 0x22, 0x36],
+        ammo: null,
+        objectiveStatuses: [1, 0, 0, 0, 0],
+    };
+
     it('decodes Chicago Special Agent state and filters hints strictly by flags, difficulty & tier', () => {
-        const state = decodePerfectDarkSnapshot({
-            timestamp: 1795685000000,
-            frame: 420,
-            stageNum: 0x1d, // STAGE_CHICAGO
-            difficulty: 1, // DIFF_SA
-            stageFlags: 0x00000800, // STAGEFLAG_TAXI_REPROGRAMMED
-            missionsDone: null,
-            tickMode: 1,
-            inCutscene: 0,
-            pauseMode: 0,
-            health: 1.0,
-            armour: 0.5,
-            pos: { x: -1412, y: -75, z: 1930 },
-            thetaDeg: 90,
-            roomId: 78,
-            equippedWeaponNum: 0x37, // WEAPON_RTRACKER / Reprogrammer
-            weaponNums: [0x01, 0x04, 0x22, 0x37],
-            ammo: null,
-            objectiveStatuses: [1, 0, 0, 0, 0],
-        });
+        const state = decodePerfectDarkSnapshot(chicago);
 
         expect(state.locationId).toBe('chicago');
         expect(state.difficulty).toBe('special_agent');
         expect(state.flags.taxi_reprogrammed).toBe(true);
         expect(state.flags.diversion_created).toBe(false);
-        expect(state.inventory).toContain('reprogrammer');
+        expect(state.inventory).toContain('data_uplink');
         expect(state.objectives.obj_0).toBe('complete');
 
         const tier1Hints = filterHintGraph(pdHints, state, 1, { shuffled: false });
@@ -144,6 +174,20 @@ describe('Layer 1: Perfect Dark snapshot decoder & spoiler-safe gated hint filte
                 hintOpts({ ...state, variant: 'randomizer' }, pdPack.catalogue),
             ),
         ).toEqual([]);
+    });
+
+    it('VALUES-03: offers the clue about the cab while Joanna holds what Chicago calls the Reprogrammer', () => {
+        const holding = (weapon: number) => {
+            const state = decodePerfectDarkSnapshot({
+                ...chicago,
+                stageFlags: 0,
+                equippedWeaponNum: weapon,
+                weaponNums: [0x01, weapon],
+            });
+            return filterHintGraph(pdHints, state, 3, { shuffled: false }).map(h => h.id);
+        };
+        expect(holding(0x36)).toContain('chicago-obj3-diversion-reprogram');
+        expect(holding(0x37)).not.toContain('chicago-obj3-diversion-reprogram');
     });
 
     it('verifies full referential integrity of all 98+ hint nodes across all 22 locations', () => {

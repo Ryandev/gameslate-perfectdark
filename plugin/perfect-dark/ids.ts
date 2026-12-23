@@ -121,7 +121,7 @@ export const PD_WEAPON_IDS: Record<number, string> = {
     0x34: 'rocket_launcher',
     0x35: 'ecmmine',
     0x36: 'data_uplink',
-    0x37: 'reprogrammer',
+    0x37: 'rtracker',
     0x38: 'president_scanner',
     0x39: 'door_decoder',
     0x3a: 'autosurgeon',

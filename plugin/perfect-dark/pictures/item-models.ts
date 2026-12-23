@@ -102,7 +102,7 @@ export const ITEM_MODELS: Readonly<Record<string, ItemModel>> = {
     tester: { file: 'GtestgunZ', tilt: 0.284, yaw: 225 },
     ecmmine: { file: 'GecmmineZ', tilt: -0.803, yaw: 160 },
     data_uplink: { file: 'GcommsuplinkZ', tilt: -0.717, yaw: 165 },
-    reprogrammer: { file: 'PrussdarZ', tilt: 0.84, yaw: 165 },
+    rtracker: { file: 'PrussdarZ', tilt: 0.84, yaw: 165 },
     president_scanner: { file: 'PrussdarZ', tilt: 0.84, yaw: 165 },
     door_decoder: { file: 'PchrdoordecoderZ', tilt: 0.988, yaw: 20 },
     autosurgeon: { file: 'PautosurgeonZ', tilt: -0.383, yaw: 30 },

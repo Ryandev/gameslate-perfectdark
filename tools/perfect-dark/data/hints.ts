@@ -306,7 +306,8 @@ export const HINTS: readonly HintNode[] = [
         ],
         {
             objInc: ['obj_3'],
-            reqInv: ['reprogrammer'],
+            /* the game's Reprogrammer is the Data Uplink, renamed by Chicago's setup file */
+            reqInv: ['data_uplink'],
             excFlags: ['taxi_reprogrammed', 'diversion_created'],
         },
     ),

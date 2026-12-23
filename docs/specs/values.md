@@ -12,3 +12,8 @@
   her hands included, for each type she has rounds of or carries a weapon for (an empty gun reads
   0). Anywhere her weapons aren't read, no ammo is shown, never a 0.
   _(the lead session, 2026-12-23: the inventory said nothing about ammo)_
+- **VALUES-03** Each item has one name wherever the app writes it, and it's the game's own: a key
+  card reads as its mission calls it ("Medlab 2 Key Card", "Door Key"), not a number or a letter;
+  the Data Uplink is also the Reprogrammer, as Chicago's setup file renames it, so the clue about
+  the cab shows while Joanna holds it. _(the lead session, 2026-12-23: the list said "Security
+  Keycard C", the clue never showed)_

@@ -2,7 +2,7 @@ import { evaluate } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 
-/* Joanna in Chicago holding the reprogrammer (0x37) and a Falcon 2 (0x02). */
+/* Joanna in Chicago holding the reprogrammer (0x36) and a Falcon 2 (0x02). */
 const inStage: PerfectDarkRawSnapshot = {
     timestamp: 0,
     frame: 0,
@@ -19,7 +19,7 @@ const inStage: PerfectDarkRawSnapshot = {
     thetaDeg: 0,
     roomId: undefined,
     equippedWeaponNum: 0x02,
-    weaponNums: [0x02, 0x37],
+    weaponNums: [0x02, 0x36],
     ammo: null,
     objectiveStatuses: [],
 };
@@ -31,7 +31,7 @@ describe('what Joanna holds', () => {
         ['in a cutscene', { inCutscene: 1 }],
     ])('is read %s', (_, over) => {
         const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
-        expect(s.inventory).toEqual(['falcon2', 'reprogrammer']);
+        expect(s.inventory).toEqual(['falcon2', 'data_uplink']);
         expect(s.equipped).toBe('falcon2');
     });
 
@@ -45,7 +45,7 @@ describe('what Joanna holds', () => {
         const s = decodePerfectDarkSnapshot({ ...inStage, ...over });
         expect(s).not.toHaveProperty('inventory');
         expect(s).not.toHaveProperty('equipped');
-        expect(evaluate({ has: 'reprogrammer' }, s)).toBe('unknown');
+        expect(evaluate({ has: 'data_uplink' }, s)).toBe('unknown');
     });
 });
 
