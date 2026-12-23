@@ -101,6 +101,16 @@ describe('stageNavs', () => {
         expect(way(graphs, ['one', [20, 0, 20]], ['one', [150, 300, 150]])).toBeNull();
     });
 
+    it("ROUTES-01: starts from the ground Joanna's on, not a ledge nearer her eyes", () => {
+        const graphs = navs(
+            [[floor(0, 0, 400), floor(0, 0, 200, 200)]],
+            [waypoint([300, 0, 300], [])],
+        );
+        const eyes = 159;
+        expect(way(graphs, ['one', [50, eyes, 50]], ['one', [390, 0, 390]])).not.toBeNull();
+        expect(way(graphs, ['one', [50, 200 + eyes, 50]], ['one', [390, 0, 390]])).toBeNull();
+    });
+
     it('ROUTES-01: leads to a pin on a shelf from the ground beside it', () => {
         const pins: Vec3[] = [[290, 90, 50]];
         const shelf = floor(270, 30, 40, 90);
@@ -191,14 +201,14 @@ describe('stageNavs', () => {
         );
         const heights = (graphs: typeof storeys, at: Vec3) =>
             areasAt(graphs, 'one', at).map(i => graphs.one?.areas[i]?.floor);
-        expect(heights(storeys, [50, 0, 50])).toEqual([0, 300]);
+        expect(heights(storeys, [50, 0, 50])).toEqual([80, 380]);
         const steps = [0, 40, 80, 120].map((y, i) => floor(i * 200, 0, 200, y));
         const stair = navs([steps], [waypoint([300, 40, 100], [])]);
         expect([100, 300, 500, 700].map(x => heights(stair, [x, 0, 50]))).toEqual([
-            [0],
-            [40],
-            [40],
+            [80],
             [120],
+            [120],
+            [200],
         ]);
     });
 
@@ -219,10 +229,10 @@ describe('stageNavs', () => {
             'walk 195,123',
         ]);
         expect(way(graphs, ['one', [250, 60, 100]], ['one', [20, 0, 20]])).not.toBeNull();
-        /* too far from any ground, an area joined to nothing; and one that stands on it, no area made */
+        /* too far from any ground, an area joined to nothing; and one on it, reached there */
         expect(areasAt(graphs, 'one', [900, 0, 900])).toHaveLength(1);
         expect(way(graphs, ['one', [20, 0, 20]], ['one', [900, 0, 900]])).toBeNull();
-        expect(areasAt(graphs, 'one', [100, 0, 100])).toHaveLength(1);
+        expect(way(graphs, ['one', [20, 0, 20]], ['one', [100, 0, 100]])).toEqual(['walk 100,100']);
     });
 
     it('has a graph for every layer, and stops when no waypoint is on any', () => {

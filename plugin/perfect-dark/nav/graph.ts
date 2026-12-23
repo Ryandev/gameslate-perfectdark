@@ -65,6 +65,11 @@ class Graphs {
 }
 
 const round = (n: number) => Math.round(n);
+/* The app stands a point on the area nearest it in height. Joanna's is read at her eyes, 159 up,
+ * and a pin's lies on the ground, so an area's height is given half-way: given the ground's, she
+ * was taken for standing on the floor above at 6 places in 100, and now at about 1. */
+const HALF_BODY = 80;
+const heightOf = ([, y]: Vec3) => round(y + HALF_BODY);
 const flat = ([x, , z]: Vec3): XZ => [round(x), round(z)];
 const edgeXZ = (a: Vertex, b: Vertex): readonly [XZ, XZ] => [
     [a.x, a.z],
@@ -95,7 +100,7 @@ function standAll(waypoints: readonly Waypoint[], { ground, layersOf, graphs }: 
     };
     return found.map(({ at, layer }) => ({
         at,
-        place: graphs.add(layer ?? nearestLayer(at), { floor: round(at[1]), loops: [] }),
+        place: graphs.add(layer ?? nearestLayer(at), { floor: heightOf(at), loops: [] }),
     }));
 }
 
@@ -203,7 +208,7 @@ class Pieces {
     }
 
     private start(tile: FloorTile, layer: string): Piece {
-        const area = { floor: round(tile.middle[1]), loops: [loopOf(tile.vertices)] };
+        const area = { floor: heightOf(tile.middle), loops: [loopOf(tile.vertices)] };
         const place = this.parts.graphs.add(layer, area);
         return { tiles: [tile], area, place, isJoined: false };
     }
@@ -283,9 +288,9 @@ function joinNeighbours(pieces: Pieces, { ground, graphs }: Parts): void {
 const joinedOf = (pieces: Pieces, tile: FloorTile) =>
     (pieces.of.get(tile) ?? []).filter(piece => piece.isJoined);
 
-/** The ground nearest a point that has none under it, among the pieces a route can reach. */
-function groundBeside([x, y, z]: Vec3, pieces: Pieces, ground: Ground) {
-    for (let far = GROUND_STEP; far <= FARTHEST_GROUND; far += GROUND_STEP)
+/** The ground under a point or nearest it, among the pieces a route can reach. */
+function groundNear([x, y, z]: Vec3, pieces: Pieces, ground: Ground) {
+    for (let far = 0; far <= FARTHEST_GROUND; far += GROUND_STEP)
         for (let i = 0; i < DIRECTIONS; i++) {
             const turn = (i / DIRECTIONS) * 2 * Math.PI;
             const at: Vec3 = [x + Math.cos(turn) * far, y, z + Math.sin(turn) * far];
@@ -296,29 +301,26 @@ function groundBeside([x, y, z]: Vec3, pieces: Pieces, ground: Ground) {
     return null;
 }
 
-/* A pin no route reaches is joined to the ground beside it: by the shelf it lies on, or, with no
- * ground under it, by a small area of its own. With nothing beside it that area stands alone, so
- * no route leads to a floor above or below. */
+/* Every pin gets a small area of its own, at its own height, so the app can't take it for one on a
+ * floor above or below: joined to the ground under it, or beside it (on a shelf, a wall, in the
+ * air). With neither, the area stands alone and no route leads there. */
 function joinPins(pins: readonly NavPin[], pieces: Pieces, { ground, graphs }: Parts): void {
     for (const { layer, at: pin } of pins) {
-        const tile = ground.under(pin, PIN_ABOVE, PIN_BELOW)?.tile;
-        const under = (tile && pieces.of.get(tile)) ?? [];
-        if (under.some(piece => piece.isJoined)) continue;
-        const found = groundBeside(pin, pieces, ground);
         const [x, z] = flat(pin);
         const [w, e, n, s] = [x - PIN_HALF, x + PIN_HALF, z - PIN_HALF, z + PIN_HALF];
-        const alone = (on: string) =>
+        const areaOn = (on: string) =>
             graphs.add(on, { floor: round(pin[1]), loops: [[w, n, e, n, e, s, w, s]] });
-        if (!found && under.length === 0) alone(layer);
-        for (const { place } of found?.beside ?? []) {
-            const opening = point(flat(found?.at ?? pin));
-            const own = under.length > 0 ? under.map(piece => piece.place) : [alone(place.layer)];
-            for (const to of own) {
-                graphs.link(place, to, opening);
-                graphs.link(to, place, opening);
-            }
+        const found = groundNear(pin, pieces, ground);
+        if (!found) {
+            areaOn(layer);
+            continue;
         }
-        for (const piece of under) piece.isJoined = found !== null;
+        const opening = point(flat(found.at));
+        for (const { place } of found.beside) {
+            const own = areaOn(place.layer);
+            graphs.link(place, own, opening);
+            graphs.link(own, place, opening);
+        }
     }
 }
 

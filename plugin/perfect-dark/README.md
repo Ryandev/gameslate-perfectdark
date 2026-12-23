@@ -63,7 +63,7 @@ panels:
 
 ## Map
 
-- **Routes** (`nav/`): each stage's walk graphs come from the pads file's waypoints, the points the game's own characters walk by. The floor tiles are cut into areas whose tiles see each other and the same waypoints (`ground.ts`: from middle to middle, no wall between, no step over 50 units), so a route leaves for the best of them, follows the waypoints and leaves the last for the pin.
+- **Routes** (`nav/`): each stage's walk graphs come from the pads file's waypoints, the points the game's own characters walk by. The floor tiles are cut into areas whose tiles see each other and the same waypoints (`ground.ts`: from middle to middle, no wall between, no step over 50 units), so a route leaves for the best of them, follows the waypoints and leaves the last for the pin. They are most of a stage's build: up to about 45 seconds for the largest (Crash Site), on a busy laptop.
 - **Geometry & Camera**: Multi-floor vector schematic floorplans (`multi_floor`) across solo missions, with pan/zoom and two-finger 2D rotation.
 - **Live Entities**: Joanna's live 3D position, heading (`vv_theta`), and active room ID (`prop->rooms` / `floorroom`), plus live guards, Skedar, allies (Elvis, Carrington, Jonathan, Dr. Caroll), and civilians read from `g_ChrSlots` (excluding dead, hidden, and cloaked characters, and filtered to the active floor via `roomId`).
 - **Pins**: Mission objectives, exits, the stage start, enemy spawn points, and custom player map notes.

@@ -26,6 +26,8 @@ interface Wall {
 
 /* world units; Joanna's eyes are about 160 up */
 const CELL = 100;
+/* cells to either side of nought: more than a 16-bit corner's 328 */
+const HALF_SPAN = 512;
 const STRIDE = 12;
 /* the most one stride climbs or falls: a stair, a kerb, a steep ramp */
 const MOST_STEP = 50;
@@ -126,9 +128,10 @@ function heightsIn({ plane: [a, b, c], reach }: FloorTile, i: number, k: number)
 /** Things by the cubes of space they reach into. */
 class Cubes<T> {
     private readonly held = new Map<number, T[]>();
-    /* cell numbers, each kept above nought in 16 bits */
+    /* Corners are 16-bit, so a cell's number fits in 10 bits and a key in 30. Past 31 bits the
+     * sandbox's interpreter keeps a number as a fraction, and its Map finds those far slower. */
     private static key(x: number, y: number, z: number): number {
-        return ((y + 0x8000) * 0x10000 + x + 0x8000) * 0x10000 + z + 0x8000;
+        return (((y + HALF_SPAN) << 20) | ((x + HALF_SPAN) << 10)) + z + HALF_SPAN;
     }
     /** `heights`: how high it reaches within one square of ground, by the square's cell numbers. */
     add(thing: T, { x, z }: Reach, heights: (i: number, k: number) => Extent): void {
@@ -145,7 +148,9 @@ class Cubes<T> {
     }
     /** What is in one cube, by cell numbers. */
     at(x: number, y: number, z: number): readonly T[] | undefined {
-        return this.held.get(Cubes.key(x, y, z));
+        const isInside =
+            Math.abs(x) < HALF_SPAN && Math.abs(y) < HALF_SPAN && Math.abs(z) < HALF_SPAN;
+        return isInside ? this.held.get(Cubes.key(x, y, z)) : undefined;
     }
 }
 
