@@ -4,7 +4,7 @@ import path from 'node:path';
 import { buildPlugin } from '@gameslate/sdk/build';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { expect, it } from 'vitest';
-import { perfectDarkExtractor } from './perfect-dark/assets.js';
+import { perfectDarkExtractor, PICTURES_ASSET } from './perfect-dark/assets.js';
 import { STAGES } from './perfect-dark/data/stages.js';
 import { romWithMadeUpText } from './perfect-dark/synthetic-defection.js';
 
@@ -16,15 +16,16 @@ import { romWithMadeUpText } from './perfect-dark/synthetic-defection.js';
 const stillClock = (): number => 0;
 
 /* Building the bundle and starting the sandbox ran past vitest's 5 s default under load in
- * gameslate-n64 (2026-12-06): this test gets room for its own work. */
-const BUILD_AND_SANDBOX_TIMEOUT_MS = 30_000;
+ * gameslate-n64 (2026-12-06): this test gets room for its own work, the
+ * pictures drawn in QuickJS (about 10 s) included. */
+const BUILD_AND_SANDBOX_TIMEOUT_MS = 120_000;
 
 /*
  * The extractor as the core runs it: bundled, in the asset sandbox (QuickJS, no TextDecoder, no
  * zlib), reading a made-up ROM from disk by range, and building what it builds natively.
  */
 it(
-    'lists every stage and builds Defection in the sandbox as it does natively',
+    'lists every asset, and builds Defection and the pictures in the sandbox as it does natively',
     async () => {
         const out = fs.mkdtempSync(path.join(os.tmpdir(), 'perfect-dark-assets-'));
         await buildPlugin({ srcDir: path.resolve(__dirname), outDir: out, testedWith: ['test'] });
@@ -48,16 +49,20 @@ it(
         try {
             expect(sandbox.games()).toEqual(['perfect-dark']);
             const list = sandbox.list('perfect-dark', 'folder');
-            expect(list.assets).toHaveLength(STAGES.length);
-            const { outputs } = sandbox.build('perfect-dark', 'defection');
-            const native = perfectDarkExtractor().buildAsset('defection', [
-                {
-                    name: 'pd.ntsc-final.z64',
-                    size: rom.length,
-                    read: (offset, length) => rom.subarray(offset, offset + length),
-                },
-            ]);
-            expect(outputs).toEqual(native);
+            expect(list.assets).toHaveLength(STAGES.length + 1);
+            const input = {
+                name: 'pd.ntsc-final.z64',
+                size: rom.length,
+                read: (offset: number, length: number) => rom.subarray(offset, offset + length),
+            };
+            for (const id of ['defection', PICTURES_ASSET]) {
+                const { outputs, binaries } = sandbox.build('perfect-dark', id);
+                /* the sandbox hands an image's pixels over beside the outputs, by number */
+                const whole = outputs.map(o =>
+                    o.kind === 'image' ? { ...o, pixels: binaries[o.pixels] } : o,
+                );
+                expect(whole).toEqual(perfectDarkExtractor().buildAsset(id, [input]));
+            }
         } finally {
             sandbox.dispose();
             inputs.close();

@@ -18,6 +18,14 @@ the notices below to go with that code, including in the built plugin.
 - `plugin/perfect-dark/map/ai-list.ts` and the generated `plugin/perfect-dark/map/ai-commands.ts`:
   the AI command lengths and operands, from `src/game/chrai.c` and `src/include/commands.h`
   (`tools/perfect-dark/gen-map-tables.ts`).
+- `plugin/perfect-dark/pictures/textures.ts`: how the ROM's textures are listed and packed,
+  following `src/game/texdecompress.c`.
+- `plugin/perfect-dark/pictures/model.ts`: a model file's nodes and display lists, following
+  `src/lib/model.c` and `src/include/types.h`, and the port's `port/fast3d/gfx_pc.cpp`
+  (fast3d, MIT, Copyright (c) 2020 Emill, MaikelChan, under the same terms as below).
+- `plugin/perfect-dark/pictures/item-models.ts`: which model, parts and tilt the inventory menu
+  shows for each item, from `src/game/invitems.c`, `src/game/mainmenu.c` and
+  `src/include/files.h`.
 - the generated `plugin/perfect-dark/map/body-labels.ts`: body numbers from
   `src/include/constants.h`.
 

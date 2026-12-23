@@ -1,4 +1,5 @@
 import type { CatalogueItem, ReferenceSection } from '@gameslate/sdk';
+import { ITEM_MODELS } from './pictures/item-models.js';
 
 export const GADGETS: CatalogueItem[] = [
     { id: 'night_vision', label: 'Night Vision', category: 'gadget' },
@@ -88,10 +89,11 @@ const WEAPONS_AND_ITEMS: ReadonlyArray<readonly [string, string, string]> = [
     ['screwdriver', 'Screwdriver', 'item'],
 ];
 
+/* an item's picture is named by its id: the Items tab's list looks it up so (INVPICS-01) */
 export const PD_ITEMS: CatalogueItem[] = [
     ...GADGETS,
     ...WEAPONS_AND_ITEMS.map(([id, label, category]) => ({ id, label, category })),
-];
+].map(item => (Object.hasOwn(ITEM_MODELS, item.id) ? { ...item, icon: item.id } : item));
 
 export const PD_REFERENCE: ReferenceSection[] = [
     {

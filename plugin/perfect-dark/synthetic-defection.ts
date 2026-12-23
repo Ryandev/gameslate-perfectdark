@@ -1,3 +1,5 @@
+import { ITEM_MODELS } from './pictures/item-models.js';
+import { plainModel } from './synthetic-model.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import {
     beginObjective,
@@ -64,6 +66,10 @@ export function defectionLevel(): Map<string, Uint8Array> {
 }
 
 /* Made-up text at the entries each stage's objectives name, in their banks. */
+/** The items' model files, each a strip of its own colour in the made-up ROM. */
+export const MODEL_FILES = [...new Set(Object.values(ITEM_MODELS).map(m => m.file))];
+export const modelColour = (i: number) => [255, 100 + i, 200 - i, 255] as const;
+
 export function romWithMadeUpText(version = 1, level = defectionLevel()): Uint8Array {
     const banks = new Map<string, Array<string | null>>();
     for (const stage of Object.values(PD_OBJECTIVE_TEXT)) {
@@ -78,5 +84,6 @@ export function romWithMadeUpText(version = 1, level = defectionLevel()): Uint8A
     if (ame) ame[EXIT_TEXT.index] = EXIT_TEXT.text;
     const files = new Map([...banks].map(([bank, e]) => [`L${bank}E`, zipRare(langBank(e))]));
     for (const [name, bytes] of level) files.set(name, bytes);
+    MODEL_FILES.forEach((name, i) => files.set(name, zipRare(plainModel(modelColour(i)))));
     return syntheticPdRom(files, version);
 }

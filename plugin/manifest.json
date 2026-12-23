@@ -19,11 +19,7 @@
             "~/retrodeck/roms/n64",
             "~/.local/share/chimera/content/n64"
           ],
-          "extensions": [
-            ".z64",
-            ".v64",
-            ".n64"
-          ]
+          "extensions": [".z64", ".v64", ".n64"]
         }
       ],
       "builds": [

@@ -7,6 +7,7 @@ import {
     selectMapLayer,
     signedTriangleArea2D,
     worldToMapPoint,
+    type AssetOutput,
     type GameManifest,
     type InputFile,
 } from '@gameslate/sdk';
@@ -15,6 +16,10 @@ import { findLocalEnv } from '../../tools/local-env.mjs';
 import { perfectDarkExtractor } from './assets.js';
 import { PD_SOLO_STAGE_IDS } from './ids.js';
 import pack from './pack.js';
+import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
+import { readModelFaces } from './pictures/model.js';
+import { readFileTable, unzipRare } from './rom-files.js';
+import { readRom } from '../rom.js';
 
 /*
  * The extractor over the player's real ROM, every stage, merged over the committed registry as
@@ -35,8 +40,15 @@ if (!haveRom) {
 const LOCAL_BASE = '/local-assets/perfect-dark';
 const REGISTRY_MANIFEST = path.resolve(__dirname, '../registry/games/perfect-dark/manifest.json');
 
-let cache: { manifest: GameManifest; floorplans: Set<string> } | undefined;
-function extracted(): { manifest: GameManifest; floorplans: Set<string> } {
+type Image = Extract<AssetOutput, { kind: 'image' }>;
+interface Extracted {
+    manifest: GameManifest;
+    floorplans: Set<string>;
+    pictures: Map<string, Image>;
+    models: Map<string, Uint8Array>;
+}
+let cache: Extracted | undefined;
+function extracted(): Extracted {
     if (cache) return cache;
     if (romPath === undefined) throw new Error('N64_ROMS is not set');
     const bytes = new Uint8Array(fs.readFileSync(romPath));
@@ -48,9 +60,11 @@ function extracted(): { manifest: GameManifest; floorplans: Set<string> } {
     const ex = perfectDarkExtractor();
     const locations: Record<string, unknown> = {};
     const floorplans = new Set<string>();
+    const pictures = new Map<string, Image>();
     for (const { id } of ex.listAssets([input], 'files').assets) {
         for (const out of ex.buildAsset(id, [input])) {
             if (out.kind === 'location') locations[out.id] = out.location;
+            else if (out.kind === 'image') pictures.set(out.id, out);
             else if (out.kind === 'floorplan') floorplans.add(`${LOCAL_BASE}/maps/${out.id}.svg`);
         }
     }
@@ -58,7 +72,12 @@ function extracted(): { manifest: GameManifest; floorplans: Set<string> } {
         JSON.parse(fs.readFileSync(REGISTRY_MANIFEST, 'utf8')),
     );
     const local = LocalManifestSchema.parse({ schemaVersion: 1, locations });
-    cache = { manifest: mergeLocalManifest(registry, local, LOCAL_BASE), floorplans };
+    cache = {
+        manifest: mergeLocalManifest(registry, local, LOCAL_BASE),
+        floorplans,
+        pictures,
+        models: readFileTable(readRom(input)),
+    };
     return cache;
 }
 
@@ -339,6 +358,39 @@ describe.skipIf(!haveRom)('pickups', () => {
             }
         }
         expect([...seen].sort()).toEqual([...declared].sort());
+    });
+});
+
+describe.skipIf(!haveRom)('item pictures', () => {
+    it('INVPICS-01: draws every item, each different from every item of another model', () => {
+        const { pictures } = extracted();
+        expect([...pictures.keys()]).toEqual(Object.keys(ITEM_MODELS));
+        const byPixels = new Map<string, string[]>();
+        for (const [id, { pixels }] of pictures) {
+            const covered = pixels.filter((v, i) => i % 4 === 3 && v > 0).length;
+            /* the long, thin guns (the FarSight, the AR53) cover the least */
+            expect(covered / (pixels.length / 4), id).toBeGreaterThan(0.05);
+            const key = pixels.join();
+            byPixels.set(key, [...(byPixels.get(key) ?? []), id]);
+        }
+        /* what the game shows one model for */
+        expect([...byPixels.values()].filter(ids => ids.length > 1)).toEqual([
+            ['tranquilizer', 'psychosis_gun'],
+            ['reprogrammer', 'president_scanner'],
+            ['comms_rider', 'tracer_bug'],
+            [1, 2, 3, 4, 5, 6, 7, 8].map(n => `keycard_${n}`),
+        ]);
+    }, 60_000);
+
+    it('leaves out something for each item with hidden parts', () => {
+        const { models } = extracted();
+        for (const [id, model] of Object.entries(ITEM_MODELS)) {
+            if (!model.hidden) continue;
+            const file = unzipRare(models.get(model.file) ?? new Uint8Array());
+            const count = (hiddenParts: readonly number[]) =>
+                readModelFaces(file, { pose: poseOf(model), hiddenParts }).length;
+            expect(count(model.hidden), id).toBeLessThan(count([]));
+        }
     });
 });
 

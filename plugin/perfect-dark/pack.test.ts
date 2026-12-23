@@ -10,6 +10,7 @@ import { PD_AMMO_TYPE_COUNT } from './offsets.js';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 import { describe, expect, it } from 'vitest';
 import pack from './pack.js';
+import { ITEM_MODELS } from './pictures/item-models.js';
 
 const snapshot: PerfectDarkRawSnapshot = {
     timestamp: 0,
@@ -200,6 +201,21 @@ describe('perfect-dark pack ↔ decoder', () => {
         const declared = new Set(pack.catalogue.items.map(i => i.id));
         expect([...declared].filter(id => !emittable.has(id))).toEqual([]);
         expect([...emittable].filter(id => !declared.has(id))).toEqual([]);
+    });
+
+    it('INVPICS-01: every item has a picture but those the game itself draws no single model for', () => {
+        const items = pack.catalogue.items;
+        for (const id of Object.keys(ITEM_MODELS))
+            expect(items.find(i => i.id === id)?.icon, id).toBe(id);
+        expect(items.filter(i => i.icon === undefined).map(i => i.id)).toEqual([
+            'unarmed',
+            'watch_laser',
+            'disguise_lab',
+            'disguise_stewardess',
+            'briefcase',
+            'hammer',
+            'screwdriver',
+        ]);
     });
 
     it('classifies live g_ChrSlots into enemies vs allies/civilians and drops dead, hidden, and cloaked chrs', () => {

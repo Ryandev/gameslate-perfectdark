@@ -2,11 +2,18 @@ import type { InputFile } from '@gameslate/sdk';
 import { AssetOutputSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { toBigEndian } from '../rom.js';
-import { objectiveLabel, perfectDarkExtractor } from './assets.js';
+import { objectiveLabel, perfectDarkExtractor, PICTURES_ASSET } from './assets.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { STAGES } from './data/stages.js';
 import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
-import { defectionLevel, EXIT_TEXT, romWithMadeUpText } from './synthetic-defection.js';
+import { ITEM_MODELS } from './pictures/item-models.js';
+import {
+    defectionLevel,
+    EXIT_TEXT,
+    MODEL_FILES,
+    modelColour,
+    romWithMadeUpText,
+} from './synthetic-defection.js';
 import { langBank, syntheticPdRom, zipRare } from './synthetic-rom.js';
 import { readRom } from '../rom.js';
 
@@ -55,11 +62,12 @@ describe('the ROM file table', () => {
 describe('perfectDarkExtractor', () => {
     const rom = romWithMadeUpText();
 
-    it('lists every stage for an NTSC 1.1 ROM in any byte order', () => {
+    it('lists every stage, then the pictures, for an NTSC 1.1 ROM in any byte order', () => {
         for (const bytes of [rom, toBigEndian(rom, 'v64')]) {
             const list = perfectDarkExtractor().listAssets([file('pd.v64', bytes)], 'files');
             expect(list.notes).toEqual([]);
-            expect(list.assets).toHaveLength(STAGES.length);
+            expect(list.assets).toHaveLength(STAGES.length + 1);
+            expect(list.assets.at(-1)).toEqual({ id: PICTURES_ASSET, label: 'Inventory pictures' });
             expect(list.assets[1]).toEqual({
                 id: 'defection',
                 label: 'dataDyne Central — Defection map',
@@ -129,6 +137,22 @@ describe('perfectDarkExtractor', () => {
         ]);
     });
 
+    it('INVPICS-01: draws a picture of each item from the model the game shows for it', () => {
+        const outputs = perfectDarkExtractor().buildAsset(PICTURES_ASSET, [file('pd.z64', rom)]);
+        expect(outputs.map(o => o.id)).toEqual(Object.keys(ITEM_MODELS));
+        for (const o of outputs) {
+            if (o.kind !== 'image') throw new Error(`${o.id} is no image`);
+            expect([o.purpose, o.width, o.height]).toEqual(['icon', 128, 128]);
+            expect(o.encoding).toEqual({ format: 'webp', lossless: true });
+            expect(o.pixels).toHaveLength(128 * 128 * 4);
+            /* the made-up models are strips, each file's in its own colour */
+            const solid = o.pixels.findIndex((v, i) => i % 4 === 3 && v === 255) - 3;
+            const model = MODEL_FILES.indexOf(ITEM_MODELS[o.id]?.file ?? '');
+            expect(solid, o.id).toBeGreaterThanOrEqual(0);
+            expect([...o.pixels.subarray(solid, solid + 4)], o.id).toEqual([...modelColour(model)]);
+        }
+    });
+
     it('names another version of the game instead of guessing at its layout', () => {
         const list = perfectDarkExtractor().listAssets(
             [file('pd10.z64', romWithMadeUpText(0))],
@@ -156,6 +180,10 @@ describe('perfectDarkExtractor', () => {
         );
         expect(() => ex.buildAsset('villa', [file('pd.z64', rom)])).toThrow(
             'no bgdata/bg_eld_tilesZ in the ROM',
+        );
+        const noModels = file('pd.z64', syntheticPdRom(new Map()));
+        expect(() => perfectDarkExtractor().buildAsset(PICTURES_ASSET, [noModels])).toThrow(
+            'no model Gfalcon2Z in the ROM',
         );
         const files = new Map([['LameE', zipRare(langBank(['only one']))], ...defectionLevel()]);
         expect(() =>

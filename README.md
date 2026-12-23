@@ -49,7 +49,7 @@ and its accent out of the done green, as the sdk's `themeProblems` checks every 
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Perfect Dark](plugin/perfect-dark/README.md) | `0925a5f6…` (live), `78eeb068…` (live) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, notes | items (full)+gear; missions (main) | ref (7), chips, hints, wayfind UI |
+| [Perfect Dark](plugin/perfect-dark/README.md) | `0925a5f6…` (live), `78eeb068…` (live) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, notes | items (full)+gear+game icons; missions (main) | ref (7), chips, hints, wayfind UI |
 
 <!-- gameslate:support-table:end -->
 
