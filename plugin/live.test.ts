@@ -319,10 +319,12 @@ describe('in the sandbox', () => {
         expect(thirdPollBlocking(SYMBOLS.g_StageSetup + BigInt(O.stagesetup.props))).toBeNull();
     });
 
-    /* what the running game held at each step, power-on to "Change Agent" (2026-12-23) */
+    /* what the running game held at each step, power-on to "Change Agent" (2026-12-23); the 4 MB
+     * mode's row is read from fmb.c, not seen */
     it.each([
         ['at power-on', { state: 0, open: 0, asked: 0, pause: 0 }, false],
         ['with the file select open', { state: 1, open: 6, asked: 6, pause: 3 }, false],
+        ['with the 4 MB file select open', { state: 1, open: 10, asked: 0, pause: 3 }, false],
         ['in the menu a loaded file opens', { state: 1, open: 2, asked: 6, pause: 3 }, true],
         ['walking the Institute', { state: 1, open: 2, asked: 6, pause: 0 }, true],
         ['paused there', { state: 1, open: 2, asked: 2, pause: 3 }, true],

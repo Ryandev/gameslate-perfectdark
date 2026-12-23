@@ -158,6 +158,16 @@ describe('pickupPins', () => {
         expect(pinsOf(phoenixes, {}, 'sho').map(p => [p.label, p.context])).toEqual([
             ['Phoenix ×2', 'It appears once the five pillars are destroyed.'],
         ]);
+        /* Investigation's two CMP150s, behind a compartment its script opens */
+        const hidden = [497, 498].map(index =>
+            pickup({ index, detail: 0x0a, flags: UNCOLLECTABLE, flags2: INVISIBLE }),
+        );
+        expect(pinsOf(hidden, {}, 'ear').map(p => [p.label, p.context])).toEqual([
+            [
+                'CMP150 ×2',
+                'In a closed compartment: a terminal opens it, unless Joanna has been detected.',
+            ],
+        ]);
     });
 
     it('fails on a setup whose list differs from the one the scripts were read against', () => {

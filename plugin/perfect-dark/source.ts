@@ -300,9 +300,11 @@ export function readChrSlots(
     return out;
 }
 
-/* FILESTATE_SELECTED, MENUROOT_FILEMGR and PAUSEMODE_PAUSING (constants.h) */
+/* FILESTATE_SELECTED, MENUROOT_FILEMGR, MENUROOT_4MBFILEMGR (the file select of the game's 4 MB
+ * mode, fmb.c) and PAUSEMODE_PAUSING (constants.h) */
 const FILE_SELECTED = 1;
 const MENU_FILE_SELECT = 6;
+const MENU_FILE_SELECT_4MB = 10;
 const PAUSING = 1;
 
 /*
@@ -321,7 +323,8 @@ function isSaveChosen(reader: GameMemory, syms: Symbols, gvars: Bytes): boolean 
     const openRoot = readI32(reader, menuData + BigInt(O.menudata.root));
     const askedRoot = readI32(reader, globalMenuRoot);
     if (state === undefined || openRoot == null || askedRoot == null) return null;
-    if (state !== FILE_SELECTED || openRoot === MENU_FILE_SELECT) return false;
+    if (state !== FILE_SELECTED) return false;
+    if (openRoot === MENU_FILE_SELECT || openRoot === MENU_FILE_SELECT_4MB) return false;
     if (askedRoot !== MENU_FILE_SELECT) return true;
     const player = gvars.readBigUInt64LE(O.g_vars.currentplayer);
     if (player === 0n) return true;

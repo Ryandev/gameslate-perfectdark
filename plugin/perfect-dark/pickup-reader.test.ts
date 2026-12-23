@@ -11,7 +11,7 @@ const BASE = 0x100000n;
 const LIST = BASE + 0x100n;
 const PROPS = BASE + 0x1000n;
 const PLAYER_PROP = PROPS + 0x800n;
-const TYPES = [0x09, 0x01, 0x08, 0x07, 0x05, 0x15, 0x34];
+const TYPES = [0x09, 0x01, 0x08, 0x07, 0x03, 0x15, 0x34];
 const DOOR = 1;
 const WEAPON = 2;
 const CRATE = 3;
@@ -19,11 +19,11 @@ const HOLDER = 4;
 const SHIELD = 5;
 const STAGE = 0x2c;
 
-function stage() {
+function stage(types = TYPES) {
     const p = fakePdProcess(BASE, 0x2000, new Map());
     p.ptr(BASE + BigInt(O.stagesetup.props), LIST);
-    const at = TYPES.map((_, i) =>
-        TYPES.slice(0, i).reduce((a, t) => a + BigInt(PD_COMMAND_BYTES[t] ?? 0), LIST),
+    const at = types.map((_, i) =>
+        types.slice(0, i).reduce((a, t) => a + BigInt(PD_COMMAND_BYTES[t] ?? 0), LIST),
     );
     const rec = (i: number, offset = 0) => (at[i] ?? 0n) + BigInt(offset);
     const propOf = (i: number) => PROPS + BigInt(i * 0x68);
@@ -32,7 +32,7 @@ function stage() {
         p.ptr(propOf(i) + BigInt(O.prop.parent), parent);
         p.u8(propOf(i) + BigInt(O.prop.flags), enabled ? 0x04 : 0);
     };
-    TYPES.forEach((type, i) => p.u8(rec(i, O.defaultobj.type), type));
+    types.forEach((type, i) => p.u8(rec(i, O.defaultobj.type), type));
     const put = (i: number, modelnum: number, pad: number) => {
         p.i16(rec(i, O.defaultobj.modelnum), modelnum);
         p.i16(rec(i, O.defaultobj.pad), pad);
@@ -136,6 +136,26 @@ describe('createPickupReader', () => {
         expect(poll(1)).toBeUndefined();
     });
 
+    it('PICKUPS-02: keeps its ticks when a door is freed in play, as Skedar Ruins’ entrance is blown open', () => {
+        const p = stage();
+        const poll = reading(p);
+        poll(1);
+        p.free(WEAPON);
+        poll(2);
+        p.free(DOOR);
+        expect(poll(3)).toEqual(['taken', 'inside', 'there']);
+        p.free(SHIELD);
+        expect(poll(4)).toEqual(['taken', 'inside', 'taken']);
+    });
+
+    it('PICKUPS-02: sees the end of a mission that has no door, as Crash Site has none', () => {
+        const p = stage(TYPES.map(type => (type === 0x01 ? 0x03 : type)));
+        const poll = reading(p);
+        expect(poll(1)).toHaveLength(3);
+        [DOOR, WEAPON, CRATE, HOLDER, SHIELD].forEach(p.free);
+        expect(poll(2)).toBeUndefined();
+    });
+
     it('starts again when the mission restarts, the stage changes or the player leaves', () => {
         const p = stage();
         const reader = createPickupReader(p.memory, BASE);
@@ -163,7 +183,7 @@ describe('createPickupReader', () => {
         expect(poll(0)).toBeUndefined();
         p.u8(p.rec(HOLDER, O.defaultobj.type), 0x10);
         expect(poll(1)).toBeUndefined();
-        p.u8(p.rec(HOLDER, O.defaultobj.type), 0x05);
+        p.u8(p.rec(HOLDER, O.defaultobj.type), 0x03);
         p.ptr(BASE + BigInt(O.stagesetup.props), 0n);
         expect(poll(1)).toBeUndefined();
         p.ptr(BASE + BigInt(O.stagesetup.props), LIST);
@@ -185,7 +205,7 @@ describe('createPickupReader', () => {
         };
         const { n, result } = reads(-1);
         expect(result).toHaveLength(3);
-        /* the list pointer, seven commands, the door, the records, their props, the parents */
+        /* the list pointer, seven commands, the records, their props, the parents, the fixtures */
         expect(n).toBe(12);
         for (let i = 0; i < n; i++) expect(reads(i).result, `read ${i}`).toBeNull();
     });
