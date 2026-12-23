@@ -83,7 +83,9 @@ export const PD_AMMO_TYPES: readonly AmmoType[] = [
     {
         type: 0x0b,
         counter: 'ammo_devastator',
-        label: 'Devastator Ammo',
+        /* no item's name: a count of 0 whose label names a weapon she doesn't hold is masked by
+         * the app (SPOILERS-07), and the SuperDragon fires these too */
+        label: 'Launcher Rounds',
         usedBy: ['devastator', 'superdragon'],
     },
     {
@@ -125,10 +127,12 @@ export const PD_AMMO_COUNTERS: CatalogueCounter[] = PD_AMMO_TYPES.map(({ counter
 
 /** `bgunGetAmmoCount` (bondgun.c). */
 export function ammoCount(ammo: PdRawAmmo, type: number): number {
+    const reserve = ammo.held[type];
+    if (reserve === undefined) throw new Error(`no ammo count for type ${type}`);
     const loaded = ammo.hands
         .filter(hand => hand.inUse)
         .flatMap(hand => hand.loaded.filter((_, fn) => ammo.currentTypes[fn] === type));
-    return loaded.reduce((sum, rounds) => sum + rounds, ammo.held[type] ?? 0);
+    return loaded.reduce((sum, rounds) => sum + rounds, reserve);
 }
 
 /** The ammo types Joanna has rounds of, or carries a weapon for (so an empty gun reads 0). */

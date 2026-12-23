@@ -1,4 +1,9 @@
-import { variantShuffling } from '@gameslate/sdk';
+import {
+    createEvaluationContext,
+    namesMatcher,
+    unseenNames,
+    variantShuffling,
+} from '@gameslate/sdk';
 import { PD_AMMO_TYPES } from './ammo.js';
 import { PD_WEAPON_IDS } from './ids.js';
 import { PD_AMMO_TYPE_COUNT } from './offsets.js';
@@ -58,21 +63,126 @@ describe('perfect-dark pack ↔ decoder', () => {
         ]);
     });
 
-    it('VALUES-02: names only items the pack has as an ammo type’s weapons', () => {
-        const items = new Set(pack.catalogue.items.map(i => i.id));
-        expect(PD_AMMO_TYPES.flatMap(a => a.usedBy).filter(id => !items.has(id))).toEqual([]);
-    });
-
-    it('VALUES-02: tells the AI the ammo Joanna has', () => {
+    /* AMMOTYPE_* per weapon number, both functions: read from g_Weapons in the running PAL build
+     * (2026-12-23) and matched to invitems.c. Written out, so the table under test can't vouch
+     * for itself. The cloaking device's (time) and the unused hammer's and screwdriver's are left out. */
+    const WEAPON_AMMO: Readonly<Record<number, readonly number[]>> = {
+        0x02: [1],
+        0x03: [1],
+        0x04: [1],
+        0x05: [1],
+        0x06: [1],
+        0x07: [1],
+        0x08: [10],
+        0x09: [10],
+        0x0a: [2],
+        0x0b: [2],
+        0x0c: [2],
+        0x0d: [2],
+        0x0e: [2],
+        0x0f: [4],
+        0x10: [4],
+        0x11: [4],
+        0x12: [4, 11],
+        0x13: [5],
+        0x14: [15],
+        0x15: [4],
+        0x16: [6],
+        0x17: [11],
+        0x18: [8],
+        0x19: [8],
+        0x1a: [9],
+        0x1b: [3],
+        0x1c: [19],
+        0x1e: [7],
+        0x1f: [18],
+        0x20: [14],
+        0x21: [13],
+        0x22: [12],
+        0x23: [21],
+        0x24: [1],
+        0x25: [1],
+        0x26: [2],
+        0x27: [4],
+        0x28: [2],
+        0x29: [2],
+        0x2a: [4],
+        0x2b: [2],
+        0x2c: [22],
+        0x33: [1],
+        0x34: [8],
+        0x35: [32],
+        0x3d: [24],
+        0x3e: [24],
+        0x3f: [24],
+        0x5a: [2],
+    };
+    const LABELS: Readonly<Record<number, string>> = {
+        1: 'Pistol Ammo',
+        2: 'SMG Ammo',
+        3: 'Crossbow Bolts',
+        4: 'Rifle Ammo',
+        5: 'Shotgun Ammo',
+        6: 'FarSight Ammo',
+        7: 'Grenades',
+        8: 'Rockets',
+        9: 'Combat Knives',
+        10: 'Magnum Ammo',
+        11: 'Launcher Rounds',
+        12: 'Remote Mines',
+        13: 'Proximity Mines',
+        14: 'Timed Mines',
+        15: 'Reaper Ammo',
+        18: 'N-Bombs',
+        19: 'Tranquilizer Ammo',
+        21: 'Combat Boosts',
+        22: 'Psychosis Ammo',
+        24: 'Gadgets to Place',
+        32: 'ECM Mines',
+    };
+    const ammoCards = (weaponnum: number, held: number[]) => {
         const state = decodePerfectDarkSnapshot({
             ...snapshot,
-            weaponNums: [0x02, 0x08],
-            ammo: { held: [0, 24], currentTypes: [-1, -1], hands: [] },
+            weaponNums: [weaponnum],
+            ammo: { held, currentTypes: [-1, -1], hands: [] },
         });
-        const facts = pack.describeState?.(state) ?? [];
-        expect(facts).toContain('Pistol Ammo: 24');
-        expect(facts).toContain('Magnum Ammo: 0');
-        expect(facts.filter(f => f.startsWith('SMG'))).toEqual([]);
+        const cards = pack.catalogue.counters
+            .filter(c => c.id.startsWith('ammo_') && state.counters?.[c.id] !== undefined)
+            .map(c => ({ label: c.label, count: state.counters?.[c.id] }));
+        return { state, cards };
+    };
+    const noAmmo = Array.from({ length: PD_AMMO_TYPE_COUNT }, () => 0);
+
+    it.each(Object.keys(PD_WEAPON_IDS).map(Number))(
+        'VALUES-02: weapon %i alone, empty, shows its own ammo at 0 and no other, never masked',
+        weaponnum => {
+            const { state, cards } = ammoCards(weaponnum, noAmmo);
+            const labels = (WEAPON_AMMO[weaponnum] ?? []).map(type => LABELS[type]);
+            expect(cards.map(c => c.label).sort()).toEqual([...labels].sort());
+            expect(cards.every(c => c.count === 0)).toBe(true);
+            /* the app masks a 0 whose label names an item she doesn't hold (SPOILERS-07) */
+            for (const level of ['found', 'left'] as const) {
+                const unseen = namesMatcher(
+                    unseenNames({
+                        catalogue: pack.catalogue,
+                        state,
+                        ctx: createEvaluationContext(pack.catalogue, state),
+                        level,
+                        isRevealed: () => false,
+                        unvisitedAreas: [],
+                    }),
+                );
+                expect(cards.filter(c => unseen(c.label))).toEqual([]);
+            }
+        },
+    );
+
+    it('VALUES-02: each ammo type’s rounds are counted under its own name', () => {
+        for (const [type, label] of Object.entries(LABELS)) {
+            const held = noAmmo.map((_, t) => (t === Number(type) ? 7 : 0));
+            /* the unarmed "weapon" uses none, so only the type with rounds shows */
+            expect(ammoCards(0x01, held).cards).toEqual([{ label, count: 7 }]);
+        }
     });
 
     it('VALUES-01: tells the AI a difficulty number with no difficulty as its number', () => {

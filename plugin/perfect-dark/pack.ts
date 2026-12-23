@@ -1,6 +1,6 @@
 import { readCounter, type GamePack, type GameState } from '@gameslate/sdk';
 import { EMPTY_CATALOGUE, gadgetChips, SHOOTER_METERS } from './shared-catalogue.js';
-import { PD_AMMO_COUNTERS, PD_AMMO_TYPES } from './ammo.js';
+import { PD_AMMO_COUNTERS } from './ammo.js';
 import { GADGETS, PD_ITEMS, PD_REFERENCE } from './catalogue.js';
 import { PD_MANUAL } from './manual.js';
 import { PD_THEME } from './theme.js';
@@ -19,10 +19,6 @@ function describeState(state: GameState): string[] {
     }
     if (state.equipped) {
         facts.push(`holding ${ITEM_LABELS.get(state.equipped) ?? state.equipped}`);
-    }
-    for (const { counter, label } of PD_AMMO_TYPES) {
-        const count = readCounter(state, counter);
-        if (count !== undefined) facts.push(`${label}: ${count}`);
     }
     if (state.enemies && state.enemies.length > 0) {
         facts.push(`${state.enemies.length} active hostile(s) in stage`);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ammoCount, ammoCounters, type PdRawAmmo } from './ammo.js';
+import { PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 
 const PISTOL = 1;
@@ -82,6 +83,11 @@ const ammoIn = (over: Partial<PerfectDarkRawSnapshot>) =>
     Object.entries(decodePerfectDarkSnapshot({ ...inStage, ...over }).counters ?? {}).filter(
         ([id]) => id.startsWith('ammo_'),
     );
+
+/* the hands sit between the player's hands offset and the gunctrl that follows them (types.h) */
+it('VALUES-02: two hands fill the player struct up to gunctrl, as the probe placed them', () => {
+    expect(O.player.hands + 2 * O.hand.size).toBe(O.player.gunctrl_weaponnum);
+});
 
 describe('VALUES-02: where ammo is read', () => {
     it.each([
