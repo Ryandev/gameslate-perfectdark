@@ -67,6 +67,13 @@ describe('VALUES-02: the rounds Joanna carries', () => {
         expect(seconds(1801, 60)).toBe(31);
         expect(seconds(1500, 50)).toBe(30);
         expect(seconds(0, 60)).toBe(0);
+        const inHand = {
+            held,
+            currentTypes: [CLOAK, -1],
+            hands: [{ inUse: true, loaded: [600, 0] }],
+            ticksPerSecond: 60,
+        };
+        expect(ammoCounters(inHand, new Set(['cloaking_device'])).cloak_seconds).toBe(10);
         expect(seconds(1800, 60, 'falcon2')).toBeUndefined();
         expect(seconds(1800, null)).toBeUndefined();
     });

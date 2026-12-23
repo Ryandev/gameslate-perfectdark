@@ -63,6 +63,8 @@ describe('Ground', () => {
             wall([400, 100], [400, 200]),
         );
         expect(across(met)).toBe(false);
+        /* just inside the square of ground (200 wide) the stride starts in */
+        expect(withWall(wall([399, 0], [399, 199]))).toBe(false);
         expect(withWall(wall([400, 120], [400, 400]))).toBe(true);
         expect(withWall(wall([400, 0], [500, 90]))).toBe(true);
     });

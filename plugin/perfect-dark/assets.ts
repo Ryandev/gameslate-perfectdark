@@ -152,7 +152,9 @@ function buildStage(
         map.layers,
         new Ground(readWalkTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`))),
         readWaypoints(padFile),
-        map.layers.flatMap(l => l.landmarks.map(pin => pin.world)),
+        map.layers.flatMap(({ id, landmarks }) =>
+            landmarks.map(({ world }) => ({ layer: id, at: world })),
+        ),
     );
     const location = {
         name: stage.title,

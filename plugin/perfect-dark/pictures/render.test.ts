@@ -210,6 +210,7 @@ describe('renderFaces', () => {
         expect(Math.min(...at(plain, 17, 17))).toBeGreaterThan(200);
         /* half way between two texels across, their even mix */
         expect(at(plain, 8, 1).map(v => Math.round(v / 32))).toEqual([4, 4, 0, 8]);
+        expect(at(plain, 1, 8).map(v => Math.round(v / 32))).toEqual([4, 0, 4, 8]);
         /* past its end down: from the start again, or its last row held */
         const deep = (wrapT: Material['wrapT']) => at(spread(4, { wrapS: 'clamp', wrapT }), 1, 17);
         const [red = 0, , blue = 0] = deep('repeat');

@@ -9,7 +9,6 @@ import {
     worldToMapPoint,
     type AssetOutput,
     type GameManifest,
-    type MapLandmark,
     type InputFile,
     type NavGraph,
     navGraphProblems,
@@ -19,7 +18,7 @@ import { findLocalEnv } from '../../tools/local-env.mjs';
 import { perfectDarkExtractor } from './assets.js';
 import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
-import { areasAt, way } from './nav/find-way.js';
+import { spotOf, way } from './nav/find-way.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
 import { modelParts, readModelFaces } from './pictures/model.js';
 import { GUN_TABLE } from './gun-table.js';
@@ -386,27 +385,35 @@ describe.skipIf(!haveRom)('routes', () => {
             const pins = layers.flatMap(l => l.landmarks);
             const start = pins.find(p => p.id === 'entry_spawn' || p.id === 'spawn_alley');
             if (!start) throw new Error(`${id} has no entry pin`);
-            /* the entry and a pin can each be over ground on more than one layer */
-            const spots = (world: MapLandmark['world']) =>
-                layers
-                    .filter(l => areasAt(graphs, l.id, world).length > 0)
-                    .map(l => [l.id, world] as const);
-            const leadsTo = (world: MapLandmark['world']) =>
-                spots(start.world).some(from => spots(world).some(to => way(graphs, from, to)));
+            const from = spotOf(graphs, start.world);
+            if (!from) throw new Error(`${id}'s entry is over no ground`);
             /* "ref_" pins mark a room's middle, which can be a hole or a table */
             const lost = pins
-                .filter(p => !p.id.startsWith('ref_') && !leadsTo(p.world))
+                .filter(({ id: pin, world }) => {
+                    if (pin.startsWith('ref_')) return false;
+                    const to = spotOf(graphs, world);
+                    if (!to || way(graphs, from.spot, to.spot) === null) return true;
+                    /* to its own floor, not one far above or below; an area's height is one
+                     * tile's middle, up to 294 off on Crash Site's steepest hillside */
+                    expect(to.gap, `${id} ${pin}`).toBeLessThanOrEqual(300);
+                    return false;
+                })
                 .map(p => p.id);
             if (lost.length > 0) cutOff[id] = [...new Set(lost)];
         }
         /* Deep Sea's halves are joined by teleports, which the waypoints don't cross */
         const { deep_sea: deepSea, ...others } = cutOff;
         expect(deepSea).toContain('pin_obj_1');
-        /* these stand further from any ground than a pin's looked round for some */
+        /* these stand on, or over, no ground the waypoints' ways come within 240 units of */
         expect(others).toEqual({
+            villa: ['pin_obj_1'],
+            g5_building: ['pin_obj_1_2'],
             infiltration: ['pin_obj_1'],
             escape: ['pin_obj_4'],
-            skedar_ruins: ['pin_obj_4', 'enemy_21', 'enemy_22'],
+            air_force_one: ['pin_obj_0', 'pin_obj_1', 'enemy_2', 'enemy_3', 'enemy_22'],
+            defense: ['pin_obj_0_2'],
+            attack_ship: ['pin_obj_1', 'pin_obj_1_2', 'pin_obj_3', 'pin_obj_3_2'],
+            skedar_ruins: ['pin_obj_1', 'pin_obj_4', 'enemy_21', 'enemy_22'],
         });
     }, 120_000);
 });
@@ -460,7 +467,30 @@ describe.skipIf(!haveRom)('game text', () => {
             const theirs = names[entry] ?? '';
             return plain(theirs) === plain(item) ? [] : [[item, theirs.trim()]];
         });
-        expect(others).toEqual([]);
+        /* [ours, the table's]: as the mission's own text calls it, or (an empty name, the
+         * necklace) ours, as the README's Verification says */
+        expect(others).toEqual([
+            ['Data Uplink / Reprogrammer', 'Data Uplink'],
+            ['Presidential Scanner', 'President Scanner'],
+            ['Alien Medpack', 'AutoSurgeon'],
+            ['Lab Clothes', 'Disguise'],
+            ['Stewardess Disguise', 'Disguise'],
+            ['Research Data Disk', 'Research Tape'],
+            ...[
+                'Level 1 Key Card',
+                'Level 2 Key Card',
+                'Medlab 2 Key Card',
+                'Op Room Key Card',
+                'Door Key',
+                'Lift Key Card',
+                'Office Key Card',
+            ].map(name => [name, 'Key Card']),
+            ['Shield Tech Item', 'Shield'],
+            ["De Vries' Necklace", 'Necklace'],
+            ['Hammer', ''],
+            ['Screwdriver', ''],
+            ['Watch Laser', ''],
+        ]);
     });
 
     it("labels the objectives with the ROM's text and the pins by number", () => {

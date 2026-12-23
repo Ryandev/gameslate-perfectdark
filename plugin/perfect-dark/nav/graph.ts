@@ -13,6 +13,12 @@ export interface NavLayer {
     rooms: readonly number[];
 }
 
+/** A place routes lead to. */
+export interface NavPin {
+    layer: string;
+    at: Vec3;
+}
+
 /* how many waypoints a piece of ground is joined to, of how many tried */
 const JOINED = 4;
 const TRIED = 12;
@@ -156,6 +162,8 @@ interface Piece {
     tiles: FloorTile[];
     place: Place;
     area: NavArea;
+    /** a waypoint leads to it, by itself or by its neighbours */
+    isJoined: boolean;
 }
 
 const loopOf = (vertices: readonly Vertex[]) => vertices.flatMap(v => [v.x, v.z]);
@@ -167,14 +175,14 @@ const overlaps = (a: FloorTile, b: FloorTile) =>
 class Pieces {
     private readonly byKey = new Map<string, Piece[]>();
     readonly of = new Map<FloorTile, Piece[]>();
-    constructor(private readonly graphs: Graphs) {}
+    constructor(private readonly parts: Parts) {}
 
     /** Puts a tile on a layer; `key` says what it's joined to. True when that made a new area. */
     add(tile: FloorTile, layer: string, key: string): { piece: Piece; made: boolean } {
         const full = `${layer} ${key} ${Math.round(tile.middle[1] / HEIGHT_BAND)}`;
         const alike = this.byKey.get(full) ?? [];
         this.byKey.set(full, alike);
-        const old = alike.find(p => !p.tiles.some(t => overlaps(t, tile)));
+        const old = alike.find(p => this.isOneRoom(p, tile));
         const piece = old ?? this.start(tile, layer);
         if (old) {
             old.tiles.push(tile);
@@ -184,9 +192,16 @@ class Pieces {
         return { piece, made: !old };
     }
 
+    /* a route inside one area is a straight line, so all of its ground has to see the rest */
+    private isOneRoom({ tiles }: Piece, tile: FloorTile): boolean {
+        const { ground } = this.parts;
+        return tiles.every(t => !overlaps(t, tile) && ground.canWalk(t.middle, tile.middle));
+    }
+
     private start(tile: FloorTile, layer: string): Piece {
         const area = { floor: round(tile.middle[1]), loops: [loopOf(tile.vertices)] };
-        return { tiles: [tile], area, place: this.graphs.add(layer, area) };
+        const place = this.parts.graphs.add(layer, area);
+        return { tiles: [tile], area, place, isJoined: false };
     }
 }
 
@@ -196,17 +211,20 @@ interface Parts {
     layersOf: (room: number) => readonly string[];
 }
 
-function joinGround(stands: readonly Stand[], { ground, graphs, layersOf }: Parts): Pieces {
-    const pieces = new Pieces(graphs);
+/* All the ground, each piece joined to the waypoints it sees. Ground that sees none is an area
+ * too: left out, someone on it would be taken for standing on the floor above or below. */
+function joinGround(stands: readonly Stand[], parts: Parts): Pieces {
+    const { ground, graphs, layersOf } = parts;
+    const pieces = new Pieces(parts);
     const isOpen = openBetween(ground);
     for (const tile of ground.tiles) {
         const layers = layersOf(tile.room);
         const reached = layers.length > 0 ? inReach(tile, stands, ground, isOpen) : [];
-        if (reached.length === 0) continue;
         const key = reached.map(s => `${s.place.layer}:${s.place.area}`).join();
         for (const layer of layers) {
             const { piece, made } = pieces.add(tile, layer, key);
             if (!made) continue;
+            piece.isJoined = reached.length > 0;
             for (const { at, place } of reached) {
                 graphs.link(piece.place, place, point(flat(at)));
                 graphs.link(place, piece.place, point(flat(at)));
@@ -223,35 +241,43 @@ const edgesOf = ({ vertices }: FloorTile) =>
         return { key: p < q ? `${p} ${q}` : `${q} ${p}`, a, b };
     });
 
-/* A tile that reaches no waypoint (round a corner from all of them) is joined to the tile it
- * shares an edge with, spreading from the joined ones. */
-function spread(pieces: Pieces, { ground, graphs, layersOf }: Parts): void {
-    const besides = new Map<string, FloorTile[]>();
-    for (const tile of ground.tiles) {
-        if (pieces.of.has(tile) || layersOf(tile.room).length === 0) continue;
-        for (const { key } of edgesOf(tile)) besides.set(key, [...(besides.get(key) ?? []), tile]);
-    }
-    const queue = [...pieces.of.keys()];
-    for (const tile of queue) {
+/* Joins areas side by side across the edges they share, a joined one passing that on. */
+function joinNeighbours(pieces: Pieces, { ground, graphs }: Parts): void {
+    const joined = new Set<string>();
+    const seesWaypoint = new Set([...pieces.of.values()].flat().filter(p => p.isJoined));
+    const beside = new Map<Piece, Set<Piece>>();
+    const join = (from: Piece, to: Piece, edge: readonly [XZ, XZ]) => {
+        const pair = [from, to].map(({ place }) => `${place.layer}:${place.area}`).join(' ');
+        if (from === to || joined.has(pair) || (seesWaypoint.has(from) && seesWaypoint.has(to)))
+            return;
+        joined.add(pair);
+        graphs.link(from.place, to.place, edge);
+        beside.set(from, (beside.get(from) ?? new Set()).add(to));
+    };
+    const first = new Map<string, FloorTile>();
+    for (const [tile, own] of pieces.of)
         for (const { key, a, b } of edgesOf(tile)) {
-            for (const next of besides.get(key) ?? []) {
-                if (pieces.of.has(next)) continue;
-                const middle: Vec3 = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
-                if (!ground.canWalk(tile.middle, middle) || !ground.canWalk(middle, next.middle))
-                    continue;
-                for (const layer of layersOf(next.room)) {
-                    const { piece } = pieces.add(next, layer, `alone ${pieces.of.size}`);
-                    for (const from of pieces.of.get(tile) ?? []) {
-                        const edge = edgeXZ(a, b);
-                        graphs.link(from.place, piece.place, edge);
-                        graphs.link(piece.place, from.place, edge);
-                    }
+            const next = first.get(key);
+            first.set(key, tile);
+            if (!next) continue;
+            const middle: Vec3 = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
+            if (!ground.canWalk(tile.middle, middle) || !ground.canWalk(middle, next.middle))
+                continue;
+            for (const here of own)
+                for (const there of pieces.of.get(next) ?? []) {
+                    join(here, there, edgeXZ(a, b));
+                    join(there, here, edgeXZ(a, b));
                 }
-                queue.push(next);
-            }
         }
+    const reached = new Set([...beside.keys()].filter(piece => piece.isJoined));
+    for (const piece of reached) {
+        piece.isJoined = true;
+        for (const next of beside.get(piece) ?? []) reached.add(next);
     }
 }
+
+const joinedOf = (pieces: Pieces, tile: FloorTile) =>
+    (pieces.of.get(tile) ?? []).filter(piece => piece.isJoined);
 
 /** The ground nearest a point that has none under it, among the pieces a route can reach. */
 function groundBeside([x, y, z]: Vec3, pieces: Pieces, ground: Ground) {
@@ -260,27 +286,35 @@ function groundBeside([x, y, z]: Vec3, pieces: Pieces, ground: Ground) {
             const turn = (i / DIRECTIONS) * 2 * Math.PI;
             const at: Vec3 = [x + Math.cos(turn) * far, y, z + Math.sin(turn) * far];
             const floor = ground.under(at, PIN_ABOVE, PIN_BELOW);
-            const beside = floor && pieces.of.get(floor.tile);
-            if (beside) return { at, beside };
+            const beside = floor && joinedOf(pieces, floor.tile);
+            if (beside?.length) return { at, beside };
         }
     return null;
 }
 
-/* a pin with no ground under it gets a small area of its own, reached from the ground beside it */
-function joinPins(pins: readonly Vec3[], pieces: Pieces, { ground, graphs }: Parts): void {
-    for (const pin of pins) {
-        const under = ground.under(pin, PIN_ABOVE, PIN_BELOW);
-        if (under && pieces.of.has(under.tile)) continue;
+/* A pin no route reaches is joined to the ground beside it: by the shelf it lies on, or, with no
+ * ground under it, by a small area of its own. With nothing beside it that area stands alone, so
+ * no route leads to a floor above or below. */
+function joinPins(pins: readonly NavPin[], pieces: Pieces, { ground, graphs }: Parts): void {
+    for (const { layer, at: pin } of pins) {
+        const tile = ground.under(pin, PIN_ABOVE, PIN_BELOW)?.tile;
+        const under = (tile && pieces.of.get(tile)) ?? [];
+        if (under.some(piece => piece.isJoined)) continue;
         const found = groundBeside(pin, pieces, ground);
-        if (!found) continue;
         const [x, z] = flat(pin);
         const [w, e, n, s] = [x - PIN_HALF, x + PIN_HALF, z - PIN_HALF, z + PIN_HALF];
-        for (const { place } of found.beside) {
-            const area = { floor: round(pin[1]), loops: [[w, n, e, n, e, s, w, s]] };
-            const own = graphs.add(place.layer, area);
-            graphs.link(place, own, point(flat(found.at)));
-            graphs.link(own, place, point(flat(found.at)));
+        const alone = (on: string) =>
+            graphs.add(on, { floor: round(pin[1]), loops: [[w, n, e, n, e, s, w, s]] });
+        if (!found && under.length === 0) alone(layer);
+        for (const { place } of found?.beside ?? []) {
+            const opening = point(flat(found?.at ?? pin));
+            const own = under.length > 0 ? under.map(piece => piece.place) : [alone(place.layer)];
+            for (const to of own) {
+                graphs.link(place, to, opening);
+                graphs.link(to, place, opening);
+            }
         }
+        for (const piece of under) piece.isJoined = found !== null;
     }
 }
 
@@ -289,7 +323,7 @@ export function stageNavs(
     layers: readonly NavLayer[],
     ground: Ground,
     waypoints: readonly Waypoint[],
-    pins: readonly Vec3[],
+    pins: readonly NavPin[],
 ): Map<string, NavGraph> {
     const graphs = new Graphs(layers);
     const layersOf = (room: number) => layers.filter(l => l.rooms.includes(room)).map(l => l.id);
@@ -297,7 +331,7 @@ export function stageNavs(
     const stands = standAll(waypoints, parts);
     linkWaypoints(waypoints, stands, graphs);
     const pieces = joinGround(stands, parts);
-    spread(pieces, parts);
+    joinNeighbours(pieces, parts);
     joinPins(pins, pieces, parts);
     return new Map(
         [...graphs.byLayer].map(([id, graph]) => [id, { schemaVersion: 1, ...graph } as const]),

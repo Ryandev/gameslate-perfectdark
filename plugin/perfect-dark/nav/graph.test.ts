@@ -29,7 +29,14 @@ function navs(
     { layers = ONE, pins = [] }: { layers?: NavLayer[]; pins?: Vec3[] } = {},
 ) {
     const ground = new Ground(readWalkTiles(tilesFile(rooms)));
-    const graphs = Object.fromEntries(stageNavs(layers, ground, waypoints, pins));
+    const graphs = Object.fromEntries(
+        stageNavs(
+            layers,
+            ground,
+            waypoints,
+            pins.map(at => ({ layer: 'one', at })),
+        ),
+    );
     expect(navGraphProblems(graphs)).toEqual([]);
     return graphs;
 }
@@ -65,7 +72,7 @@ describe('stageNavs', () => {
         expect(ends[0]).not.toBe(ends[1]);
     });
 
-    it('joins ground only to waypoints that see each other, so no route cuts through a wall', () => {
+    it('ROUTES-01: joins ground only to waypoints that see each other, so no route cuts through a wall', () => {
         /* a wide hall with a wall across half of it: the middle tile sees both, they don't */
         const hall = [
             [
@@ -80,7 +87,30 @@ describe('stageNavs', () => {
         expect(way(graphs, ['one', [20, 0, 20]], ['one', [580, 0, 20]])).toBeNull();
     });
 
-    it('goes one way down a ledge, and rides a lift', () => {
+    it('ROUTES-01: goes by the waypoint between two arms that both see only it', () => {
+        const graphs = navs(CORNER, [waypoint([500, 0, 100], [])]);
+        expect(way(graphs, ['one', [20, 0, 100]], ['one', [500, 0, 580]])).toEqual([
+            'walk 500,100',
+            'walk 500,100',
+        ]);
+    });
+
+    it('ROUTES-01: leads nowhere, not to the floor below, from ground no way comes to', () => {
+        const graphs = navs([[floor(0, 0), floor(0, 0, 200, 300)]], [waypoint([100, 0, 100], [])]);
+        expect(way(graphs, ['one', [20, 0, 20]], ['one', [150, 0, 150]])).not.toBeNull();
+        expect(way(graphs, ['one', [20, 0, 20]], ['one', [150, 300, 150]])).toBeNull();
+    });
+
+    it('ROUTES-01: leads to a pin on a shelf from the ground beside it', () => {
+        const pins: Vec3[] = [[290, 90, 50]];
+        const shelf = floor(270, 30, 40, 90);
+        const graphs = navs([[floor(0, 0, 400), shelf]], [waypoint([100, 0, 100], [])], { pins });
+        const to = ['one', [290, 90, 50]] as const;
+        expect(way(graphs, ['one', [20, 0, 20]], to)).not.toBeNull();
+        expect(way(graphs, to, ['one', [20, 0, 20]])).not.toBeNull();
+    });
+
+    it('ROUTES-01: goes one way down a ledge, and rides a lift', () => {
         const graphs = navs(
             [[floor(0, 0, 200, 400), floor(400, 0), floor(800, 0, 200, 900)]],
             [
@@ -104,7 +134,7 @@ describe('stageNavs', () => {
         expect(way(graphs, ['one', foot], ['one', up])).toContain('lift 900,100');
     });
 
-    it('changes map layer where the way does, and keeps a way through a room no layer draws', () => {
+    it('ROUTES-01: changes map layer where the way does, and keeps a way through a room no layer draws', () => {
         const layers = [
             { id: 'low', rooms: [0] },
             { id: 'high', rooms: [2] },
@@ -134,7 +164,9 @@ describe('stageNavs', () => {
     it('reaches ground round a corner from every waypoint by the edge it shares', () => {
         const graphs = navs(CORNER, [waypoint([100, 0, 100], [])]);
         const through = way(graphs, ['one', [20, 0, 20]], ['one', [500, 0, 550]]);
-        expect(through?.at(-1)).toBe('walk 500,400');
+        expect(through?.at(-1)).toBe('walk 500,200');
+        const back = way(graphs, ['one', [500, 0, 550]], ['one', [20, 0, 20]]);
+        expect(back?.at(0)).toBe('walk 500,200');
         /* not across an edge with a wall along it */
         const shut = navs(
             [[...(CORNER[0] ?? []), wall([400, 400], [600, 400])]],
@@ -151,7 +183,32 @@ describe('stageNavs', () => {
         expect(areasAt(graphs, 'one', [50, 0, 50])).toHaveLength(2);
     });
 
-    it('leads to a pin with no ground under it from the ground beside it', () => {
+    it('says how high each area is, and parts two at different heights', () => {
+        /* two storeys, a waypoint on each; then a stair whose steps one waypoint sees */
+        const storeys = navs(
+            [[floor(0, 0), floor(0, 0, 200, 300)]],
+            [waypoint([100, 0, 100], []), waypoint([100, 300, 100], [])],
+        );
+        const heights = (graphs: typeof storeys, at: Vec3) =>
+            areasAt(graphs, 'one', at).map(i => graphs.one?.areas[i]?.floor);
+        expect(heights(storeys, [50, 0, 50])).toEqual([0, 300]);
+        const steps = [0, 40, 80, 120].map((y, i) => floor(i * 200, 0, 200, y));
+        const stair = navs([steps], [waypoint([300, 40, 100], [])]);
+        expect([100, 300, 500, 700].map(x => heights(stair, [x, 0, 50]))).toEqual([
+            [0],
+            [40],
+            [40],
+            [120],
+        ]);
+    });
+
+    it('puts ground two layers show on both', () => {
+        const layers = [...ONE, { id: 'two', rooms: [0] }];
+        const graphs = navs([[floor(0, 0)]], [waypoint([100, 0, 100], [])], { layers });
+        expect(areasAt(graphs, 'two', [50, 0, 50])).toHaveLength(1);
+    });
+
+    it('ROUTES-01: leads to a pin with no ground under it from the ground beside it', () => {
         const pins: Vec3[] = [
             [250, 60, 100],
             [900, 0, 900],
@@ -161,8 +218,10 @@ describe('stageNavs', () => {
         expect(way(graphs, ['one', [20, 0, 20]], ['one', [250, 60, 100]])).toEqual([
             'walk 195,123',
         ]);
-        /* too far from any ground, and one that stands on it: no area made */
-        expect(areasAt(graphs, 'one', [900, 0, 900])).toEqual([]);
+        expect(way(graphs, ['one', [250, 60, 100]], ['one', [20, 0, 20]])).not.toBeNull();
+        /* too far from any ground, an area joined to nothing; and one that stands on it, no area made */
+        expect(areasAt(graphs, 'one', [900, 0, 900])).toHaveLength(1);
+        expect(way(graphs, ['one', [20, 0, 20]], ['one', [900, 0, 900]])).toBeNull();
         expect(areasAt(graphs, 'one', [100, 0, 100])).toHaveLength(1);
     });
 

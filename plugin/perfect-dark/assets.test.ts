@@ -6,6 +6,7 @@ import { objectiveLabel, perfectDarkExtractor, PICTURES_ASSET } from './assets.j
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { STAGES } from './data/stages.js';
 import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
+import { way } from './nav/find-way.js';
 import { ITEM_MODELS } from './pictures/item-models.js';
 import {
     defectionLevel,
@@ -83,6 +84,16 @@ describe('perfectDarkExtractor', () => {
             ['nav', 'defection-ame-main'],
             ['location', 'defection'],
         ]);
+        const walks = outputs[1]?.kind === 'nav' ? { [outputs[1].id]: outputs[1].graph } : {};
+        /* to the first objective, and to a guard off the edge of the floor */
+        for (const to of [
+            [500, 0, 100],
+            [900, 0, 300],
+        ] as const)
+            expect(
+                way(walks, ['defection-ame-main', [100, 0, 100]], ['defection-ame-main', to]),
+                to.join(),
+            ).not.toBeNull();
         const location = outputs[2]?.kind === 'location' ? outputs[2].location : undefined;
         const stage = PD_OBJECTIVE_TEXT.defection;
         expect(location?.name).toBe(stage?.name);

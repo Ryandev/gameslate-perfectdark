@@ -69,4 +69,19 @@ describe('itemPictures', () => {
             expect([...pixels.subarray(solid, solid + 4)], id).toEqual(expected[which]);
         }
     }, 60_000);
+
+    it('draws a texture that comes with smaller copies half a texel over', () => {
+        const drawn = (flags: number) => {
+            const rom = new Uint8Array(TEXTURE_LIST_ROM + 16);
+            new DataView(rom.buffer, TEXTURE_LIST_ROM).setUint32(8, 12);
+            /* two texels, black and white */
+            const texels = [0, 0, 0, 255, 255, 255, 255, 255];
+            rom.set([flags, 0x00, 0x20, 0x11, ...texels], TEXTURE_DATA_ROM);
+            const model = zipRare(textured([[0xc0000002 | (2 << 18), 0]]));
+            const [first] = itemPictures(rom, new Map(MODEL_FILES.map(name => [name, model])));
+            if (first?.kind !== 'image') throw new Error('no image');
+            return first.pixels.join();
+        };
+        expect(drawn(0x80)).not.toBe(drawn(0x00));
+    }, 60_000);
 });

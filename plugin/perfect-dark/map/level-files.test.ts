@@ -10,6 +10,7 @@ import {
     padsFile,
     square,
     tilesFile,
+    WAITS_FOR_LIFT,
     wall,
     waypointsFile,
 } from './synthetic-level.js';
@@ -60,12 +61,17 @@ describe('readWalkTiles', () => {
         const floor = square(0, 0, 10);
         const rooms = readWalkTiles(
             tilesFile([
-                [flagged(floor, FLOOR), flagged(floor, 0x0001), wall([0, 0], [10, 0])],
+                [
+                    flagged(floor, FLOOR),
+                    flagged(floor, 0x0001),
+                    flagged(floor, 0x0002),
+                    wall([0, 0], [10, 0]),
+                ],
                 [flagged(floor, FLOOR | DEADLY), flagged(floor, 0x0008)],
             ]),
         );
         expect(rooms.map(tiles => tiles.map(t => t.kind))).toEqual([
-            ['floor', 'floor', 'wall'],
+            ['floor', 'floor', 'floor', 'wall'],
             ['other', 'other'],
         ]);
     });
@@ -82,10 +88,12 @@ describe('readWaypoints', () => {
         const file = waypointsFile(PADS, [
             { pad: 2, room: 5, ways: [1 | DOWN_ONLY] },
             { pad: 0, room: 0x3ff, padFlags: ON_LIFT, ways: [0 | FROM_ONLY, 1] },
+            { pad: 1, padFlags: WAITS_FOR_LIFT, ways: [] },
         ]);
         expect(readWaypoints(file)).toEqual([
             { at: [100, 200, 300], room: 5, lift: false, ways: [{ to: 1, drop: true }] },
             { at: [1, 2, 3], room: 0x3ff, lift: true, ways: [{ to: 1, drop: false }] },
+            { at: [10, 20, 30], room: 0, lift: true, ways: [] },
         ]);
     });
 

@@ -96,6 +96,7 @@ export interface SyntheticWaypoint {
 export const DOWN_ONLY = 0x4000;
 export const FROM_ONLY = 0x8000;
 export const ON_LIFT = 0x0800;
+export const WAITS_FOR_LIFT = 0x0400;
 
 /** A pads file (integer pads) that also holds waypoints. */
 export function waypointsFile(
