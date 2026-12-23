@@ -140,9 +140,13 @@ function inReach(
     isOpen: ReturnType<typeof openBetween>,
 ): Stand[] {
     const nearest: Array<{ stand: Stand; far: number }> = [];
+    /* over a million pairs on the largest stage: by index, as the sandbox's interpreter takes many
+     * times as long to unpack an array */
     for (const stand of stands) {
-        const [dx, dy, dz] = [0, 1, 2].map(k => (stand.at[k] ?? 0) - (middle[k] ?? 0));
-        const far = Math.hypot(dx ?? 0, dy ?? 0, dz ?? 0);
+        const dx = stand.at[0] - middle[0];
+        const dy = stand.at[1] - middle[1];
+        const dz = stand.at[2] - middle[2];
+        const far = dx * dx + dy * dy + dz * dz;
         const last = nearest[TRIED - 1];
         if (last && far >= last.far) continue;
         const at = nearest.findIndex(n => far < n.far);

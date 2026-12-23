@@ -5,10 +5,15 @@
 import { extent } from '@gameslate/sdk';
 import type { Vec3, Vertex, WalkTile } from '../map/level-files.js';
 
+type Extent = ReturnType<typeof extent>;
+type Reach = Readonly<Record<'x' | 'y' | 'z', Extent>>;
+
 export interface FloorTile {
     room: number;
     vertices: Vertex[];
     middle: Vec3;
+    /** how far it reaches, seen from above: most of the tiles near a point aren't over it */
+    reach: Reach;
     /** its plane: height = a·x + b·z + c */
     plane: Vec3;
 }
@@ -20,7 +25,7 @@ interface Wall {
 }
 
 /* world units; Joanna's eyes are about 160 up */
-const CELL = 200;
+const CELL = 100;
 const STRIDE = 12;
 /* the most one stride climbs or falls: a stair, a kerb, a steep ramp */
 const MOST_STEP = 50;
@@ -85,45 +90,76 @@ function wallOf(vertices: readonly Vertex[]): Wall | null {
     return { from: ends[0], to: ends[1], low: min, high: max };
 }
 
-/** Things by the squares of ground they're over. */
-class Squares<T> {
+const reachOf = (vertices: readonly Vertex[]): Reach => ({
+    x: extent(
+        vertices.map(v => v.x),
+        "a tile's corners",
+    ),
+    y: extent(
+        vertices.map(v => v.y),
+        "a tile's corners",
+    ),
+    z: extent(
+        vertices.map(v => v.z),
+        "a tile's corners",
+    ),
+});
+/* walls are asked for whatever their height: all in one storey of cubes */
+const FLAT: Extent = { min: 0, max: 0 };
+
+const cellOf = (n: number) => Math.floor(n / CELL);
+
+/* a slope is only in the cubes it passes through: a hillside's whole box would be thousands */
+function heightsIn({ plane: [a, b, c], reach }: FloorTile, i: number, k: number): Extent {
+    const { x, y, z } = reach;
+    /* a tile of four corners isn't quite flat, so its plane runs a little past them; a nearly
+     * upright one's plane runs to the sky */
+    const [least, most] = [y.min - CELL, y.max + CELL];
+    const [west, east] = [Math.max(x.min, i * CELL), Math.min(x.max, (i + 1) * CELL)];
+    const [north, south] = [Math.max(z.min, k * CELL), Math.min(z.max, (k + 1) * CELL)];
+    return {
+        min: Math.max(least, Math.min(a * west, a * east) + Math.min(b * north, b * south) + c),
+        max: Math.min(most, Math.max(a * west, a * east) + Math.max(b * north, b * south) + c),
+    };
+}
+
+/** Things by the cubes of space they reach into. */
+class Cubes<T> {
     private readonly held = new Map<number, T[]>();
-    private static key(x: number, z: number): number {
-        return (Math.floor(x / CELL) + 0x8000) * 0x10000 + Math.floor(z / CELL) + 0x8000;
+    /* cell numbers, each kept above nought in 16 bits */
+    private static key(x: number, y: number, z: number): number {
+        return ((y + 0x8000) * 0x10000 + x + 0x8000) * 0x10000 + z + 0x8000;
     }
-    add(thing: T, corners: readonly Vertex[]): void {
-        const xs = extent(
-            corners.map(v => Math.floor(v.x / CELL)),
-            "a tile's corners",
-        );
-        const zs = extent(
-            corners.map(v => Math.floor(v.z / CELL)),
-            "a tile's corners",
-        );
-        for (let x = xs.min; x <= xs.max; x++)
-            for (let z = zs.min; z <= zs.max; z++) {
-                const key = Squares.key(x * CELL, z * CELL);
-                const here = this.held.get(key);
-                if (here) here.push(thing);
-                else this.held.set(key, [thing]);
+    /** `heights`: how high it reaches within one square of ground, by the square's cell numbers. */
+    add(thing: T, { x, z }: Reach, heights: (i: number, k: number) => Extent): void {
+        for (let i = cellOf(x.min); i <= cellOf(x.max); i++)
+            for (let k = cellOf(z.min); k <= cellOf(z.max); k++) {
+                const y = heights(i, k);
+                for (let j = cellOf(y.min); j <= cellOf(y.max); j++) {
+                    const key = Cubes.key(i, j, k);
+                    const here = this.held.get(key);
+                    if (here) here.push(thing);
+                    else this.held.set(key, [thing]);
+                }
             }
     }
-    at(x: number, z: number): readonly T[] {
-        return this.held.get(Squares.key(x, z)) ?? [];
+    /** What is in one cube, by cell numbers. */
+    at(x: number, y: number, z: number): readonly T[] | undefined {
+        return this.held.get(Cubes.key(x, y, z));
     }
 }
 
 export class Ground {
     readonly tiles: FloorTile[] = [];
-    private readonly floors = new Squares<FloorTile>();
-    private readonly walls = new Squares<Wall>();
+    private readonly floors = new Cubes<FloorTile>();
+    private readonly walls = new Cubes<Wall>();
 
     constructor(rooms: ReadonlyArray<readonly WalkTile[]>) {
         rooms.forEach((tiles, room) => {
             for (const { vertices, kind } of tiles) {
                 if (kind === 'floor') this.addFloor(room, vertices);
                 const wall = kind === 'wall' ? wallOf(vertices) : null;
-                if (wall) this.walls.add(wall, [wall.from, wall.to]);
+                if (wall) this.walls.add(wall, reachOf([wall.from, wall.to]), () => FLAT);
             }
         });
     }
@@ -131,47 +167,87 @@ export class Ground {
     private addFloor(room: number, vertices: Vertex[]): void {
         const plane = planeOf(vertices);
         if (!plane) return;
-        const tile = { room, vertices, plane, middle: middleOf(vertices, plane) };
+        const reach = reachOf(vertices);
+        const tile = { room, vertices, plane, reach, middle: middleOf(vertices, plane) };
         this.tiles.push(tile);
-        this.floors.add(tile, vertices);
+        this.floors.add(tile, reach, (i, k) => heightsIn(tile, i, k));
     }
 
     /** The highest floor under a point, no more than `up` above it and `down` below; else null. */
     under([x, y, z]: Vec3, up: number, down: number): { tile: FloorTile; height: number } | null {
-        let best: { tile: FloorTile; height: number } | null = null;
-        for (const tile of this.floors.at(x, z)) {
-            const [a, b, c] = tile.plane;
-            const height = a * x + b * z + c;
-            if (height > y + up || height < y - down || (best && height <= best.height)) continue;
-            if (isOver(tile.vertices, x, z)) best = { tile, height };
-        }
-        return best;
+        const low = y - down;
+        const high = y + up;
+        const i = cellOf(x);
+        const k = cellOf(z);
+        let best: FloorTile | null = null;
+        let bestHeight = low;
+        for (let j = cellOf(low); j <= cellOf(high); j++)
+            for (const tile of this.floors.at(i, j, k) ?? []) {
+                /* asked at every stride of every walk: by index, not unpacked, for the sandbox */
+                const { plane } = tile;
+                const height = plane[0] * x + plane[1] * z + plane[2];
+                if (height > high || height < bestHeight || tile === best) continue;
+                if (best && height === bestHeight) continue;
+                const { x: across, z: along } = tile.reach;
+                if (x < across.min || x > across.max || z < along.min || z > along.max) continue;
+                if (isOver(tile.vertices, x, z)) [best, bestHeight] = [tile, height];
+            }
+        return best && { tile: best, height: bestHeight };
     }
 
-    private isWalledOff(x0: number, z0: number, x1: number, z1: number, y: number): boolean {
-        /* a point just on a line counts as on its one side, so a stride that ends on a wall doesn't
-         * slip through it, nor one between two walls that meet */
-        const parted = (p: number, q: number) => p > 0 !== q > 0;
-        const crosses = ({ from: f, to: t, low, high }: Wall) =>
-            high >= y + KNEE &&
-            low <= y + CHEST &&
-            parted(cross(f.x, f.z, t.x, t.z, x0, z0), cross(f.x, f.z, t.x, t.z, x1, z1)) &&
-            parted(cross(x0, z0, x1, z1, f.x, f.z), cross(x0, z0, x1, z1, t.x, t.z));
-        return this.walls.at(x0, z0).some(crosses) || this.walls.at(x1, z1).some(crosses);
+    /* The walls the line between two points crosses, and how far along it (0 to 1). Found for the
+     * whole walk at once: asked at every stride, it was most of a stage's build in the sandbox. */
+    private crossed([x0, , z0]: Vec3, [x1, , z1]: Vec3, strides: number) {
+        const hits: Array<{ wall: Wall; along: number }> = [];
+        const looked = new Set<Wall>();
+        let last: readonly Wall[] | null = null;
+        for (let i = 0; i <= strides; i++) {
+            const near = this.walls.at(
+                cellOf(x0 + ((x1 - x0) * i) / strides),
+                0,
+                cellOf(z0 + ((z1 - z0) * i) / strides),
+            );
+            if (!near || near === last) continue;
+            last = near;
+            for (const wall of near) {
+                if (looked.has(wall)) continue;
+                looked.add(wall);
+                const { from: f, to: t } = wall;
+                /* a point just on a line counts as on its one side, so a stride that ends on a wall
+                 * doesn't slip through it, nor a walk between two walls that meet */
+                const here = cross(f.x, f.z, t.x, t.z, x0, z0);
+                const there = cross(f.x, f.z, t.x, t.z, x1, z1);
+                if (here > 0 === there > 0) continue;
+                if (cross(x0, z0, x1, z1, f.x, f.z) > 0 === cross(x0, z0, x1, z1, t.x, t.z) > 0)
+                    continue;
+                hits.push({ wall, along: here / (here - there) });
+            }
+        }
+        return hits;
     }
 
     /** Whether a straight walk between two points on the ground stays on it and meets no wall. */
     canWalk(from: Vec3, to: Vec3): boolean {
         const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
         const strides = Math.max(1, Math.ceil(Math.hypot(dx, dz) / STRIDE));
-        let [x, y, z] = from;
+        const hits = this.crossed(from, to, strides);
+        let y = from[1];
         let crack = 0;
         for (let i = 1; i <= strides; i++) {
-            const [nextX, nextZ] = [from[0] + (dx * i) / strides, from[2] + (dz * i) / strides];
-            const floor = this.under([nextX, y, nextZ], MOST_STEP, MOST_STEP);
+            const at: Vec3 = [from[0] + (dx * i) / strides, y, from[2] + (dz * i) / strides];
+            const floor = this.under(at, MOST_STEP, MOST_STEP);
             crack = floor ? 0 : crack + STRIDE;
-            if (crack > WIDEST_CRACK || this.isWalledOff(x, z, nextX, nextZ, y)) return false;
-            [x, y, z] = [nextX, floor?.height ?? y, nextZ];
+            const isWalledOff =
+                hits.length > 0 &&
+                hits.some(
+                    ({ wall, along }) =>
+                        (i === 1 || along * strides > i - 1) &&
+                        along * strides <= i &&
+                        wall.high >= y + KNEE &&
+                        wall.low <= y + CHEST,
+                );
+            if (crack > WIDEST_CRACK || isWalledOff) return false;
+            y = floor?.height ?? y;
         }
         return Math.abs(y - to[1]) < SAME_LEVEL;
     }

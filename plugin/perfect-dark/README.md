@@ -105,9 +105,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Not shown:** the Inventory's pictures until the player builds "Inventory pictures" from the
   cog; a player who built the maps before 0.5.9 builds again for them.
 - **Not shown:** other players (co-op, counter-operative, Combat Simulator) aren't on the map (front matter: `rivalsOrPlayers: none`).
-- **Not shown:** a route doesn't know the doors: it goes through a locked one without saying what opens it (`nav/graph.ts`).
+- **Not shown:** a route doesn't know the doors: it goes through a locked one without saying what opens it (`nav/graph.ts`). Few have a key; most are opened by a mission's script, which the setup file doesn't tie to the door.
 - **Not shown:** in Deep Sea, a walkable route past a teleport: the game's waypoints stop at each, and which one leads where depends on the difficulty (`func100a_bond_teleports`), which a walk graph can't say, so the line there is straight. So it is to a pin the game's characters have no way within 240 units of: an objective pin each in the Villa (2), the G5 Building (one of objective 2's), Infiltration (2), Escape (5) and Defense (one of objective 1's), two each in Air Force One (1 and 2), Attack Ship (2 and 4) and Skedar Ruins (2 and 5), a few enemies there and in Air Force One, and some rooms' name pins.
-- **Not shown:** walkable routes until the player builds the maps again, for maps built before 0.5.10.
+- **Not shown:** walkable routes until the player builds the maps again, for maps built before 0.5.9.
 - **Not shown:** the Ref manual's story past the Backstory until an agent is chosen (at power-on
   and after "Change Agent"): the gated parts, characters and enemies are a "?" with a Reveal
   there. A mission finished with cheats on or in Perfect Dark mode doesn't open its part
