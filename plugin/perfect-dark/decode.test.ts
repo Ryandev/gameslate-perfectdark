@@ -1,6 +1,7 @@
 import { evaluate } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
+import pack from './pack.js';
 
 /* Joanna in Chicago holding the reprogrammer (0x36) and a Falcon 2 (0x02). */
 const inStage: PerfectDarkRawSnapshot = {
@@ -46,6 +47,24 @@ describe('what Joanna holds', () => {
         expect(s).not.toHaveProperty('inventory');
         expect(s).not.toHaveProperty('equipped');
         expect(evaluate({ has: 'data_uplink' }, s)).toBe('unknown');
+    });
+});
+
+describe('the camera Joanna sends ahead', () => {
+    it.each([
+        ['Chicago', 0x1d, 'bombspy', 'BombSpy'],
+        ["Mr. Blonde's Revenge", 0x37, 'bombspy', 'BombSpy'],
+        ['the Air Base', 0x27, 'drugspy', 'DrugSpy'],
+        ['Defection', 0x30, 'eyespy', 'CamSpy'],
+    ])('VALUES-03: goes by the name it has in %s', (_, stageNum, id, label) => {
+        const s = decodePerfectDarkSnapshot({
+            ...inStage,
+            stageNum,
+            weaponNums: [0x2e],
+            equippedWeaponNum: 0x2e,
+        });
+        expect([s.inventory, s.equipped]).toEqual([[id], id]);
+        expect(pack.catalogue.items.find(i => i.id === id)?.label).toBe(label);
     });
 });
 

@@ -66,6 +66,26 @@ export const PD_DIFFICULTY_IDS: Record<number, string> = {
     3: 'perfect_dark',
 };
 
+/* The camera Joanna sends ahead has one weapon number and, by the mission, one of three names
+ * (bgunReset, bondgunreset.c). */
+const EYESPY = 0x2e;
+const EYESPY_IDS: Readonly<Record<string, string>> = {
+    air_base: 'drugspy',
+    chicago: 'bombspy',
+    mbr: 'bombspy',
+};
+
+/** The item a weapon number is in a stage; undefined for a number that is none. */
+export const itemIdIn = (stageId: string, weapon: number): string | undefined =>
+    (weapon === EYESPY ? EYESPY_IDS[stageId] : undefined) ?? PD_WEAPON_IDS[weapon];
+
+/** Every item id a weapon number goes by, in one stage or another. */
+export const itemIdsOf = (weapon: number): string[] => [
+    ...new Set(
+        ['', ...Object.keys(EYESPY_IDS)].flatMap(stageId => itemIdIn(stageId, weapon) ?? []),
+    ),
+];
+
 export const PD_WEAPON_IDS: Record<number, string> = {
     0x01: 'unarmed',
     0x02: 'falcon2',

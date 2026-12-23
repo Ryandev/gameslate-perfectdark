@@ -50,6 +50,8 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     psychosis_gun: { name: 'Psychosis Gun', category: 'special' },
     night_vision: { name: 'Night Vision', category: 'gadget' },
     eyespy: { name: 'CamSpy', category: 'gadget' },
+    drugspy: { name: 'DrugSpy', category: 'gadget' },
+    bombspy: { name: 'BombSpy', category: 'gadget' },
     xray_scanner: { name: 'X-Ray Scanner', category: 'gadget' },
     ir_scanner: { name: 'IR Scanner', category: 'gadget' },
     cloaking_device: { name: 'Cloaking Device', category: 'gadget' },

@@ -14,8 +14,13 @@
   _(the lead session, 2026-12-23: the inventory said nothing about ammo)_
 - **VALUES-03** Each item has one name wherever the app writes it, and it's the game's own: a key
   card reads as its mission calls it ("Medlab 2 Key Card", "Door Key"), not a number or a letter;
+  the CamSpy is the DrugSpy at the Air Base and the BombSpy in Chicago and Mr. Blonde's Revenge;
   the Data Uplink is also the Reprogrammer, as Chicago's setup file renames it, so the clue about
   the cab shows while Joanna holds it. _(the lead session, 2026-12-23: the list said "Security
   Keycard C", the clue never showed)_
 - **VALUES-04** In a mission, the Items page shows Joanna's shield as a percentage, 0% with none.
   _(the lead session, 2026-12-23: it was read, and shown nowhere)_
+- **VALUES-05** The Items page's Gear list has everything the game's own inventory menu lists: a
+  mission's own things (key cards, a disguise, a bomb) as soon as Joanna has them, not only once
+  she holds one, and none of what the menu leaves out. _(the lead session, 2026-12-23: Mr. Blonde's
+  Revenge's menu listed the Skedar bomb, the app didn't until it was in hand)_

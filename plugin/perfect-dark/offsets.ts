@@ -8,6 +8,7 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
         currentplayer: 0x298,
         tickmode: 0x2d8,
         killcount: 0x2dc,
+        textoverrides: 0x2e8,
         stagenum: 0x58c,
         in_cutscene: 0x5b4,
     },
@@ -38,6 +39,7 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
     prop: {
         type: 0x00,
         flags: 0x01,
+        obj: 0x08,
         pos: 0x10,
         parent: 0x20,
         rooms: 0x40,
@@ -53,6 +55,7 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
         type: 0x03,
         modelnum: 0x04,
         pad: 0x06,
+        flags2: 0x0c,
         prop: 0x18,
         model: 0x20,
         hidden: 0x4c,
@@ -74,7 +77,16 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
     invitem: {
         type: 0x00,
         weap_weapon1: 0x08,
+        prop: 0x08,
         next: 0x10,
+    },
+    /* `struct textoverride` (types.h): the name a mission's setup gives an object, and the weapon
+     * number it goes by. Probed with probe-pd.c on 2026-12-23, PAL and NTSC alike, with g_vars'
+     * list of them, prop.obj, defaultobj.flags2 and invitem's prop. */
+    textoverride: {
+        weapon: 0x08,
+        next: 0x20,
+        obj: 0x28,
     },
     /* `struct gamefile` (types.h), the loaded save `g_GameFile` (filemgr.c): its best times are
      * u16[NUM_SOLOSTAGES][3] by solo stage index and difficulty, 0 until completed

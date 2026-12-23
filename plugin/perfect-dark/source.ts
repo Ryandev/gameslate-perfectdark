@@ -5,6 +5,7 @@ import type { PdRawChr } from './actors.js';
 import type { PdRawAmmo } from './ammo.js';
 import type { PerfectDarkRawSnapshot } from './decode.js';
 import { decodePerfectDarkSnapshot } from './decode.js';
+import { MIN_HEAP_POINTER, readInventoryList } from './inventory-list.js';
 import { PD_SOLO_STAGE_IDS, PD_STAGE_IDS } from './ids.js';
 import { createPickupReader } from './pickup-reader.js';
 import {
@@ -33,26 +34,13 @@ type PlayerFields = Pick<
 const GVARS_BYTES = 0x600;
 const PLAYER_BYTES = 0x1d00;
 const PROP_BYTES = 0x58;
-const INVITEM_BYTES = 0x20;
 const GUNHELD_SLOTS = 10;
 const GUNHELD_STRIDE = 12;
 /* player->hands, and the functions (primary, secondary) a gun loads ammo for */
 const HANDS = 2;
 const GUN_FUNCTIONS = 2;
-/*
- * The list's nodes live in player->equipment, equipmaxitems long: invInit (invreset.c) sets it to
- * 30 + setupCountCommandType(OBJTYPE_LINKGUNS) (setup.c), and no stage setup has more than 2
- * link_guns commands (setupeld.c, setuplee.c, setupwax.c). Outside 30..32 the count isn't real.
- */
-const MIN_EQUIP_ITEMS = 30;
-const MAX_EQUIP_ITEMS = 32;
 const MAX_OBJECTIVES = 10;
 const MAX_CHR_SLOTS = 256;
-/* invitem.type values that carry a weapon number. */
-const INVITEMTYPE_WEAP = 1;
-const INVITEMTYPE_DUAL = 3;
-/* Pointers below this are null-ish, never a heap list head. */
-const MIN_HEAP_POINTER = 0x10000n;
 /* The player struct is rebuilt while a stage loads; wait for the stage number to settle. */
 const STABLE_STAGE_TICKS = 2;
 
@@ -87,62 +75,6 @@ interface Symbols {
 
 const readI32 = (reader: GameMemory, at: bigint | null): number | undefined =>
     at ? reader.read(at, 4)?.readInt32LE(0) : undefined;
-
-type InventoryWalk = { nums: number[] } | { unread: string };
-
-/* One walk of the circle from its head, at most `maxItems` nodes. */
-function walkInventoryList(reader: GameMemory, head: bigint, maxItems: number): InventoryWalk {
-    const nums: number[] = [];
-    const visited = new Set<bigint>();
-    let cur = head;
-    while (visited.size < maxItems) {
-        if (!reader.isValidRange(cur, INVITEM_BYTES))
-            return { unread: `item ${visited.size + 1} can't be read` };
-        visited.add(cur);
-        const item = reader.read(cur, INVITEM_BYTES);
-        if (!item) return { unread: `item ${visited.size} can't be read` };
-        const type = item.readInt32LE(O.invitem.type);
-        const wnum =
-            type === INVITEMTYPE_WEAP
-                ? item.readInt16LE(O.invitem.weap_weapon1)
-                : type === INVITEMTYPE_DUAL
-                  ? item.readInt32LE(O.invitem.weap_weapon1)
-                  : 0;
-        if (wnum > 0) nums.push(wnum);
-        const next = item.readBigUInt64LE(O.invitem.next);
-        if (next === head) return { nums };
-        if (next === 0n) return { unread: `item ${visited.size} links to null` };
-        if (visited.has(next))
-            return { unread: `item ${visited.size} links to an earlier item, not the head` };
-        cur = next;
-    }
-    return { unread: `no way back to the head after ${maxItems} items` };
-}
-
-/*
- * The circular player->weapons list, which also holds gadgets and briefcases. A link that can't be
- * read, or a chain that never comes back to the head (a null link, a loop past it, more items than
- * the equipment array holds), gives null (unread), not the items walked so far as if they were the
- * whole list. invInsertItem (inv.c) relinks the circle while the game runs, so a broken walk is
- * walked once more before it counts, and the reason is logged.
- */
-export function readInventoryList(
-    reader: GameMemory,
-    head: bigint,
-    equipMaxItems: number,
-): number[] | null {
-    if (head <= MIN_HEAP_POINTER) return [];
-    if (equipMaxItems < MIN_EQUIP_ITEMS || equipMaxItems > MAX_EQUIP_ITEMS) {
-        reader.log?.(`inventory list unread: equipmaxitems ${equipMaxItems} is outside 30..32`);
-        return null;
-    }
-    const first = walkInventoryList(reader, head, equipMaxItems);
-    if ('nums' in first) return first.nums;
-    const second = walkInventoryList(reader, head, equipMaxItems);
-    if ('nums' in second) return second.nums;
-    reader.log?.(`inventory list unread twice: ${first.unread}; then ${second.unread}`);
-    return null;
-}
 
 /**
  * Which solo stages the loaded save (`g_GameFile`) has completed, by solo stage index: a best time
@@ -209,7 +141,7 @@ function readProp(reader: GameMemory, propPtr: bigint): Pick<Snapshot, 'pos' | '
     };
 }
 
-function readPlayer(reader: GameMemory, playerPtr: bigint): PlayerFields {
+function readPlayer(reader: GameMemory, playerPtr: bigint, overrides: bigint): PlayerFields {
     if (!reader.isValidRange(playerPtr, PLAYER_BYTES)) return NO_PLAYER;
     const p = reader.read(playerPtr, PLAYER_BYTES);
     if (!p) return NO_PLAYER;
@@ -219,6 +151,7 @@ function readPlayer(reader: GameMemory, playerPtr: bigint): PlayerFields {
         reader,
         p.readBigUInt64LE(O.player.weapons),
         p.readInt32LE(O.player.equipmaxitems),
+        overrides,
     );
     return {
         pauseMode: p.readInt32LE(O.player.pausemode),
@@ -386,7 +319,9 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             missionsDone,
             tickMode: gvars.readInt32LE(O.g_vars.tickmode),
             inCutscene: gvars.readInt32LE(O.g_vars.in_cutscene),
-            ...(stageStable ? readPlayer(reader, playerPtr) : NO_PLAYER),
+            ...(stageStable
+                ? readPlayer(reader, playerPtr, gvars.readBigUInt64LE(O.g_vars.textoverrides))
+                : NO_PLAYER),
             ...(chrs !== undefined ? { chrs } : {}),
             ...(pickups ? { pickups } : {}),
             objectiveStatuses: readObjectives(reader, syms),

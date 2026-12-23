@@ -7,7 +7,7 @@ import {
     PD_DIFFICULTY_IDS,
     PD_SOLO_STAGE_IDS,
     PD_STAGE_IDS,
-    PD_WEAPON_IDS,
+    itemIdIn,
 } from './ids.js';
 import { pickupFlags, type PdPickup } from './pickups.js';
 import { shooterMeterCounters } from './shared-catalogue.js';
@@ -95,10 +95,11 @@ function heldItems(
     if (!ARMED_PHASES.has(phase) || snap.weaponNums === null || snap.equippedWeaponNum === null) {
         return {};
     }
-    const equipped = PD_WEAPON_IDS[snap.equippedWeaponNum] ?? null;
+    const stageId = PD_STAGE_IDS[snap.stageNum] ?? '';
+    const equipped = itemIdIn(stageId, snap.equippedWeaponNum) ?? null;
     const items = new Set<string>();
     for (const wnum of snap.weaponNums) {
-        const id = PD_WEAPON_IDS[wnum];
+        const id = itemIdIn(stageId, wnum);
         if (id) items.add(id);
     }
     if (equipped) items.add(equipped);

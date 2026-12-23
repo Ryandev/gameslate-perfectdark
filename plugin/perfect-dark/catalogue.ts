@@ -7,6 +7,8 @@ export const GADGETS: CatalogueItem[] = [
     { id: 'ir_scanner', label: 'IR Scanner', category: 'gadget' },
     { id: 'horizon_scanner', label: 'Horizon Scanner', category: 'gadget' },
     { id: 'eyespy', label: 'CamSpy', category: 'gadget' },
+    { id: 'drugspy', label: 'DrugSpy', category: 'gadget' },
+    { id: 'bombspy', label: 'BombSpy', category: 'gadget' },
     { id: 'data_uplink', label: 'Data Uplink / Reprogrammer', category: 'gadget' },
     { id: 'rtracker', label: 'R-Tracker', category: 'gadget' },
     { id: 'door_decoder', label: 'Door Decoder', category: 'gadget' },

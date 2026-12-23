@@ -5,7 +5,7 @@ import {
     variantShuffling,
 } from '@gameslate/sdk';
 import { PD_AMMO_TYPES } from './ammo.js';
-import { PD_WEAPON_IDS } from './ids.js';
+import { PD_WEAPON_IDS, itemIdsOf } from './ids.js';
 import { PD_AMMO_TYPE_COUNT } from './offsets.js';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 import { describe, expect, it } from 'vitest';
@@ -218,7 +218,7 @@ describe('perfect-dark pack ↔ decoder', () => {
     });
 
     it('catalogue items and decoder emittable weapon/gadget ids match 1:1', () => {
-        const emittable = new Set(Object.values(PD_WEAPON_IDS));
+        const emittable = new Set(Object.keys(PD_WEAPON_IDS).flatMap(n => itemIdsOf(Number(n))));
         const declared = new Set(pack.catalogue.items.map(i => i.id));
         expect([...declared].filter(id => !emittable.has(id))).toEqual([]);
         expect([...emittable].filter(id => !declared.has(id))).toEqual([]);

@@ -95,6 +95,8 @@ export const ITEM_MODELS: Readonly<Record<string, ItemModel>> = {
     psychosis_gun: { file: 'GdruggunZ', tilt: -0.055, yaw: -70, hidden: [0x28, 0x29, 0x2a] },
     night_vision: { file: 'PchrnightsightZ', tilt: 0.274, yaw: 25 },
     eyespy: { file: 'CeyespyZ', tilt: 0.487, yaw: 45 },
+    drugspy: { file: 'CeyespyZ', tilt: 0.487, yaw: 45 },
+    bombspy: { file: 'CeyespyZ', tilt: 0.487, yaw: 45 },
     xray_scanner: { file: 'PxrayspecsZ', tilt: 0.274, yaw: 25 },
     ir_scanner: { file: 'GirscannerZ', tilt: 0.284, yaw: 25 },
     cloaking_device: { file: 'PchrcloakerZ', tilt: 0.773, yaw: -30 },

@@ -1377,6 +1377,14 @@
       "name": "CamSpy",
       "category": "gadget"
     },
+    "drugspy": {
+      "name": "DrugSpy",
+      "category": "gadget"
+    },
+    "bombspy": {
+      "name": "BombSpy",
+      "category": "gadget"
+    },
     "xray_scanner": {
       "name": "X-Ray Scanner",
       "category": "gadget"

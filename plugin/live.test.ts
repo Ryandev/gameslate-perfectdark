@@ -188,6 +188,25 @@ describe('in the sandbox', () => {
         );
     });
 
+    it("VALUES-05: lists a key card Joanna has by the stage's own name for it", () => {
+        const [prop, obj, override] = [INVITEM + 0x100n, INVITEM + 0x200n, INVITEM + 0x300n];
+        const memory = chicago(p => {
+            p.ptr(PLAYER + BigInt(O.player.weapons), INVITEM);
+            p.i32(PLAYER + BigInt(O.player.equipmaxitems), 30);
+            p.i32(INVITEM + BigInt(O.invitem.type), 2);
+            p.ptr(INVITEM + BigInt(O.invitem.prop), prop);
+            p.ptr(INVITEM + BigInt(O.invitem.next), INVITEM);
+            p.u8(prop + BigInt(O.prop.type), 1);
+            p.ptr(prop + BigInt(O.prop.obj), obj);
+            p.ptr(override + BigInt(O.textoverride.obj), obj);
+            p.i32(override + BigInt(O.textoverride.weapon), 0x45);
+            p.ptr(SYMBOLS.g_Vars + BigInt(O.g_vars.textoverrides), override);
+        });
+        const session = perfectDarkPlugin.createSession(memory);
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        expect(last?.inventory).toEqual(['data_uplink', 'keycard_1']);
+    });
+
     /* the walk's cap is the player's own equipmaxitems: a count invInit can't set leaves it unread */
     it("reads the weapons list under the player struct's equipmaxitems", () => {
         const thirdPoll = (memory: ReturnType<typeof chicago>) => {

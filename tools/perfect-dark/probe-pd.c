@@ -130,5 +130,13 @@ int main(void) {
     CMD(OBJECTIVETYPE_HOLOGRAPH, criteria_holograph);
     CMD(OBJECTIVETYPE_ENTERROOM, criteria_roomentered);
     CMD(OBJECTIVETYPE_THROWINROOM, criteria_throwinroom);
+    printf("g_vars.textoverrides = 0x%zx\n", offsetof(struct g_vars, textoverrides));
+    printf("sizeof(textoverride) = 0x%zx\n", sizeof(struct textoverride));
+    printf("textoverride.weapon = 0x%zx\n", offsetof(struct textoverride, weapon));
+    printf("textoverride.next = 0x%zx\n", offsetof(struct textoverride, next));
+    printf("textoverride.obj  = 0x%zx\n", offsetof(struct textoverride, obj));
+    printf("invitem.prop      = 0x%zx\n", offsetof(struct invitem, type_prop.prop));
+    printf("prop.obj          = 0x%zx\n", offsetof(struct prop, obj));
+    printf("defaultobj.flags2 = 0x%zx\n", offsetof(struct defaultobj, flags2));
     return 0;
 }
