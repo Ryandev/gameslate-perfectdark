@@ -15,7 +15,7 @@ const OBJ_HEAD_BYTES = 0x50;
  */
 const MIN_EQUIP_ITEMS = 30;
 const MAX_EQUIP_ITEMS = 32;
-/* a bound on the renames one stage's setup makes: the most any has is about a dozen */
+/* a bound on the renames one stage's setup makes: the most any has is 9 (setuplip.c) */
 const MAX_OVERRIDES = 64;
 /* invitem.type */
 const INVITEMTYPE_WEAP = 1;

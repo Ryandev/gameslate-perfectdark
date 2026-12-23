@@ -68,6 +68,14 @@ describe('pickupPins', () => {
         ]);
     });
 
+    it('VALUES-03: names the camera as its mission does, as the Gear list does', () => {
+        const named = (locId: string) =>
+            pickupPins({ locId, setupCode: 'tst' }, setupOf([pickup({ detail: 0x2e })]), pads).map(
+                p => p.label,
+            );
+        expect([named('chicago'), named('defection')]).toEqual([['BombSpy'], ['CamSpy']]);
+    });
+
     it('PICKUPS-01: pins only what lies there to be found', () => {
         const objective = { index: 0, objs: [9], rooms: [], completeFlags: [] };
         const gives = { flags: [], objs: [8], chrs: [], pads: [], rooms: [], given: [8] };

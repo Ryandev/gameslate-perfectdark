@@ -34,8 +34,6 @@ type PlayerFields = Pick<
 const GVARS_BYTES = 0x600;
 const PLAYER_BYTES = 0x1d00;
 const PROP_BYTES = 0x58;
-const GUNHELD_SLOTS = 10;
-const GUNHELD_STRIDE = 12;
 /* player->hands, and the functions (primary, secondary) a gun loads ammo for */
 const HANDS = 2;
 const GUN_FUNCTIONS = 2;
@@ -95,15 +93,6 @@ export function readMissionsDone(reader: GameMemory, gameFile: bigint): boolean[
     });
 }
 
-function readGunheld(player: Bytes): number[] {
-    const nums: number[] = [];
-    for (let g = 0; g < GUNHELD_SLOTS; g++) {
-        const w1 = player.readInt32LE(O.player.gunheldarr + g * GUNHELD_STRIDE);
-        if (w1 > 0) nums.push(w1);
-    }
-    return nums;
-}
-
 /* The ammo counts and what's loaded, from a player struct read whole (PLAYER_BYTES covers them). */
 function readAmmo(player: Bytes, buildId: string | null): PdRawAmmo {
     return {
@@ -147,19 +136,19 @@ function readPlayer(reader: GameMemory, playerPtr: bigint, overrides: bigint): P
     if (!p) return NO_PLAYER;
     const floorRoom = p.readInt16LE(O.player.floorroom);
     const prop = readProp(reader, p.readBigUInt64LE(O.player.prop));
-    const listed = readInventoryList(
-        reader,
-        p.readBigUInt64LE(O.player.weapons),
-        p.readInt32LE(O.player.equipmaxitems),
-        overrides,
-    );
     return {
         pauseMode: p.readInt32LE(O.player.pausemode),
         health: p.readFloatLE(O.player.bondhealth),
         armour: p.readFloatLE(O.player.apparentarmour),
         thetaDeg: p.readFloatLE(O.player.vv_theta),
         equippedWeaponNum: p.readInt8(O.player.gunctrl_weaponnum),
-        weaponNums: listed === null ? null : [...readGunheld(p), ...listed],
+        /* not player->gunheldarr too: it times what she has held, and keeps what's thrown or spent */
+        weaponNums: readInventoryList(
+            reader,
+            p.readBigUInt64LE(O.player.weapons),
+            p.readInt32LE(O.player.equipmaxitems),
+            overrides,
+        ),
         ammo: readAmmo(p, reader.buildId),
         pos: prop?.pos ?? null,
         /* The prop's room wins over the floor room when it has one. */

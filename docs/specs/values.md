@@ -22,5 +22,6 @@
   _(the lead session, 2026-12-23: it was read, and shown nowhere)_
 - **VALUES-05** The Items page's Gear list has everything the game's own inventory menu lists: a
   mission's own things (key cards, a disguise, a bomb) as soon as Joanna has them, not only once
-  she holds one, and none of what the menu leaves out. _(the lead session, 2026-12-23: Mr. Blonde's
+  she holds one, and none of what the menu leaves out, such as a grenade she has thrown. The All Guns
+  cheat's guns aren't listed. _(the lead session, 2026-12-23: Mr. Blonde's
   Revenge's menu listed the Skedar bomb, the app didn't until it was in hand)_

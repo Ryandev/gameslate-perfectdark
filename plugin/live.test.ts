@@ -96,7 +96,6 @@ function chicago(
     p.f32(pl(O.player.apparentarmour), 0.5);
     p.f32(pl(O.player.vv_theta), 90);
     p.i8(pl(O.player.gunctrl_weaponnum), 0x36);
-    p.i32(pl(O.player.gunheldarr), 0x36);
     p.i16(pl(O.player.floorroom), 12);
     p.f32(PLAYER_PROP + BigInt(O.prop.pos), -1412);
     p.f32(PLAYER_PROP + BigInt(O.prop.pos + 4), -75);
@@ -137,8 +136,12 @@ function chicago(
 const INVITEM = BASE + 0x3800n;
 
 /* One weapon in the weapons circle, linked back to itself, under invInit's equipmaxitems. */
-function chicagoHolding(equipMaxItems: number) {
+function chicagoHolding(
+    equipMaxItems: number,
+    tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => undefined,
+) {
     return chicago(p => {
+        tweak(p);
         p.ptr(PLAYER + BigInt(O.player.weapons), INVITEM);
         p.i32(PLAYER + BigInt(O.player.equipmaxitems), equipMaxItems);
         p.i32(INVITEM + BigInt(O.invitem.type), 1);
@@ -204,7 +207,16 @@ describe('in the sandbox', () => {
         });
         const session = perfectDarkPlugin.createSession(memory);
         const last = [1, 2, 3].map(() => session?.poll()).at(-1);
-        expect(last?.inventory).toEqual(['data_uplink', 'keycard_1']);
+        expect(last?.inventory).toEqual(['keycard_1', 'data_uplink']);
+    });
+
+    /* Regression: a grenade she had thrown stayed in Gear: gunheldarr times all she has ever held. */
+    it('VALUES-05: leaves out what Joanna held and no longer has', () => {
+        const session = perfectDarkPlugin.createSession(
+            chicagoHolding(30, p => p.i32(PLAYER + BigInt(O.player.gunheldarr), 0x1e)),
+        );
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        expect(last?.inventory).toEqual(['falcon2', 'data_uplink']);
     });
 
     /* the walk's cap is the player's own equipmaxitems: a count invInit can't set leaves it unread */
@@ -253,7 +265,7 @@ describe('in the sandbox', () => {
         "VALUES-02: tells the cloaking device's time by the %s build's clock",
         (_, build, seconds) => {
             const memory = chicago(p => {
-                p.i32(PLAYER + BigInt(O.player.gunheldarr), 0x31);
+                p.i8(PLAYER + BigInt(O.player.gunctrl_weaponnum), 0x31);
                 p.i32(PLAYER + BigInt(O.player.ammoheldarr + 0x14 * 4), 1800);
             }, build);
             const session = perfectDarkPlugin.createSession(memory);

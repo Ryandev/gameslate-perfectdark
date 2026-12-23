@@ -2,7 +2,7 @@
 import type { Condition, MapLandmark } from '@gameslate/sdk';
 import { PD_AMMO_TYPES } from '../ammo.js';
 import { PD_ITEMS } from '../catalogue.js';
-import { PD_DIFFICULTY_IDS, PD_WEAPON_IDS } from '../ids.js';
+import { PD_DIFFICULTY_IDS, itemIdIn } from '../ids.js';
 import {
     isLeftOutAt,
     OBJFLAG_ASSIGNEDTOCHR,
@@ -69,8 +69,8 @@ const SCRIPTED: ReadonlyMap<string, ScriptedPickup> = new Map([
 
 const ITEMS = new Map(PD_ITEMS.map(item => [item.id, item]));
 
-function weaponPin(weapon: number): Pick<MapLandmark, 'label' | 'category'> {
-    const item = ITEMS.get(PD_WEAPON_IDS[weapon] ?? '');
+function weaponPin(stageId: string, weapon: number): Pick<MapLandmark, 'label' | 'category'> {
+    const item = ITEMS.get(itemIdIn(stageId, weapon) ?? '');
     if (!item) throw new Error(`setup: no item for weapon ${weapon}`);
     return item.category === 'weapon'
         ? { label: item.label, category: PIN_CATEGORIES.weapons }
@@ -85,8 +85,11 @@ function ammoLabel(type: number): string {
 
 /* A pickup's name and category, or null for a kind no stage puts down (keys are always carried,
  * and mixed ammo crates are the Combat Simulator's). */
-function describePickup(p: SetupPickup): Pick<MapLandmark, 'label' | 'category'> | null {
-    if (p.type === OBJTYPE.weapon) return weaponPin(p.detail);
+function describePickup(
+    stageId: string,
+    p: SetupPickup,
+): Pick<MapLandmark, 'label' | 'category'> | null {
+    if (p.type === OBJTYPE.weapon) return weaponPin(stageId, p.detail);
     if (p.type === OBJTYPE.ammoCrate)
         return { label: ammoLabel(p.detail), category: PIN_CATEGORIES.ammo };
     if (p.type === OBJTYPE.shield) return { label: 'Shield', category: PIN_CATEGORIES.shields };
@@ -159,7 +162,7 @@ export function pickupPins(
                 `setup ${stage.setupCode}: command ${p.index} isn't the object expected`,
             );
         if (!liesInStage(setup, p, scripted)) continue;
-        const what = describePickup(p);
+        const what = describePickup(stage.locId, p);
         if (!what) continue;
         const context =
             scripted?.context ??

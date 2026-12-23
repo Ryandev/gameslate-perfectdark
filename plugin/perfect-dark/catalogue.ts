@@ -139,8 +139,8 @@ export const PD_REFERENCE: ReferenceSection[] = [
                         detail: 'Stand next to encrypted terminals/PCs and hold Fire until link completes',
                     },
                     {
-                        label: 'CamSpy / DrugSpy',
-                        detail: 'Remote hovering camera for recon, hologram recording, or dart stunning',
+                        label: 'CamSpy / DrugSpy / BombSpy',
+                        detail: 'Remote hovering camera for recon, hologram recording, dart stunning, or blowing things up',
                     },
                     {
                         label: 'Door Decoder',
