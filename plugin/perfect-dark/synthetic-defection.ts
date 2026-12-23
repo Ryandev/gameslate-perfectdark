@@ -16,10 +16,10 @@ import {
     tilesFile,
     waypointsFile,
 } from './map/synthetic-level.js';
-import { langBank, syntheticPdRom, zipRare } from './synthetic-rom.js';
+import { langBank, syntheticPdRom, zipRare, type Release } from './synthetic-rom.js';
 
 /*
- * A made-up Defection in a synthetic NTSC 1.1 ROM, for the extractor's tests, native and in the
+ * A made-up Defection in a synthetic ROM, for the extractor's tests, native and in the
  * sandbox (Node only, never bundled). No game data: the rooms, pads and text are invented.
  */
 
@@ -28,12 +28,16 @@ const GUARD = 0x58;
 export const EXIT_TEXT = { bank: 'ame', index: 20, text: 'Exit through the made-up door.' };
 
 /* Made-up level files for Defection (bg, pads and setup "ame"): three rooms in a row, the player
- * spawning in the first, obj_0's prop in the second, obj_4 the third room, a guard beside it. */
-export function defectionLevel(): Map<string, Uint8Array> {
+ * spawning in the first, obj_0's prop in the second, obj_4 the third room, a guard beside it.
+ * `floors` puts more rooms, `propHeight` obj_0's prop over its floor. */
+export function defectionLevel(
+    floors: ReadonlyArray<{ x: number; y: number }> = [0, 400, 800].map(x => ({ x, y: 0 })),
+    propHeight = 0,
+): Map<string, Uint8Array> {
     return new Map([
         [
             'bgdata/bg_ame_tilesZ',
-            zipRare(tilesFile([0, 400, 800].map(x => [flagged(square(x, 0, 200), FLOOR)]))),
+            zipRare(tilesFile(floors.map(({ x, y }) => [flagged(square(x, 0, 200, y), FLOOR)]))),
         ],
         [
             'bgdata/bg_ame_padsZ',
@@ -41,7 +45,7 @@ export function defectionLevel(): Map<string, Uint8Array> {
                 waypointsFile(
                     [
                         [100, 0, 100],
-                        [500, 0, 100],
+                        [500, propHeight, 100],
                         [900, 0, 300],
                         [900, 0, 100],
                     ],
@@ -80,7 +84,10 @@ export const MODEL_FILES = [...new Set(Object.values(ITEM_MODELS).map(m => m.fil
 export const modelColour = (i: number) => [255, 100 + i, 200 - i, 255] as const;
 
 /** The ROM, with made-up text at the entries each stage's objectives name, in their banks. */
-export function romWithMadeUpText(version = 1, level = defectionLevel()): Uint8Array {
+export function romWithMadeUpText(
+    release: Release = 'NPDE.1',
+    level = defectionLevel(),
+): Uint8Array {
     const banks = new Map<string, Array<string | null>>();
     for (const stage of Object.values(PD_OBJECTIVE_TEXT)) {
         for (const o of stage.objectives) {
@@ -92,8 +99,13 @@ export function romWithMadeUpText(version = 1, level = defectionLevel()): Uint8A
     }
     const ame = banks.get(EXIT_TEXT.bank);
     if (ame) ame[EXIT_TEXT.index] = EXIT_TEXT.text;
-    const files = new Map([...banks].map(([bank, e]) => [`L${bank}E`, zipRare(langBank(e))]));
+    const files = new Map(
+        [...banks].map(([bank, e]) => [
+            `L${bank}${release === 'NPDP.0' ? 'P' : 'E'}`,
+            zipRare(langBank(e)),
+        ]),
+    );
     for (const [name, bytes] of level) files.set(name, bytes);
     MODEL_FILES.forEach((name, i) => files.set(name, zipRare(plainModel(modelColour(i)))));
-    return syntheticPdRom(files, version);
+    return syntheticPdRom(files, release);
 }

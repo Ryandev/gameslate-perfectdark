@@ -16,10 +16,10 @@ import { stageNavs } from './nav/graph.js';
 import { Ground } from './nav/ground.js';
 import type { StageObjectiveText } from './objective-text-types.js';
 import { itemPictures } from './pictures/item-pictures.js';
-import { PD_NTSC_FINAL, readFileTable, readLangBank, unzipRare } from './rom-files.js';
+import { PD_ROMS, readFileTable, readLangBank, unzipRare, type PdRomLayout } from './rom-files.js';
 
 /*
- * Each stage's map and objectives, built from the player's own NTSC 1.1 ROM on their PC: the
+ * Each stage's map and objectives, built from the player's own NTSC 1.1 or PAL ROM on their PC: the
  * floor plans traced from its tiles, the pins placed on its pads by its setup file, the walk graphs
  * from the waypoints its characters use, and the objectives in the game's own text. One more asset
  * draws the Inventory's pictures. None of it is committed: the registry carries the stages with
@@ -51,15 +51,24 @@ function stageObjectives(stage: StageObjectiveText, banks: (bank: string) => Arr
 
 /** One extractor per run: it keeps the ROM's file table, and the banks and backgrounds it read. */
 export function perfectDarkExtractor(): AssetExtractor {
-    let cached: { file: InputFile; rom: Uint8Array; files: Map<string, Uint8Array> } | null = null;
+    let cached: {
+        file: InputFile;
+        bytes: Uint8Array;
+        layout: PdRomLayout;
+        files: Map<string, Uint8Array>;
+    } | null = null;
     const banks = new Map<string, Array<string | null>>();
     const backgrounds = new Map<string, Background>();
     const load = (inputs: readonly InputFile[]) => {
-        const file = inputs.find(f => peekBuildId(f) === PD_NTSC_FINAL);
-        if (!file) throw new Error('no Perfect Dark (NTSC 1.1) ROM in the chosen files');
+        const [found] = inputs.flatMap(file => {
+            const layout = PD_ROMS.get(peekBuildId(file) ?? '');
+            return layout ? [{ file, layout }] : [];
+        });
+        if (!found) throw new Error('no Perfect Dark (NTSC 1.1 or PAL) ROM in the chosen files');
+        const { file, layout } = found;
         if (cached?.file !== file) {
             const rom = readRom(file);
-            cached = { file, rom: rom.bytes, files: readFileTable(rom) };
+            cached = { file, bytes: rom.bytes, layout, files: readFileTable(rom) };
             banks.clear();
             backgrounds.clear();
         }
@@ -68,7 +77,7 @@ export function perfectDarkExtractor(): AssetExtractor {
     return {
         listAssets(inputs): AssetList {
             const ids = inputs.map(f => ({ name: f.name, id: peekBuildId(f) }));
-            if (ids.some(f => f.id === PD_NTSC_FINAL)) {
+            if (ids.some(f => f.id !== null && PD_ROMS.has(f.id))) {
                 return {
                     assets: [
                         ...STAGES.map(s => ({ id: s.locId, label: `${s.title} map` })),
@@ -82,19 +91,19 @@ export function perfectDarkExtractor(): AssetExtractor {
                 assets: [],
                 notes: [
                     other
-                        ? `${other.name} is Perfect Dark ${other.id}; maps and objective text are read from the NTSC 1.1 ROM (${PD_NTSC_FINAL}) only.`
-                        : 'No Perfect Dark ROM found: choose your NTSC 1.1 dump (.z64, .v64 or .n64), the pd.ntsc-final.z64 the PC port runs from.',
+                        ? `${other.name} is Perfect Dark ${other.id}; maps and objective text are read from the NTSC 1.1 (NPDE.1) and PAL (NPDP.0) ROMs only.`
+                        : 'No Perfect Dark ROM found: choose your NTSC 1.1 or PAL dump (.z64, .v64 or .n64), the pd.ntsc-final.z64 or pd.pal-final.z64 the PC port runs from.',
                 ],
             };
         },
         buildAsset(id, inputs): AssetOutput[] {
             if (id === PICTURES_ASSET) {
-                const { rom, files } = load(inputs);
+                const { files, ...rom } = load(inputs);
                 return itemPictures(rom, files);
             }
             const stage = STAGES.find(s => s.locId === id);
             if (!stage) throw new Error(`no stage ${id}`);
-            const { files } = load(inputs);
+            const { files, layout } = load(inputs);
             const unpacked = (name: string): Uint8Array => {
                 const packed = files.get(name);
                 if (!packed) throw new Error(`no ${name} in the ROM`);
@@ -103,7 +112,7 @@ export function perfectDarkExtractor(): AssetExtractor {
             const bankOf = (bank: string) => {
                 let entries = banks.get(bank);
                 if (!entries) {
-                    entries = readLangBank(files, bank);
+                    entries = readLangBank(files, bank, layout.english);
                     banks.set(bank, entries);
                 }
                 return entries;

@@ -48,16 +48,17 @@ function pinToLandmark({ room: _room, ...landmark }: Pin): Landmark {
 }
 
 /* A place belongs to the layer that draws its room, or that of the ground it's on. The layers'
- * heights overlap, so they decide only for a place in a room no layer draws, or near no ground:
+ * heights overlap, so they decide only for a place in a room no layer draws, or two (Chicago's
+ * stairs), or near no ground:
  * the app routes to the first layer that lists a pin, and a pin on a second one is on a floor it
  * isn't on. */
 function isOnLayer(at: Vec3, room: number | null, cluster: Cluster, m: StageMap): boolean {
     const { clusters } = m.bgi;
     if (clusters.length === 1) return true;
     const stood = room ?? m.roomAt(at);
-    if (stood !== undefined && clusters.some(c => c.rooms.includes(stood)))
-        return cluster.rooms.includes(stood);
-    return clusters.find(c => inRange(num(at[1]), c.yRange)) === cluster;
+    const byHeight = (among: readonly Cluster[]) => among.find(c => inRange(num(at[1]), c.yRange));
+    const drawing = clusters.filter(c => stood !== undefined && c.rooms.includes(stood));
+    return (byHeight(drawing) ?? drawing[0] ?? byHeight(clusters)) === cluster;
 }
 
 function layerLandmarks(cluster: Cluster, m: StageMap): Landmark[] {

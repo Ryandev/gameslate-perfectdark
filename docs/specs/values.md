@@ -17,3 +17,5 @@
   the Data Uplink is also the Reprogrammer, as Chicago's setup file renames it, so the clue about
   the cab shows while Joanna holds it. _(the lead session, 2026-12-23: the list said "Security
   Keycard C", the clue never showed)_
+- **VALUES-04** In a mission, the Items page shows Joanna's shield as a percentage, 0% with none.
+  _(the lead session, 2026-12-23: it was read, and shown nowhere)_

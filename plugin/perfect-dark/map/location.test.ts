@@ -88,6 +88,28 @@ describe('stageMap', () => {
         expect(listing(() => 1)).toEqual([[], all]);
     });
 
+    it('ROUTES-01: lists a pin in a room two layers draw on the one whose height holds it', () => {
+        const rooms = [0, 1, 2, 3, 4, 5, 6, 7].map(i => square((i % 4) * 400, 0, i < 4 ? 0 : 600));
+        const bgi = extractBackground('tst', rooms);
+        /* room 1, the low layer's, on both */
+        const clusters = bgi.clusters.map(c =>
+            c.rooms.includes(1) ? c : { ...c, rooms: [...c.rooms, 1] },
+        );
+        const map = stageMap(stage, {
+            bgi: { ...bgi, clusters },
+            spawn: undefined,
+            pickups: [],
+            placed: new Map(),
+            roomAt: () => 1,
+            pins: [
+                pin('low', [500, 0, 100], null),
+                pin('high', [500, 600, 100], null),
+                pin('neither', [500, 5000, 100], null),
+            ],
+        });
+        expect(map.layers.map(l => ids(l)?.slice(3))).toEqual([['high', 'neither'], ['low']]);
+    });
+
     it('puts every pin on a single-layer map, whatever its height', () => {
         const bgi = extractBackground('tst', [
             square(0, 0, 0),

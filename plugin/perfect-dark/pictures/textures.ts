@@ -2,7 +2,7 @@
  * (https://github.com/fgsfdsfgs/perfect_dark, MIT, Copyright (c) 2022 Ryan Dwyer) */
 import { guard } from './guard.js';
 import type { OwnTexture } from './model.js';
-import { unzipRare } from '../rom-files.js';
+import { unzipRare, type PdRomLayout } from '../rom-files.js';
 
 /*
  * The game's texture bank (NTSC final): each texture is one image, or several sizes of one, packed
@@ -53,10 +53,8 @@ const PLAIN: Record<
 
 const isPlain = (format: TextureFormat): format is PlainFormat => format in PLAIN;
 
-/* the "textures" segment in the NTSC final ROM, and its table of 8-byte entries: a texture's
- * offset in the segment is the low 24 bits, and it ends where the next one starts */
-export const TEXTURE_DATA_ROM = 0x1d65f40;
-export const TEXTURE_LIST_ROM = 0x1ff7ca0;
+/* an entry of the textures table: a texture's offset in the segment is the low 24 bits, and it
+ * ends where the next one starts */
 const LIST_ENTRY_BYTES = 8;
 /* the header byte: zlib or not; how many sizes follow doesn't matter to the first one */
 const ZLIB_FLAG = 0x40;
@@ -358,14 +356,20 @@ export function decodeTexture(packed: Uint8Array): Texture {
 export const hasSmallerCopies = (packed: Uint8Array): boolean =>
     ((packed[0] ?? 0) & SMALLER_COPIES_FLAG) !== 0;
 
+/** A ROM's bytes, and where its textures and their table are. */
+export interface TextureRom {
+    bytes: Uint8Array;
+    layout: Pick<PdRomLayout, 'textureData' | 'textureList'>;
+}
+
 /** Texture number `id`'s packed bytes in the ROM. */
-export function packedTexture(rom: Uint8Array, id: number): Uint8Array {
+export function packedTexture({ bytes: rom, layout }: TextureRom, id: number): Uint8Array {
     const list = new DataView(rom.buffer, rom.byteOffset, rom.byteLength);
     const offset = (n: number) =>
-        list.getUint32(TEXTURE_LIST_ROM + n * LIST_ENTRY_BYTES) & 0xffffff;
+        list.getUint32(layout.textureList + n * LIST_ENTRY_BYTES) & 0xffffff;
     const [start, end] = [offset(id), offset(id + 1)];
     guard(end > start, `no texture ${id} in the ROM`);
-    return rom.subarray(TEXTURE_DATA_ROM + start, TEXTURE_DATA_ROM + end);
+    return rom.subarray(layout.textureData + start, layout.textureData + end);
 }
 
 /* G_IM_FMT_* and G_IM_SIZ_* as a texture a model carries states them (texConfigToFormat) */

@@ -5,10 +5,9 @@ import {
     hasSmallerCopies,
     packedTexture,
     readOwnTexture,
-    TEXTURE_DATA_ROM,
-    TEXTURE_LIST_ROM,
     texelColour,
 } from './textures.js';
+import { PD_ROMS } from '../rom-files.js';
 
 const bytes = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], b => parseInt(b, 16));
 const texels = (rgba: Uint8Array) =>
@@ -229,15 +228,30 @@ it('hasSmallerCopies reads the top bit of the first byte', () => {
 });
 
 describe('packedTexture', () => {
-    it("finds a texture between its own offset and the next, under the entry's top byte", () => {
-        const rom = new Uint8Array(TEXTURE_LIST_ROM + 64);
-        const list = new DataView(rom.buffer, TEXTURE_LIST_ROM);
-        [0, 4, 4, 9].forEach((offset, i) => list.setUint32(i * 8, 0x5a000000 | offset));
-        rom.set([1, 2, 3, 4, 5, 6, 7, 8, 9], TEXTURE_DATA_ROM);
-        expect([...packedTexture(rom, 0)]).toEqual([1, 2, 3, 4]);
-        expect([...packedTexture(rom, 2)]).toEqual([5, 6, 7, 8, 9]);
-        expect(() => packedTexture(rom, 1)).toThrow('no texture 1');
+    it('ROM-01: knows where each release keeps its textures, as the decomp has them', () => {
+        /* tools/extract's `textures` and `copyright`: the table fills the 0x6d80 bytes before it */
+        const at = (id: string) => {
+            const layout = PD_ROMS.get(id);
+            return [layout?.textureData, layout?.textureList];
+        };
+        expect([...PD_ROMS.keys()]).toEqual(['NPDE.1', 'NPDP.0']);
+        expect(at('NPDE.1')).toEqual([0x1d65f40, 0x1ffea20 - 0x6d80]);
+        expect(at('NPDP.0')).toEqual([0x1d5ca20, 0x1ff5500 - 0x6d80]);
     });
+
+    it.each([...PD_ROMS])(
+        "ROM-01: finds a texture in %s between its own offset and the next, under the entry's top byte",
+        (_, layout) => {
+            const bytes = new Uint8Array(layout.textureList + 64);
+            const list = new DataView(bytes.buffer, layout.textureList);
+            [0, 4, 4, 9].forEach((offset, i) => list.setUint32(i * 8, 0x5a000000 | offset));
+            bytes.set([1, 2, 3, 4, 5, 6, 7, 8, 9], layout.textureData);
+            const rom = { bytes, layout };
+            expect([...packedTexture(rom, 0)]).toEqual([1, 2, 3, 4]);
+            expect([...packedTexture(rom, 2)]).toEqual([5, 6, 7, 8, 9]);
+            expect(() => packedTexture(rom, 1)).toThrow('no texture 1');
+        },
+    );
 });
 
 describe('readOwnTexture', () => {

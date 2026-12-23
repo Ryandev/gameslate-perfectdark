@@ -10,7 +10,7 @@
       "title": "Perfect Dark",
       "inputs": [
         {
-          "label": "Perfect Dark (US 1.1) ROM: .z64, .v64 or .n64",
+          "label": "Perfect Dark (US 1.1 or European) ROM: .z64, .v64 or .n64",
           "folders": [
             "~/Games/PerfectDark/data",
             "~/ROMs/n64",

@@ -10,6 +10,7 @@ import {
     packedTexture,
     readOwnTexture,
     type Texture,
+    type TextureRom,
 } from './textures.js';
 
 /* several times the size the Items tab draws one at, for a sharp screen */
@@ -21,7 +22,7 @@ class ItemPainter {
     private readonly pictures = new Map<ItemModel, Picture>();
 
     constructor(
-        private readonly rom: Uint8Array,
+        private readonly rom: TextureRom,
         private readonly files: ReadonlyMap<string, Uint8Array>,
     ) {}
 
@@ -67,7 +68,7 @@ class ItemPainter {
 
 /** A picture per item in ITEM_MODELS, named by the item's id, as the Items tab looks it up. */
 export function itemPictures(
-    rom: Uint8Array,
+    rom: TextureRom,
     files: ReadonlyMap<string, Uint8Array>,
 ): AssetOutput[] {
     const painter = new ItemPainter(rom, files);

@@ -23,7 +23,7 @@ from a local checkout of the decomp (`PD_SRC`, see `.env.local.example`). The ou
 byte-stable: rebuilding changes nothing unless the inputs did.
 
 Everything traced from the game (floorplans, room numbers, affines, spawn, objective and enemy
-positions) and the game's own text are built on the player's PC from their own NTSC 1.1 ROM, by
+positions) and the game's own text are built on the player's PC from their own NTSC 1.1 or PAL ROM, by
 the asset extractor (`plugin/perfect-dark/assets.ts`), and never committed. The registry numbers
 the objectives ("Objective 1"); the extractor's local manifest replaces each stage with its map
 and its objectives' real text. `plugin/perfect-dark/assets.rom.test.ts` runs it over every stage

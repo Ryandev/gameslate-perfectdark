@@ -38,6 +38,14 @@ const pack: GamePack = {
         items: PD_ITEMS,
         counters: [...SHOOTER_METERS, ...PD_AMMO_COUNTERS],
         inventoryLayouts: [
+            /* the health meter the app draws at the top of the page has no shield beside it */
+            {
+                kind: 'counters',
+                id: 'joanna',
+                title: 'Joanna',
+                counters: ['shieldPct'],
+                hideMissing: true,
+            },
             {
                 kind: 'counters',
                 id: 'ammo',
@@ -59,8 +67,8 @@ const pack: GamePack = {
             { id: PIN_CATEGORIES.gadgets, label: 'Gadgets', shownByDefault: true, icon: 'item' },
         ],
     },
-    /* the PC port keeps the N64 scale: about 32 world units per metre */
-    world: { unitsPerMeter: 32 },
+    /* centimetres: Joanna's eyes are 159 up (vv_eyeheight, player.c) */
+    world: { unitsPerMeter: 100 },
     theme: PD_THEME,
     describeState,
 };

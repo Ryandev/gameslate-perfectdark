@@ -57,15 +57,29 @@ describe('perfect-dark pack ↔ decoder', () => {
     });
 
     it('VALUES-02: the Items page has an Ammo row of every ammo counter, absent types left out', () => {
-        expect(pack.catalogue.inventoryLayouts).toEqual([
-            {
-                kind: 'counters',
-                id: 'ammo',
-                title: 'Ammo',
-                counters: [...PD_AMMO_TYPES.map(a => a.counter), 'cloak_seconds'],
-                hideMissing: true,
-            },
-        ]);
+        expect(pack.catalogue.inventoryLayouts).toContainEqual({
+            kind: 'counters',
+            id: 'ammo',
+            title: 'Ammo',
+            counters: [...PD_AMMO_TYPES.map(a => a.counter), 'cloak_seconds'],
+            hideMissing: true,
+        });
+    });
+
+    it("VALUES-04: the Items page shows the shield, which the app's own meters leave out", () => {
+        expect(pack.catalogue.inventoryLayouts.map(l => l.id)).toEqual(['joanna', 'ammo']);
+        expect(pack.catalogue.inventoryLayouts[0]).toEqual({
+            kind: 'counters',
+            id: 'joanna',
+            title: 'Joanna',
+            counters: ['shieldPct'],
+            hideMissing: true,
+        });
+        expect(pack.catalogue.counters.find(c => c.id === 'shieldPct')?.format).toBe('percent');
+    });
+
+    it("ROUTES-02: measures by Joanna's height: her eyes, 159 units up, are about 1.6 m", () => {
+        expect(159 / pack.world.unitsPerMeter).toBeCloseTo(1.6, 1);
     });
 
     /* AMMOTYPE_* per weapon number, both functions: read from g_Weapons in the running PAL build

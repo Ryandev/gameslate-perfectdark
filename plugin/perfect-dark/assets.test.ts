@@ -39,8 +39,8 @@ describe('the ROM file table', () => {
         const rom = readRom(file('pd.z64', syntheticPdRom(new Map([['LtestE', zipRare(bank)]]))));
         const files = readFileTable(rom);
         expect([...files.keys()]).toEqual(['', 'LtestE']);
-        expect(readLangBank(files, 'test')).toEqual(['first', null, 'third\n']);
-        expect(() => readLangBank(files, 'none')).toThrow('no language bank LnoneE');
+        expect(readLangBank(files, 'test', 'E')).toEqual(['first', null, 'third\n']);
+        expect(() => readLangBank(files, 'none', 'E')).toThrow('no language bank LnoneE');
     });
 
     /* the sandbox refuses a call of more than 65535 arguments: a fromCharCode(...bytes) did */
@@ -51,7 +51,7 @@ describe('the ROM file table', () => {
             file('pd.z64', syntheticPdRom(new Map([[`L${long}E`, zipRare(bank)]]))),
         );
         const files = readFileTable(rom);
-        expect(readLangBank(files, long)).toEqual([long]);
+        expect(readLangBank(files, long, 'E')).toEqual([long]);
         /* a slow synchronous test, not a budget: room for a loaded machine (testing.md) */
     }, 60_000);
 
@@ -149,6 +149,30 @@ describe('perfectDarkExtractor', () => {
         ]);
     });
 
+    it("ROUTES-01: puts a pin on its ground's floor where its height is the upper floor's", () => {
+        /* a row of rooms, and another 420 above it; the prop hangs 350 over the lower one */
+        const floors = [0, 420].flatMap(y => [0, 400, 800, 1200].map(x => ({ x, y })));
+        const level = romWithMadeUpText('NPDE.1', defectionLevel(floors, 350));
+        const outputs = perfectDarkExtractor().buildAsset('defection', [file('pd.z64', level)]);
+        const location = outputs.flatMap(o => (o.kind === 'location' ? [o.location] : []))[0];
+        const [upper, lower] = location?.map?.layers ?? [];
+        expect(upper?.yRange?.[0]).toBeLessThan(350);
+        expect(upper?.landmarks.map(l => l.id)).not.toContain('pin_obj_0');
+        expect(lower?.landmarks.map(l => l.id)).toContain('pin_obj_0');
+    });
+
+    it('ROM-01: builds the same from a PAL ROM, its English text in files of its own', () => {
+        const built = (bytes: Uint8Array) => {
+            const input = [file('pd.z64', bytes)];
+            const ex = perfectDarkExtractor();
+            expect(ex.listAssets(input, 'files').assets).toHaveLength(STAGES.length + 1);
+            return ex.buildAsset('defection', input);
+        };
+        const pal = built(romWithMadeUpText('NPDP.0'));
+        expect(pal).toHaveLength(3);
+        expect(pal).toEqual(built(rom));
+    });
+
     it('INVPICS-01: draws a picture of each item from the model the game shows for it', () => {
         const outputs = perfectDarkExtractor().buildAsset(PICTURES_ASSET, [file('pd.z64', rom)]);
         expect(outputs.map(o => o.id)).toEqual(Object.keys(ITEM_MODELS));
@@ -165,20 +189,20 @@ describe('perfectDarkExtractor', () => {
         }
     });
 
-    it('names another version of the game instead of guessing at its layout', () => {
+    it('ROM-01: names another version of the game instead of guessing at its layout', () => {
         const list = perfectDarkExtractor().listAssets(
-            [file('pd10.z64', romWithMadeUpText(0))],
+            [file('pd10.z64', romWithMadeUpText('NPDE.0'))],
             'files',
         );
         expect(list.assets).toEqual([]);
         expect(list.notes).toEqual([
-            'pd10.z64 is Perfect Dark NPDE.0; maps and objective text are read from the NTSC 1.1 ROM (NPDE.1) only.',
+            'pd10.z64 is Perfect Dark NPDE.0; maps and objective text are read from the NTSC 1.1 (NPDE.1) and PAL (NPDP.0) ROMs only.',
         ]);
         expect(() =>
             perfectDarkExtractor().buildAsset('defection', [
-                file('pd10.z64', romWithMadeUpText(0)),
+                file('pd10.z64', romWithMadeUpText('NPDE.0')),
             ]),
-        ).toThrow('no Perfect Dark (NTSC 1.1) ROM');
+        ).toThrow('no Perfect Dark (NTSC 1.1 or PAL) ROM');
         expect(
             perfectDarkExtractor().listAssets([file('other.z64', new Uint8Array(64))], 'files')
                 .notes,

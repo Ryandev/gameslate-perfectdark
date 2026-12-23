@@ -19,6 +19,9 @@ import { perfectDarkExtractor } from './assets.js';
 import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
 import { gapAt, way } from './nav/find-way.js';
+import { Ground } from './nav/ground.js';
+import { readWalkTiles } from './map/level-files.js';
+import { STAGES } from './data/stages.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
 import { modelParts, readModelFaces } from './pictures/model.js';
 import { GUN_TABLE } from './gun-table.js';
@@ -371,8 +374,9 @@ describe.skipIf(!haveRom)('pickups', () => {
 
 describe.skipIf(!haveRom)('routes', () => {
     it('ROUTES-01: leads from where Joanna starts to the pins of every stage', () => {
-        const { manifest, navs } = extracted();
+        const { manifest, navs, models } = extracted();
         const cutOff: Record<string, string[]> = {};
+        const elsewhere: string[] = [];
         for (const id of PD_SOLO_STAGE_IDS) {
             const layers = manifest.locations[id]?.map?.layers ?? [];
             const graphs = Object.fromEntries(
@@ -382,14 +386,20 @@ describe.skipIf(!haveRom)('routes', () => {
                 ]),
             );
             expect(navGraphProblems(graphs), id).toEqual([]);
-            /* as the app takes a pin: on the first floor that lists it */
-            const pins = layers.flatMap((l, i) =>
-                l.landmarks
-                    .filter(
-                        p => !layers.slice(0, i).some(b => b.landmarks.some(q => q.id === p.id)),
-                    )
-                    .map(p => ({ ...p, layer: l.id })),
-            );
+            const pins = layers.flatMap(l => l.landmarks.map(p => ({ ...p, layer: l.id })));
+            /* on one floor each, the one the app takes it to be on ("ref_" pins are per floor) */
+            const listed = pins.filter(p => p.kind !== 'calibration').map(p => p.id);
+            expect(listed, id).toEqual([...new Set(listed)]);
+            /* a floor that draws the room of the ground a pin stands on */
+            const bg = STAGES.find(s => s.locId === id)?.bg;
+            const tiles = models.get(`bgdata/bg_${bg}_tilesZ`) ?? new Uint8Array();
+            const ground = new Ground(readWalkTiles(unzipRare(tiles)));
+            for (const { id: pin, kind, world, layer } of pins) {
+                const room = ground.roomAt([world[0], world[1], world[2]]);
+                const drawing = layers.filter(l => room !== undefined && l.rooms?.includes(room));
+                if (kind === 'calibration' || drawing.length === 0 || id === 'chicago') continue;
+                elsewhere.push(...(drawing.some(l => l.id === layer) ? [] : [`${id} ${pin}`]));
+            }
             const start = pins.find(p => p.id === 'entry_spawn' || p.id === 'spawn_alley');
             if (!start) throw new Error(`${id} has no entry pin`);
             /* "ref_" pins mark a room's middle, which can be a hole or a table */
@@ -403,6 +413,8 @@ describe.skipIf(!haveRom)('routes', () => {
                 .map(p => p.id);
             if (lost.length > 0) cutOff[id] = [...new Set(lost)];
         }
+        /* Chicago left out: its street pins are placed by hand, and two floors draw its stairs */
+        expect(elsewhere).toEqual([]);
         /* Deep Sea's halves are joined by teleports, which the waypoints don't cross */
         const { deep_sea: deepSea, ...others } = cutOff;
         expect(deepSea).toContain('pin_obj_1');
@@ -462,7 +474,7 @@ describe.skipIf(!haveRom)('item pictures', () => {
 describe.skipIf(!haveRom)('game text', () => {
     it("VALUES-03: names each item as the game's weapon table does, but where a mission renames it", () => {
         const { manifest, models } = extracted();
-        const names = readLangBank(models, 'gun');
+        const names = readLangBank(models, 'gun', 'E');
         const plain = (name: string) => name.trim().toLowerCase();
         const others = GUN_TABLE.flatMap(([weapon, , entry]) => {
             const item = manifest.items[PD_WEAPON_IDS[weapon] ?? '']?.name ?? '';

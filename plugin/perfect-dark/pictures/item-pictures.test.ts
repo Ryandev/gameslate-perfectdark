@@ -12,7 +12,6 @@ import { MODEL_FILES } from '../synthetic-defection.js';
 import { zipRare } from '../synthetic-rom.js';
 import { ITEM_MODELS } from './item-models.js';
 import { itemPictures } from './item-pictures.js';
-import { TEXTURE_DATA_ROM, TEXTURE_LIST_ROM } from './textures.js';
 
 /* one-texel textures, unpacked 32-bit colours: flags, then format 0, 1 x 1, method 1 */
 const packed = (r: number, g: number, b: number) => [0x00, 0x00, 0x10, 0x11, r, g, b, 255];
@@ -38,12 +37,15 @@ function textured(commands: readonly Command[], own: readonly number[] = []): Ui
     );
 }
 
+/* a made-up ROM: the table of textures, then the textures */
+const layout = { textureList: 0, textureData: 64 };
+
 describe('itemPictures', () => {
     it("draws each model in its textures: the ROM's by number, and the one it carries", () => {
-        const rom = new Uint8Array(TEXTURE_LIST_ROM + 64);
-        const list = new DataView(rom.buffer, TEXTURE_LIST_ROM);
+        const rom = new Uint8Array(256);
+        const list = new DataView(rom.buffer);
         [0, 8, 16].forEach((offset, i) => list.setUint32(i * 8, offset));
-        rom.set([...packed(250, 120, 60), ...packed(60, 120, 250)], TEXTURE_DATA_ROM);
+        rom.set([...packed(250, 120, 60), ...packed(60, 120, 250)], layout.textureData);
         const carried: Command[] = [
             [0xfd100000, 0x05000030],
             [0xf5880000, 0x00000000],
@@ -61,7 +63,7 @@ describe('itemPictures', () => {
             [60, 120, 250, 255],
             [150, 150, 150, 255],
         ];
-        for (const picture of itemPictures(rom, files)) {
+        for (const picture of itemPictures({ bytes: rom, layout }, files)) {
             if (picture.kind !== 'image') throw new Error('no image');
             const { id, pixels } = picture;
             const solid = pixels.findIndex((v, i) => i % 4 === 3 && v === 255) - 3;
@@ -72,13 +74,16 @@ describe('itemPictures', () => {
 
     it('draws a texture that comes with smaller copies half a texel over', () => {
         const drawn = (flags: number) => {
-            const rom = new Uint8Array(TEXTURE_LIST_ROM + 16);
-            new DataView(rom.buffer, TEXTURE_LIST_ROM).setUint32(8, 12);
+            const rom = new Uint8Array(256);
+            new DataView(rom.buffer).setUint32(8, 12);
             /* two texels, black and white */
             const texels = [0, 0, 0, 255, 255, 255, 255, 255];
-            rom.set([flags, 0x00, 0x20, 0x11, ...texels], TEXTURE_DATA_ROM);
+            rom.set([flags, 0x00, 0x20, 0x11, ...texels], layout.textureData);
             const model = zipRare(textured([[0xc0000002 | (2 << 18), 0]]));
-            const [first] = itemPictures(rom, new Map(MODEL_FILES.map(name => [name, model])));
+            const [first] = itemPictures(
+                { bytes: rom, layout },
+                new Map(MODEL_FILES.map(name => [name, model])),
+            );
             if (first?.kind !== 'image') throw new Error('no image');
             return first.pixels.join();
         };
