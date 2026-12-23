@@ -8,9 +8,10 @@ export type Command = readonly [number, number];
 export type SyntheticVertex = readonly [number, number, number, number, number, number];
 
 export interface SyntheticNode {
-    kind: 'root' | 'position' | 'toggle' | 'far' | 'near' | 'gun' | 'prop' | 'other';
-    /** root, position: which matrix it sets */
+    kind: 'root' | 'position' | 'held' | 'toggle' | 'far' | 'near' | 'gun' | 'prop' | 'other';
+    /** root, position, held: which matrix it sets; a position can set three */
     matrix?: number;
+    moreMatrices?: readonly [number, number];
     at?: readonly [number, number, number];
     part?: number;
     children?: readonly SyntheticNode[];
@@ -26,6 +27,7 @@ export interface SyntheticNode {
 const TYPES = {
     root: 1,
     position: 2,
+    held: 0x15,
     gun: 4,
     far: 8,
     near: 8,
@@ -146,7 +148,13 @@ export function syntheticModel(
         if (n.kind === 'root') v.setInt16(rodata + 2, n.matrix ?? -1);
         if (n.kind === 'position') {
             (n.at ?? [0, 0, 0]).forEach((c, i) => v.setFloat32(rodata + i * 4, c));
-            [n.matrix ?? -1, -1, -1].forEach((m, i) => v.setInt16(rodata + 0xe + i * 2, m));
+            [n.matrix ?? -1, ...(n.moreMatrices ?? [-1, -1])].forEach((m, i) =>
+                v.setInt16(rodata + 0xe + i * 2, m),
+            );
+        }
+        if (n.kind === 'held') {
+            (n.at ?? [0, 0, 0]).forEach((c, i) => v.setFloat32(rodata + i * 4, c));
+            v.setInt16(rodata + 0xc, n.matrix ?? -1);
         }
         if (n.kind === 'gun' || n.kind === 'prop') writeDrawing(n, rodata);
         return at;

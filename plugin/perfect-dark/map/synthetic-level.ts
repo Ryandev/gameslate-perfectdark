@@ -22,14 +22,41 @@ function concat(parts: readonly Uint8Array[]): Uint8Array {
 
 type Corner = readonly [x: number, y: number, z: number];
 
-/** A tiles file: each room a list of tiles, each tile its corners. */
-export function tilesFile(rooms: ReadonlyArray<ReadonlyArray<readonly Corner[]>>): Uint8Array {
+/** A tile's corners, and its GEOFLAG_* bits when the game's own characters walk by them. */
+export type SyntheticTile = readonly Corner[] | { corners: readonly Corner[]; flags: number };
+export const FLOOR = 0x0003;
+export const WALL = 0x0004;
+export const DEADLY = 0x4000;
+export const flagged = (corners: readonly Corner[], flags: number): SyntheticTile => ({
+    corners,
+    flags,
+});
+/** An upright wall from (x0, z0) to (x1, z1), from the height `low` to `high`. */
+export const wall = (
+    [x0, z0]: readonly [number, number],
+    [x1, z1]: readonly [number, number],
+    [low, high]: readonly [number, number] = [0, 300],
+): SyntheticTile =>
+    flagged(
+        [
+            [x0, low, z0],
+            [x1, low, z1],
+            [x1, high, z1],
+            [x0, high, z0],
+        ],
+        WALL,
+    );
+
+/** A tiles file: each room a list of tiles. */
+export function tilesFile(rooms: ReadonlyArray<readonly SyntheticTile[]>): Uint8Array {
     const bodies = rooms.map(tiles =>
         concat(
-            tiles.map(corners => {
+            tiles.map(tile => {
+                const { corners, flags } = 'corners' in tile ? tile : { corners: tile, flags: 0 };
                 const b = new Uint8Array(14 + corners.length * 6);
                 const v = new DataView(b.buffer);
                 b[1] = corners.length;
+                v.setUint16(2, flags);
                 corners.forEach(([x, y, z], k) => {
                     v.setInt16(14 + k * 6, x);
                     v.setInt16(16 + k * 6, y);
@@ -56,6 +83,38 @@ export function square(x: number, z: number, size: number, y = 0): Corner[] {
         [x + size, y, z + size],
         [x, y, z + size],
     ];
+}
+
+/** A waypoint: its pad's number and room, the neighbours' words, and its pad's other flags. */
+export interface SyntheticWaypoint {
+    pad: number;
+    room?: number;
+    padFlags?: number;
+    ways: readonly number[];
+}
+/** What a neighbour's word says besides its number. */
+export const DOWN_ONLY = 0x4000;
+export const FROM_ONLY = 0x8000;
+export const ON_LIFT = 0x0800;
+
+/** A pads file (integer pads) that also holds waypoints. */
+export function waypointsFile(
+    pads: readonly Corner[],
+    waypoints: readonly SyntheticWaypoint[],
+): Uint8Array {
+    const head = padsFile(pads);
+    const listsAt = head.length + (waypoints.length + 1) * 16;
+    const lists: number[] = [];
+    const table = waypoints.flatMap(({ pad, ways }) => {
+        const at = listsAt + lists.length * 4;
+        lists.push(...ways, -1);
+        return [pad, at, 0, 0];
+    });
+    const v = new DataView(head.buffer);
+    v.setUint32(0x08, head.length);
+    for (const { pad, room = 0, padFlags = 0 } of waypoints)
+        v.setUint32(v.getUint16(0x14 + 2 * pad), ((padFlags | 1) << 14) | (room << 4));
+    return concat([head, words([...table, -1, 0, 0, 0, ...lists])]);
 }
 
 /** A pads file: integer pads (PADFLAG_INTPOS) or float ones. */

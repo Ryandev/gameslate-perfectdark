@@ -60,6 +60,7 @@ export const TEXTURE_LIST_ROM = 0x1ff7ca0;
 const LIST_ENTRY_BYTES = 8;
 /* the header byte: zlib or not; how many sizes follow doesn't matter to the first one */
 const ZLIB_FLAG = 0x40;
+const SMALLER_COPIES_FLAG = 0x80;
 const MAX_TEXELS = 0x2000;
 /* how a non-zlib image is packed (TEXCOMPMETHOD_*) */
 const METHOD = {
@@ -352,6 +353,10 @@ export function decodeTexture(packed: Uint8Array): Texture {
     const bits = new BitReader(packed);
     return (bits.read(8) & ZLIB_FLAG) !== 0 ? readZlib(bits) : readPacked(bits);
 }
+
+/** Whether a packed texture has its smaller copies stored after it. */
+export const hasSmallerCopies = (packed: Uint8Array): boolean =>
+    ((packed[0] ?? 0) & SMALLER_COPIES_FLAG) !== 0;
 
 /** Texture number `id`'s packed bytes in the ROM. */
 export function packedTexture(rom: Uint8Array, id: number): Uint8Array {

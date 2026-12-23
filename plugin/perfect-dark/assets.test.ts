@@ -80,9 +80,10 @@ describe('perfectDarkExtractor', () => {
         for (const o of outputs) expect(AssetOutputSchema.parse(o)).toEqual(o);
         expect(outputs.map(o => [o.kind, o.id])).toEqual([
             ['floorplan', 'ame-main'],
+            ['nav', 'defection-ame-main'],
             ['location', 'defection'],
         ]);
-        const location = outputs[1]?.kind === 'location' ? outputs[1].location : undefined;
+        const location = outputs[2]?.kind === 'location' ? outputs[2].location : undefined;
         const stage = PD_OBJECTIVE_TEXT.defection;
         expect(location?.name).toBe(stage?.name);
         expect(location?.objectives).toEqual(

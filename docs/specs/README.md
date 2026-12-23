@@ -29,3 +29,4 @@ when)`. The prefix is capital letters only: the trace reads no `PD-01`, and find
 | `skins.md`    | Perfect Dark's look                                |
 | `pickups.md`  | what lies in a mission to pick up (PICKUPS)        |
 | `pictures.md` | the Inventory's pictures (INVPICS)                 |
+| `routes.md`   | the Map's walkable routes (ROUTES)                 |

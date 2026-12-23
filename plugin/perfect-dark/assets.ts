@@ -5,22 +5,24 @@ import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { CHICAGO_STREET_LANDMARKS, CHICAGO_STREET_LAYER } from './data/chicago-landmarks.js';
 import { STAGES, type Stage } from './data/stages.js';
 import { extractBackground, type Background } from './map/background.js';
-import { readPads, readTiles } from './map/level-files.js';
+import { readPads, readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
 import { stageMap } from './map/location.js';
 import { pickupPins } from './map/pickup-pins.js';
 import { extractStagePins, toWorld } from './map/pins.js';
 import { placeLandmarks } from './map/placed-landmarks.js';
 import { readStageSetup } from './map/setup.js';
+import { stageNavs } from './nav/graph.js';
+import { Ground } from './nav/ground.js';
 import type { StageObjectiveText } from './objective-text-types.js';
 import { itemPictures } from './pictures/item-pictures.js';
 import { PD_NTSC_FINAL, readFileTable, readLangBank, unzipRare } from './rom-files.js';
 
 /*
  * Each stage's map and objectives, built from the player's own NTSC 1.1 ROM on their PC: the
- * floor plans traced from its tiles, the pins placed on its pads by its setup file, and the
- * objectives in the game's own text. One more asset draws the Inventory's pictures. None of it is committed: the registry carries the stages
- * with their objectives numbered ("Objective 1"), and this location replaces them
- * (mergeLocalManifest).
+ * floor plans traced from its tiles, the pins placed on its pads by its setup file, the walk graphs
+ * from the waypoints its characters use, and the objectives in the game's own text. One more asset
+ * draws the Inventory's pictures. None of it is committed: the registry carries the stages with
+ * their objectives numbered ("Objective 1"), and this location replaces them (mergeLocalManifest).
  */
 
 /* Perfect Dark's game code in any region (NPDE US, NPDP Europe, NPDJ Japan) */
@@ -128,7 +130,8 @@ function buildStage(
         ? PD_OBJECTIVE_TEXT[stage.locId]
         : undefined;
     const objectives = text ? stageObjectives(text, bankOf) : [];
-    const pads = readPads(unpacked(`bgdata/bg_${stage.padCode}_padsZ`));
+    const padFile = unpacked(`bgdata/bg_${stage.padCode}_padsZ`);
+    const pads = readPads(padFile);
     const setup = readStageSetup(unpacked(`Usetup${stage.setupCode}Z`));
     const labels = new Map(objectives.map(o => [o.id, o.label]));
     const pins = extractStagePins(setup, bgi, { pads, roomCount: bgi.roomCount }, labels);
@@ -145,6 +148,12 @@ function buildStage(
         pickups: pickupPins(stage, setup, pads),
         placed,
     });
+    const navs = stageNavs(
+        map.layers,
+        new Ground(readWalkTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`))),
+        readWaypoints(padFile),
+        map.layers.flatMap(l => l.landmarks.map(pin => pin.world)),
+    );
     const location = {
         name: stage.title,
         act: stage.act,
@@ -158,6 +167,7 @@ function buildStage(
             id: d.id,
             drawing: d.drawing,
         })),
+        ...[...navs].map(([layer, graph]): AssetOutput => ({ kind: 'nav', id: layer, graph })),
         { kind: 'location', id: stage.locId, location },
     ];
 }

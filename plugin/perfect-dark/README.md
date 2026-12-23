@@ -32,7 +32,7 @@ map:
         pointsOfInterest: false
         autoHideCollected: false
         customNotes: true
-        wayfinding: false
+        wayfinding: true
 panels:
     vitals: [health, shield]
     inventory:
@@ -63,6 +63,7 @@ panels:
 
 ## Map
 
+- **Routes** (`nav/`): each stage's walk graphs come from the pads file's waypoints, the points the game's own characters walk by. The floor tiles are cut into areas by which waypoints someone standing there can walk straight to (`ground.ts`: no wall between, no step over 50 units), so a route leaves for the best of them, follows the waypoints and leaves the last for the pin.
 - **Geometry & Camera**: Multi-floor vector schematic floorplans (`multi_floor`) across solo missions, with pan/zoom and two-finger 2D rotation.
 - **Live Entities**: Joanna's live 3D position, heading (`vv_theta`), and active room ID (`prop->rooms` / `floorroom`), plus live guards, Skedar, allies (Elvis, Carrington, Jonathan, Dr. Caroll), and civilians read from `g_ChrSlots` (excluding dead, hidden, and cloaked characters, and filtered to the active floor via `roomId`).
 - **Pins**: Mission objectives, exits, the stage start, enemy spawn points, and custom player map notes.
@@ -73,7 +74,7 @@ panels:
 - **Vitals**: Health and shield meters (`SHOOTER_METERS`), plus current Agent / Special Agent / Perfect Agent difficulty.
 - **Inventory**: Full weapon, classic weapon, keycard, disguise, and mission gadget catalogue (`readGunheld` + `player.weapons`), with currently equipped item highlighted.
 - **Pictures** (`pictures/`): the game has no flat icons, so the asset step draws the 3D model its own inventory menu turns for each item, from the player's ROM: the model file, its textures, the menu's tilt and light, and the parts it hides (`item-models.ts`; the magazine in the air, the muzzle flash, the Falcon 2's other fittings). Drawn at 128 px, seen straight on; near-black guns are lightened so they show on the app's navy (`liftDark`). It is one asset, about a minute's work.
-- **Ammo**: a count for each type Joanna has rounds of or carries a weapon for (an empty gun reads 0), the rounds loaded in her hands included, as the game's own total counts them (`bgunGetAmmoCount`, `bondgun.c`; `ammo.ts`). It is one number, where the game's screen shows the magazine and the reserve apart. The Comms Rider, Tracer Bug and Target Amplifier share one count in the game, shown as "Gadgets to Place". The Devastator's rounds, which the SuperDragon's launcher fires too, are "Launcher Rounds".
+- **Ammo**: a count for each type Joanna has rounds of or carries a weapon for (an empty gun reads 0), the rounds loaded in her hands included, as the game's own total counts them (`bgunGetAmmoCount`, `bondgun.c`; `ammo.ts`). It is one number, where the game's screen shows the magazine and the reserve apart. The Comms Rider, Tracer Bug and Target Amplifier share one count in the game, shown as "Gadgets to Place". The cloaking device's time is "Cloak Seconds", rounded up as the game's quick menu writes it. The Devastator's rounds, which the SuperDragon's launcher fires too, are "Launcher Rounds".
 - **Look**: the app takes the game's blue menu palette (`g_MenuColours[1]`, `theme.ts`): the dialog body's navy, the cyan inner border for what's picked, and the outer border's blue down to the title bar's navy for the pages.
 - **Ref, read like the game's manual** (`manual.ts`, `manual-text.ts`, the Nintendo 64 release): a Backstory, The Story So Far (one part per campaign mission, each opening once the loaded save has that mission complete on any difficulty, solo or co-op), the Characters and Enemies (each named once the mission they are met in is complete; those in Joanna's first briefing and dataDyne's guards from the start), and How to Play (the N64 controller's default layout, Control Style 1.1, and the weapons' second functions). The save is `g_GameFile` (`filemgr.c`): a best time on any difficulty, or a co-op completion bit, marks a mission complete (`readMissionsDone`, `source.ts`; offsets probed with `tools/perfect-dark/probe-pd.c` on 2026-12-22, PAL and NTSC alike). A run finished with cheats on or in Perfect Dark mode doesn't count, as in the game's own menus (`endscreen.c`). It is read once an agent is chosen: until then, at power-on and after "Change Agent", the game holds a blank save (`isSaveChosen`, `source.ts`).
 - **Missions, Reference & AI**: Live per-difficulty stage objective statuses (`incomplete`, `complete`, `failed`), difficulty & field-gadget quick reference, live state facts (`describeState`), gadget-specific AI prompt chips, and 98 curated 3-tier stage hints.
@@ -103,8 +104,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Tracer Bug.
 - **Not shown:** the Inventory's pictures until the player builds "Inventory pictures" from the
   cog; a player who built the maps before 0.5.9 builds again for them.
-- **Not shown:** the cloaking device's time left: the game keeps it as an ammo count in ticks, and the Ammo counts leave it out (`ammo.ts`).
-- **Not shown:** the map has no wayfinding routes, and other players (co-op, counter-operative, Combat Simulator) aren't on it (front matter: `wayfinding: false`, `rivalsOrPlayers: none`).
+- **Not shown:** other players (co-op, counter-operative, Combat Simulator) aren't on the map (front matter: `rivalsOrPlayers: none`).
+- **Not shown:** a route doesn't know the doors: it goes through a locked one without saying what opens it (`nav/graph.ts`).
+- **Not shown:** in Deep Sea, a walkable route past a teleport: the game's waypoints stop at each, so the line there is straight. So it is to a pin with no ground within 240 units: Infiltration's second objective, Escape's fifth, Skedar Ruins' fifth and two of its enemies.
+- **Not shown:** walkable routes until the player builds the maps again, for maps built before 0.5.10.
 - **Not shown:** the Ref manual's story past the Backstory until an agent is chosen (at power-on
   and after "Change Agent"): the gated parts, characters and enemies are a "?" with a Reveal
   there. A mission finished with cheats on or in Perfect Dark mode doesn't open its part
@@ -114,9 +117,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Verification
 
-- Item names: on 2026-12-23, read from the NTSC 1.1 ROM's gun names and each mission's setup file (its text overrides). "De Vries' Necklace" and "Hammer" are ours: the game writes "Necklace" and has no name for the other. Not compared with a running game's menu.
+- Routes: on 2026-12-23, over every stage of the real ROM: the core's own planner drew routes from the entry to the objective pins of Chicago, Investigation, the G5 Building, the Villa, Skedar Ruins and Deep Sea, looked at over the floors; about 95% of their stretches are a straight walk over the ground with no wall between, and the rest are the game's own ways through doorways and up lifts. Not walked in a running game.
+- Item names: on 2026-12-23, read from the NTSC 1.1 ROM's gun names and each mission's setup file (its text overrides). "De Vries' Necklace" and "Hammer" are ours: the game writes "Necklace" and has no name for the other. "Presidential Scanner" is how Crash Site's text has it (the gun table: "President Scanner"), and Defense calls the briefcase "Sensitive info". Not compared with a running game's menu.
 - Item pictures: on 2026-12-23, all 75 looked at large and at 32 px; every bank texture not packed with zlib (616) unpacked the same by the decompilation's own C. Not compared with the menu of a running game, and not seen in the app with the plugin installed.
 - The save: on 2026-12-23, `pd.pal.x86_64` on the dev machine with a new agent: from power-on through the file select, the Institute, its pause menu and "Change Agent", the plugin's rule for a chosen save matched what the game's menus showed at each step.
 - Pickups: on 2026-12-23, `pd.pal.x86_64` on the dev machine, with Joanna moved onto them: Defection's and Investigation's shield, weapons and ammo each ticked as the shield bar or ammo count rose; in Skedar Ruins a crate broken by gunfire left its Mauler's pin, which ticked as the game said "Picked up a Mauler"; Rescue on Perfect Agent had one of the five disguises; Extraction's rocket launchers lay where the Agent pins are. The pickups of the PAL and NTSC setup files are the same in every stage. Not seen in a running game: a pickup destroyed, Escape's Autosurgeon and the G5 Building's N-Bomb present, and the hidden guns of Skedar Ruins and Investigation appearing.
-- Ammo: on 2026-12-23, `pd.pal.x86_64` on the dev machine, Defection: the count fell by three with three shots and held through a reload, equal each time to the magazine plus the reserve on the game's screen; which weapon uses which ammo matched the running game's `g_Weapons`.
+- Ammo: on 2026-12-23, `pd.pal.x86_64` on the dev machine, Defection: the count fell by three with three shots and held through a reload, equal each time to the magazine plus the reserve on the game's screen; which weapon uses which ammo matched the running game's `g_Weapons`. The cloaking device's seconds are from the source (`activemenu.c`), not watched in a game.
 - Verified live on ChimeraOS (`pd.pal.x86_64` and `pd.x86_64`) and covered by unit/demo checks (`source.test.ts`, `live.test.ts`, the core's `yarn ui:demo`).

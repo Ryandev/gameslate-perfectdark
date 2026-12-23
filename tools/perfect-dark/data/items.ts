@@ -80,7 +80,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
     keycard_7: { name: 'Lift Key Card', category: 'key_item' },
     keycard_8: { name: 'Office Key Card', category: 'key_item' },
     suitcase: { name: 'Suitcase', category: 'key_item' },
-    briefcase: { name: 'Sensitive Info', category: 'key_item' },
+    briefcase: { name: 'Briefcase', category: 'key_item' },
     shield_tech: { name: 'Shield Tech Item', category: 'key_item' },
     necklace: { name: "De Vries' Necklace", category: 'key_item' },
     hammer: { name: 'Hammer', category: 'key_item' },

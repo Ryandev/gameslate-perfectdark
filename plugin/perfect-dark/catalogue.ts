@@ -82,7 +82,7 @@ const WEAPONS_AND_ITEMS: ReadonlyArray<readonly [string, string, string]> = [
     ['keycard_7', 'Lift Key Card', 'key'],
     ['keycard_8', 'Office Key Card', 'key'],
     ['suitcase', 'Suitcase', 'item'],
-    ['briefcase', 'Sensitive Info', 'item'],
+    ['briefcase', 'Briefcase', 'item'],
     ['shield_tech', 'Shield Tech Item', 'item'],
     ['necklace', "De Vries' Necklace", 'item'],
     ['hammer', 'Hammer', 'item'],

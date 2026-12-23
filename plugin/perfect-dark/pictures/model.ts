@@ -246,6 +246,7 @@ class ListReader {
             matrices: ReadonlyMap<number, Axis>;
             ownTextures: ReadonlyMap<number, OwnTexture>;
             pose: Rotation;
+            hasSmallerCopies: (texture: number) => boolean;
         },
     ) {}
 
@@ -318,10 +319,12 @@ class ListReader {
 
     private bankTexture(w0: number, w1: number): void {
         this.own = null;
-        this.origin = ((w0 >>> 18) & 3) === 2 ? HALF_TEXEL : 0;
+        const id = w1 & 0xfff;
+        /* the game leaves the half texel out for a texture that comes with smaller copies */
+        this.origin = ((w0 >>> 18) & 3) === 2 && !this.scene.hasSmallerCopies(id) ? HALF_TEXEL : 0;
         this.material = {
             ...this.material,
-            texture: { from: 'bank', id: w1 & 0xfff },
+            texture: { from: 'bank', id },
             wrapS: TILE_WRAPS[(w0 >>> 22) & 3] ?? 'repeat',
             wrapT: TILE_WRAPS[(w0 >>> 20) & 3] ?? 'repeat',
         };
@@ -433,11 +436,20 @@ class ListReader {
 
 const TILE_WRAPS: readonly Wrap[] = ['repeat', 'clamp', 'mirror'];
 
+/** The numbers of the parts a model names. */
+export const modelParts = (bytes: Uint8Array): number[] => [...new ModelFile(bytes).parts().keys()];
+
+interface ModelView {
+    pose: Rotation;
+    hiddenParts: readonly number[];
+    hasSmallerCopies: (texture: number) => boolean;
+}
+
 /** The faces of a model in its rest pose, turned by `pose`, in the order the game draws them.
- * Parts numbered in `hiddenParts` are left out. */
+ * Parts numbered in `hiddenParts` are left out; `hasSmallerCopies` is asked by texture number. */
 export function readModelFaces(
     bytes: Uint8Array,
-    { pose, hiddenParts }: { pose: Rotation; hiddenParts: readonly number[] },
+    { pose, hiddenParts, hasSmallerCopies }: ModelView,
 ): Face[] {
     const file = new ModelFile(bytes);
     const parts = file.parts();
@@ -447,7 +459,12 @@ export function readModelFaces(
         if (node !== undefined) hidden.add(node);
     }
     const { matrices, lists } = walk(file, hidden);
-    const reader = new ListReader(file, { matrices, ownTextures: file.ownTextures(), pose });
+    const reader = new ListReader(file, {
+        matrices,
+        ownTextures: file.ownTextures(),
+        pose,
+        hasSmallerCopies,
+    });
     for (const node of lists) reader.draw(node);
     return reader.faces;
 }

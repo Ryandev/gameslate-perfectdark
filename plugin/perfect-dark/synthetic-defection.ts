@@ -7,12 +7,14 @@ import {
     destroyObject,
     endObjective,
     enterRoom,
-    padsFile,
+    flagged,
+    FLOOR,
     placedObject,
     setupFile,
     square,
     tag,
     tilesFile,
+    waypointsFile,
 } from './map/synthetic-level.js';
 import { langBank, syntheticPdRom, zipRare } from './synthetic-rom.js';
 
@@ -31,16 +33,24 @@ export function defectionLevel(): Map<string, Uint8Array> {
     return new Map([
         [
             'bgdata/bg_ame_tilesZ',
-            zipRare(tilesFile([[square(0, 0, 200)], [square(400, 0, 200)], [square(800, 0, 200)]])),
+            zipRare(tilesFile([0, 400, 800].map(x => [flagged(square(x, 0, 200), FLOOR)]))),
         ],
         [
             'bgdata/bg_ame_padsZ',
             zipRare(
-                padsFile([
-                    [100, 0, 100],
-                    [500, 0, 100],
-                    [900, 0, 300],
-                ]),
+                waypointsFile(
+                    [
+                        [100, 0, 100],
+                        [500, 0, 100],
+                        [900, 0, 300],
+                        [900, 0, 100],
+                    ],
+                    [
+                        { pad: 0, room: 0, ways: [1] },
+                        { pad: 1, room: 1, ways: [0, 2] },
+                        { pad: 3, room: 2, ways: [1] },
+                    ],
+                ),
             ),
         ],
         [
@@ -65,11 +75,11 @@ export function defectionLevel(): Map<string, Uint8Array> {
     ]);
 }
 
-/* Made-up text at the entries each stage's objectives name, in their banks. */
 /** The items' model files, each a strip of its own colour in the made-up ROM. */
 export const MODEL_FILES = [...new Set(Object.values(ITEM_MODELS).map(m => m.file))];
 export const modelColour = (i: number) => [255, 100 + i, 200 - i, 255] as const;
 
+/** The ROM, with made-up text at the entries each stage's objectives name, in their banks. */
 export function romWithMadeUpText(version = 1, level = defectionLevel()): Uint8Array {
     const banks = new Map<string, Array<string | null>>();
     for (const stage of Object.values(PD_OBJECTIVE_TEXT)) {

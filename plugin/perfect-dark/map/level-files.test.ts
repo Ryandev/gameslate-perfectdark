@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { readPads, readTiles } from './level-files.js';
-import { padsFile, square, tilesFile } from './synthetic-level.js';
+import { readPads, readTiles, readWalkTiles, readWaypoints } from './level-files.js';
+import {
+    DEADLY,
+    DOWN_ONLY,
+    flagged,
+    FLOOR,
+    FROM_ONLY,
+    ON_LIFT,
+    padsFile,
+    square,
+    tilesFile,
+    wall,
+    waypointsFile,
+} from './synthetic-level.js';
 
 describe('readTiles', () => {
     it("reads each room's tiles by room number, rooms without tiles included", () => {
@@ -40,6 +52,52 @@ describe('readTiles', () => {
         bad[12] = 1;
         expect(() => readTiles(bad)).toThrow('room 0: tile type 1 at 0xc');
         expect(() => readTiles(b.subarray(0, b.length - 2))).toThrow('runs off the end');
+    });
+});
+
+describe('readWalkTiles', () => {
+    it('tells ground from walls, and neither from a floor that kills', () => {
+        const floor = square(0, 0, 10);
+        const rooms = readWalkTiles(
+            tilesFile([
+                [flagged(floor, FLOOR), flagged(floor, 0x0001), wall([0, 0], [10, 0])],
+                [flagged(floor, FLOOR | DEADLY), flagged(floor, 0x0008)],
+            ]),
+        );
+        expect(rooms.map(tiles => tiles.map(t => t.kind))).toEqual([
+            ['floor', 'floor', 'wall'],
+            ['other', 'other'],
+        ]);
+    });
+});
+
+describe('readWaypoints', () => {
+    const PADS = [
+        [1, 2, 3],
+        [10, 20, 30],
+        [100, 200, 300],
+    ] as const;
+
+    it('reads where each stands, its room, its lift, and the ways on that can be taken', () => {
+        const file = waypointsFile(PADS, [
+            { pad: 2, room: 5, ways: [1 | DOWN_ONLY] },
+            { pad: 0, room: 0x3ff, padFlags: ON_LIFT, ways: [0 | FROM_ONLY, 1] },
+        ]);
+        expect(readWaypoints(file)).toEqual([
+            { at: [100, 200, 300], room: 5, lift: false, ways: [{ to: 1, drop: true }] },
+            { at: [1, 2, 3], room: 0x3ff, lift: true, ways: [{ to: 1, drop: false }] },
+        ]);
+    });
+
+    it('reads none from a file without any, and refuses a pad or a way that is not there', () => {
+        expect(readWaypoints(padsFile(PADS))).toEqual([]);
+        expect(() => readWaypoints(waypointsFile(PADS, [{ pad: 0, ways: [3] }]))).toThrow(
+            'waypoint 0 leads to no waypoint 3',
+        );
+        const file = waypointsFile(PADS, [{ pad: 0, ways: [] }]);
+        const view = new DataView(file.buffer);
+        view.setUint32(view.getUint32(8), 9);
+        expect(() => readWaypoints(file)).toThrow('waypoint 0 stands on no pad 9');
     });
 });
 

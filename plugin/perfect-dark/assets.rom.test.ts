@@ -9,16 +9,21 @@ import {
     worldToMapPoint,
     type AssetOutput,
     type GameManifest,
+    type MapLandmark,
     type InputFile,
+    type NavGraph,
+    navGraphProblems,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { findLocalEnv } from '../../tools/local-env.mjs';
 import { perfectDarkExtractor } from './assets.js';
-import { PD_SOLO_STAGE_IDS } from './ids.js';
+import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
+import { areasAt, way } from './nav/find-way.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
-import { readModelFaces } from './pictures/model.js';
-import { readFileTable, unzipRare } from './rom-files.js';
+import { modelParts, readModelFaces } from './pictures/model.js';
+import { GUN_TABLE } from './gun-table.js';
+import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
 import { readRom } from '../rom.js';
 
 /*
@@ -45,6 +50,7 @@ interface Extracted {
     manifest: GameManifest;
     floorplans: Set<string>;
     pictures: Map<string, Image>;
+    navs: Record<string, NavGraph>;
     models: Map<string, Uint8Array>;
 }
 let cache: Extracted | undefined;
@@ -61,9 +67,11 @@ function extracted(): Extracted {
     const locations: Record<string, unknown> = {};
     const floorplans = new Set<string>();
     const pictures = new Map<string, Image>();
+    const navs: Record<string, NavGraph> = {};
     for (const { id } of ex.listAssets([input], 'files').assets) {
         for (const out of ex.buildAsset(id, [input])) {
             if (out.kind === 'location') locations[out.id] = out.location;
+            else if (out.kind === 'nav') navs[out.id] = out.graph;
             else if (out.kind === 'image') pictures.set(out.id, out);
             else if (out.kind === 'floorplan') floorplans.add(`${LOCAL_BASE}/maps/${out.id}.svg`);
         }
@@ -76,6 +84,7 @@ function extracted(): Extracted {
         manifest: mergeLocalManifest(registry, local, LOCAL_BASE),
         floorplans,
         pictures,
+        navs,
         models: readFileTable(readRom(input)),
     };
     return cache;
@@ -361,6 +370,47 @@ describe.skipIf(!haveRom)('pickups', () => {
     });
 });
 
+describe.skipIf(!haveRom)('routes', () => {
+    it('ROUTES-01: leads from where Joanna starts to the pins of every stage', () => {
+        const { manifest, navs } = extracted();
+        const cutOff: Record<string, string[]> = {};
+        for (const id of PD_SOLO_STAGE_IDS) {
+            const layers = manifest.locations[id]?.map?.layers ?? [];
+            const graphs = Object.fromEntries(
+                layers.map(l => [
+                    l.id,
+                    navs[l.id] ?? { schemaVersion: 1 as const, areas: [], links: [] },
+                ]),
+            );
+            expect(navGraphProblems(graphs), id).toEqual([]);
+            const pins = layers.flatMap(l => l.landmarks);
+            const start = pins.find(p => p.id === 'entry_spawn' || p.id === 'spawn_alley');
+            if (!start) throw new Error(`${id} has no entry pin`);
+            /* the entry and a pin can each be over ground on more than one layer */
+            const spots = (world: MapLandmark['world']) =>
+                layers
+                    .filter(l => areasAt(graphs, l.id, world).length > 0)
+                    .map(l => [l.id, world] as const);
+            const leadsTo = (world: MapLandmark['world']) =>
+                spots(start.world).some(from => spots(world).some(to => way(graphs, from, to)));
+            /* "ref_" pins mark a room's middle, which can be a hole or a table */
+            const lost = pins
+                .filter(p => !p.id.startsWith('ref_') && !leadsTo(p.world))
+                .map(p => p.id);
+            if (lost.length > 0) cutOff[id] = [...new Set(lost)];
+        }
+        /* Deep Sea's halves are joined by teleports, which the waypoints don't cross */
+        const { deep_sea: deepSea, ...others } = cutOff;
+        expect(deepSea).toContain('pin_obj_1');
+        /* these stand further from any ground than a pin's looked round for some */
+        expect(others).toEqual({
+            infiltration: ['pin_obj_1'],
+            escape: ['pin_obj_4'],
+            skedar_ruins: ['pin_obj_4', 'enemy_21', 'enemy_22'],
+        });
+    }, 120_000);
+});
+
 describe.skipIf(!haveRom)('item pictures', () => {
     it('INVPICS-01: draws every item, each different from every item of another model', () => {
         const { pictures } = extracted();
@@ -388,13 +438,31 @@ describe.skipIf(!haveRom)('item pictures', () => {
             if (!model.hidden) continue;
             const file = unzipRare(models.get(model.file) ?? new Uint8Array());
             const count = (hiddenParts: readonly number[]) =>
-                readModelFaces(file, { pose: poseOf(model), hiddenParts }).length;
+                readModelFaces(file, {
+                    pose: poseOf(model),
+                    hiddenParts,
+                    hasSmallerCopies: () => false,
+                }).length;
+            for (const part of model.hidden)
+                expect(modelParts(file), `${id} part ${part}`).toContain(part);
             expect(count(model.hidden), id).toBeLessThan(count([]));
         }
     });
 });
 
 describe.skipIf(!haveRom)('game text', () => {
+    it("VALUES-03: names each item as the game's weapon table does, but where a mission renames it", () => {
+        const { manifest, models } = extracted();
+        const names = readLangBank(models, 'gun');
+        const plain = (name: string) => name.trim().toLowerCase();
+        const others = GUN_TABLE.flatMap(([weapon, , entry]) => {
+            const item = manifest.items[PD_WEAPON_IDS[weapon] ?? '']?.name ?? '';
+            const theirs = names[entry] ?? '';
+            return plain(theirs) === plain(item) ? [] : [[item, theirs.trim()]];
+        });
+        expect(others).toEqual([]);
+    });
+
     it("labels the objectives with the ROM's text and the pins by number", () => {
         const { manifest } = extracted();
         const defection = manifest.locations.defection;

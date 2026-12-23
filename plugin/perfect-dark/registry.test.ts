@@ -53,11 +53,12 @@ describe('stages and objectives', () => {
         for (const { id, label } of pdPack.catalogue.items) expect(items[id]?.name, id).toBe(label);
         const named = (id: string) => items[id]?.name;
         /* the ones a mission's setup file or the gun table names, by weapon number */
-        expect([0x36, 0x37, 0x3b, 0x3d].map(n => named(PD_WEAPON_IDS[n] ?? ''))).toEqual([
+        expect([0x36, 0x37, 0x3b, 0x3d, 0x57].map(n => named(PD_WEAPON_IDS[n] ?? ''))).toEqual([
             'Data Uplink / Reprogrammer',
             'R-Tracker',
             'Explosives',
             'Comms Rider',
+            'Briefcase',
         ]);
         expect(
             [0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c].map(n =>

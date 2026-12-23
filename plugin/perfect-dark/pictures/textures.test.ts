@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { zipRare } from '../synthetic-rom.js';
 import {
     decodeTexture,
+    hasSmallerCopies,
     packedTexture,
     readOwnTexture,
     TEXTURE_DATA_ROM,
@@ -218,6 +219,15 @@ describe('texelColour', () => {
     );
 });
 
+it('hasSmallerCopies reads the top bit of the first byte', () => {
+    expect([0x80, 0xc3, 0x40, 0x03].map(b => hasSmallerCopies(Uint8Array.of(b)))).toEqual([
+        true,
+        true,
+        false,
+        false,
+    ]);
+});
+
 describe('packedTexture', () => {
     it("finds a texture between its own offset and the next, under the entry's top byte", () => {
         const rom = new Uint8Array(TEXTURE_LIST_ROM + 64);
@@ -252,11 +262,61 @@ describe('readOwnTexture', () => {
         expect(() => readOwnTexture(file, { ...small, paletteAt: null })).toThrow('no colours');
     });
 
+    /* one odd-sized row each, then a second whose words are swapped: 3 texels of 4, 8 or 16 bits */
+    it.each([
+        [0, 2, 'rgba16', 16],
+        [3, 0, 'ia4', 4],
+        [3, 1, 'ia8', 8],
+        [3, 2, 'ia16', 16],
+        [4, 0, 'i4', 4],
+        [4, 1, 'i8', 8],
+    ] as const)('reads format %i at depth %i as %s', (format, depth, name, bits) => {
+        const file = new Uint8Array(16);
+        const values = [1, 9, 6, 14, 3, 11].map(v =>
+            bits === 4 ? v : v * (bits === 8 ? 17 : 4369),
+        );
+        values.forEach((v, i) => {
+            const [x, y] = [i % 3, Math.floor(i / 3)];
+            const at = y * 8 + (Math.floor((x * bits) / 8) ^ (y * 4));
+            if (bits === 16) file.set([v >> 8, v & 255], at);
+            else if (bits === 8) file[at] = v;
+            else file[at] = (file[at] ?? 0) | (x % 2 === 0 ? v << 4 : v);
+        });
+        const image = readOwnTexture(file, {
+            at: 0,
+            width: 3,
+            height: 2,
+            format,
+            depth,
+            paletteAt: null,
+        });
+        expect(texels(image.rgba)).toEqual(values.map(v => [...texelColour(name, v)]));
+    });
+
+    it('reads whole-byte indices, and grey ones, through the palette', () => {
+        const file = new Uint8Array(32);
+        file.set([1, 0], 0);
+        file.set([0x40, 0xff, 0x80, 0x20], 8);
+        const small = { at: 0, width: 2, height: 1, paletteAt: 8 };
+        const grey = [
+            [0x80, 0x80, 0x80, 0x20],
+            [0x40, 0x40, 0x40, 0xff],
+        ];
+        expect(texels(readOwnTexture(file, { ...small, format: 2, depth: 1 }).rgba)).toEqual(grey);
+        const coloured = readOwnTexture(file, { ...small, format: 0, depth: 1 });
+        expect(texels(coloured.rgba)).toEqual(
+            [0x8020, 0x40ff].map(v => [...texelColour('rgba16', v)]),
+        );
+        file[0] = 0x10;
+        expect(texels(readOwnTexture(file, { ...small, format: 2, depth: 0 }).rgba)).toEqual(grey);
+    });
+
     it('refuses one past the end of the file, or in a format the console has not', () => {
         const file = new Uint8Array(16);
         expect(() => readOwnTexture(file, { ...own, format: 4, depth: 1 })).toThrow('runs off');
         expect(() => readOwnTexture(file, { ...own, format: 1, depth: 1 })).toThrow(
             'no texture format',
         );
+        expect(() => readOwnTexture(file, { ...own, format: 0, depth: 3 })).toThrow('32-bit');
     });
 });

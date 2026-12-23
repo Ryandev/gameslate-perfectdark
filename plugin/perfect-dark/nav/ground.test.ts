@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { readWalkTiles } from '../map/level-files.js';
+import {
+    flagged,
+    FLOOR,
+    square,
+    tilesFile,
+    wall,
+    type SyntheticTile,
+} from '../map/synthetic-level.js';
+import { Ground } from './ground.js';
+
+const ground = (...tiles: SyntheticTile[]) => new Ground(readWalkTiles(tilesFile([tiles])));
+const floor = (x: number, z: number, size: number, y = 0) => flagged(square(x, z, size, y), FLOOR);
+/** A ramp 200 wide from (0, 0) up to (length, height). */
+const ramp = (length: number, height: number) =>
+    flagged(
+        [
+            [0, 0, 0],
+            [length, height, 0],
+            [length, height, 200],
+            [0, 0, 200],
+        ],
+        FLOOR,
+    );
+const across = (g: Ground, toX = 700, toY = 0) => g.canWalk([50, 0, 100], [toX, toY, 100]);
+
+describe('Ground', () => {
+    it('finds the highest floor in reach under a point, and its height on a slope', () => {
+        const g = ground(ramp(400, 200), floor(0, 0, 400, -300));
+        expect(g.under([200, 110, 100], 10, 500)?.height).toBeCloseTo(100, 5);
+        /* out of reach above, the floor below; out of reach of both, none */
+        expect(g.under([200, 0, 100], 50, 500)?.height).toBeCloseTo(-300, 5);
+        expect(g.under([200, 0, 100], 50, 100)).toBeNull();
+        expect(g.under([500, 0, 100], 500, 500)).toBeNull();
+        expect(g.tiles[0]?.middle).toEqual([200, 100, 100]);
+    });
+
+    it('walks over floors that meet, a crack, a stair and a ramp', () => {
+        expect(across(ground(floor(0, 0, 400), floor(400, 0, 400)))).toBe(true);
+        expect(across(ground(floor(0, 0, 400), floor(415, 0, 400)))).toBe(true);
+        expect(across(ground(floor(0, 0, 400), floor(400, 0, 400, 40)), 700, 40)).toBe(true);
+        expect(across(ground(ramp(700, 500)), 650, 464)).toBe(true);
+    });
+
+    it('stops at a gap, a ledge up, a drop, and on another floor than the one meant', () => {
+        expect(across(ground(floor(0, 0, 400), floor(460, 0, 400)))).toBe(false);
+        expect(across(ground(floor(0, 0, 400), floor(400, 0, 400, 90)), 700, 90)).toBe(false);
+        expect(across(ground(floor(0, 0, 400), floor(400, 0, 400, -90)), 700, -90)).toBe(false);
+        expect(across(ground(floor(0, 0, 800)), 700, 200)).toBe(false);
+    });
+
+    it('stops at a wall in the way, not at a kerb, a lintel or a wall it passes beside', () => {
+        const withWall = (w: SyntheticTile) => across(ground(floor(0, 0, 800), w));
+        expect(withWall(wall([400, 0], [400, 200]))).toBe(false);
+        expect(withWall(wall([400, 0], [400, 200], [0, 40]))).toBe(true);
+        expect(withWall(wall([400, 0], [400, 200], [200, 300]))).toBe(true);
+        /* where a stride ends on it, and where two walls meet */
+        expect(withWall(wall([350, 0], [350, 200]))).toBe(false);
+        const met = ground(
+            floor(0, 0, 800),
+            wall([400, 0], [400, 100]),
+            wall([400, 100], [400, 200]),
+        );
+        expect(across(met)).toBe(false);
+        expect(withWall(wall([400, 120], [400, 400]))).toBe(true);
+        expect(withWall(wall([400, 0], [500, 90]))).toBe(true);
+    });
+});

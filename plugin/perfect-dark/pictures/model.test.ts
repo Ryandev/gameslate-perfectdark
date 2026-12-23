@@ -19,8 +19,10 @@ const STRAIGHT: Rotation = [
     [0, 1, 0],
     [0, 0, 1],
 ];
+/* the one texture of these models that has smaller copies */
+const WITH_COPIES = 6;
 const read = (bytes: Uint8Array, hiddenParts: readonly number[] = [], pose = STRAIGHT) =>
-    readModelFaces(bytes, { pose, hiddenParts });
+    readModelFaces(bytes, { pose, hiddenParts, hasSmallerCopies: id => id === WITH_COPIES });
 const WHITE = [255, 255, 255, 255] as const;
 
 /** One square under a root that sets matrix 0. */
@@ -92,6 +94,53 @@ describe('readModelFaces', () => {
             [11, 22, 33],
             [11, 22, 33],
         ]);
+    });
+
+    it('sets every matrix a node lists, and the one of a held part', () => {
+        const at = (index: number) =>
+            read(
+                syntheticModel({
+                    kind: 'position',
+                    matrix: 0,
+                    children: [
+                        {
+                            kind: 'position',
+                            matrix: 1,
+                            moreMatrices: [2, 3],
+                            at: [10, 0, 0],
+                            children: [
+                                {
+                                    kind: 'held',
+                                    matrix: 4,
+                                    at: [5, 0, 0],
+                                    children: [drawing([matrix(index), load(0, 4), squareFaces])],
+                                },
+                            ],
+                        },
+                    ],
+                }),
+            )[0]?.corners[0].x;
+        expect([1, 2, 3, 4].map(at)).toEqual([10, 10, 10, 15]);
+    });
+
+    it("gives each corner its own colour, wherever it's loaded, after an odd count of them", () => {
+        const colours = [
+            [255, 0, 0, 255],
+            [0, 255, 0, 255],
+            [0, 0, 255, 255],
+        ] as const;
+        for (const kind of ['gun', 'prop'] as const) {
+            const vertices = square()
+                .slice(0, 3)
+                .map(([x, y, z, s, t], i) => [x, y, z, s, t, i] as const);
+            const solid = [setColours, matrix(0), load(4, 3), faces([4, 5, 6])];
+            const [face] = read(syntheticModel(under({ kind, vertices, colours, solid })));
+            expect(face?.corners.map(c => [c.r, c.g, c.b])).toEqual([
+                [1, 0, 0],
+                [0, 1, 0],
+                [0, 0, 1],
+            ]);
+        }
     });
 
     it("takes a character's root too (the CamSpy's)", () => {
@@ -170,6 +219,8 @@ describe('readModelFaces', () => {
         const edged = withModes([0xc0000002 | (1 << 22) | (2 << 20) | (2 << 18), 5]);
         expect(edged?.material).toMatchObject({ wrapS: 'clamp', wrapT: 'mirror' });
         expect(edged?.corners[2].s).toBe(9.5);
+        const copied = withModes([0xc0000002 | (2 << 18), WITH_COPIES]);
+        expect(copied?.corners[2].s).toBe(10);
     });
 
     it("scales texture places by the list's own scale", () => {

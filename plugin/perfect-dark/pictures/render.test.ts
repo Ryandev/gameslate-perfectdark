@@ -138,6 +138,108 @@ describe('renderFaces', () => {
         expect([...clear.rgba]).toEqual([0, 0, 0, 0]);
     });
 
+    /** A square with its own colour, texture place and depth at each corner. */
+    const varied = (
+        corners: Record<'topLeft' | 'topRight' | 'low', Partial<Corner>>,
+        material: Partial<Material> = {},
+    ): Face[] =>
+        rect([0, 0, 10, 10], { material }).map(face => {
+            const vary = (c: Corner): Corner => ({
+                ...c,
+                ...(c.y === 0 ? corners.low : c.x === 0 ? corners.topLeft : corners.topRight),
+            });
+            const [a, b, c] = face.corners;
+            return { ...face, corners: [vary(a), vary(b), vary(c)] };
+        });
+
+    it('changes colour and depth down a face as well as across it', () => {
+        const picture = draw(
+            varied({
+                topLeft: { r: 1, g: 0.5, b: 0.5 },
+                topRight: { r: 0.5, g: 1, b: 0.5 },
+                low: { r: 0.5, g: 0.5, b: 1 },
+            }),
+        );
+        const strongest = (x: number, y: number) => {
+            const [r = 0, g = 0, b = 0] = at(picture, x, y);
+            return r > g && r > b ? 'red' : g > b ? 'green' : 'blue';
+        };
+        expect([strongest(4, 3), strongest(27, 3), strongest(4, 28), strongest(27, 28)]).toEqual([
+            'red',
+            'green',
+            'blue',
+            'blue',
+        ]);
+        /* a leaning face passes through an upright one half way down */
+        const crossing = draw([
+            ...rect([0, 0, 10, 10], { z: 5, colour: RED }),
+            ...varied({
+                topLeft: { z: 10, r: 0.5, b: 0.5 },
+                topRight: { z: 10, r: 0.5, b: 0.5 },
+                low: { z: 0, r: 0.5, b: 0.5 },
+            }),
+        ]);
+        expect([at(crossing, 16, 8), at(crossing, 16, 24)]).toEqual([green, red]);
+    });
+
+    it('lays a texture down the face as well as across, wrapped each way by its own rule', () => {
+        /* red, green over blue, white; the top of the face shows the texture's first row */
+        const texels = [
+            [255, 0, 0, 255],
+            [0, 255, 0, 255],
+            [0, 0, 255, 255],
+            [255, 255, 255, 255],
+        ];
+        const texture = { width: 2, height: 2, rgba: Uint8Array.from(texels.flat()) };
+        const spread = (size: number, material: Partial<Material>) =>
+            draw(
+                varied({ topLeft: { t: 0 }, topRight: { t: 0 }, low: { t: size } }, material).map(
+                    face => {
+                        const across = (c: Corner): Corner => ({ ...c, s: (c.x / 10) * 2 });
+                        const [a, b, c] = face.corners;
+                        return { ...face, corners: [across(a), across(b), across(c)] };
+                    },
+                ),
+                () => texture,
+            );
+        const plain = spread(2, { wrapS: 'clamp', wrapT: 'clamp' });
+        /* whole texels sit where s and t are whole: the start of each half */
+        expect(at(plain, 1, 1)[0]).toBeGreaterThan(200);
+        expect(at(plain, 17, 1)[1]).toBeGreaterThan(200);
+        expect(at(plain, 1, 17)[2]).toBeGreaterThan(200);
+        expect(Math.min(...at(plain, 17, 17))).toBeGreaterThan(200);
+        /* half way between two texels across, their even mix */
+        expect(at(plain, 8, 1).map(v => Math.round(v / 32))).toEqual([4, 4, 0, 8]);
+        /* past its end down: from the start again, or its last row held */
+        const deep = (wrapT: Material['wrapT']) => at(spread(4, { wrapS: 'clamp', wrapT }), 1, 17);
+        const [red = 0, , blue = 0] = deep('repeat');
+        expect(red).toBeGreaterThan(blue + 100);
+        expect(deep('clamp')[2]).toBeGreaterThan(200);
+    });
+
+    it("tints a texture by the face's light, and lets it through by both their alphas", () => {
+        const texture = { width: 1, height: 1, rgba: Uint8Array.of(200, 160, 120, 128) };
+        const lit = { colour: [0.5, 1, 1, 0.5] as const };
+        const glass = draw(
+            rect([0, 0, 10, 10], { ...lit, material: { blend: true, writesDepth: false } }),
+            () => texture,
+        );
+        expect(at(glass, 16, 16)).toEqual([100, 160, 120, 64]);
+        expect(
+            at(
+                draw(rect([0, 0, 10, 10], lit), () => texture),
+                16,
+                16,
+            ),
+        ).toEqual([100, 160, 120, 255]);
+    });
+
+    it('lightens a nearly black item only so far', () => {
+        const black = { size: 1, rgba: Uint8Array.of(2, 2, 2, 255) };
+        liftDark(black);
+        expect(black.rgba[0]).toBe(Math.round((2 / 255) ** 0.45 * 255));
+    });
+
     it('is no picture when nothing shows', () => {
         expect(draw([])).toBeNull();
         const [face] = rect([0, 0, 10, 10]);
