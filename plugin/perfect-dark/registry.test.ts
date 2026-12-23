@@ -105,6 +105,7 @@ describe('Layer 1: Perfect Dark snapshot decoder & spoiler-safe gated hint filte
             roomId: 78,
             equippedWeaponNum: 0x37, // WEAPON_RTRACKER / Reprogrammer
             weaponNums: [0x01, 0x04, 0x22, 0x37],
+            ammo: null,
             objectiveStatuses: [1, 0, 0, 0, 0],
         });
 

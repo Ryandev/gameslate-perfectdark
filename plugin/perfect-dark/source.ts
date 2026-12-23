@@ -2,9 +2,11 @@ import type { Bytes } from '@gameslate/sdk';
 import type { GamePlugin, GameMemory, PluginSession } from '@gameslate/sdk/plugin';
 import { seqlockSample } from '@gameslate/sdk/plugin';
 import type { PdRawChr } from './actors.js';
+import type { PdRawAmmo } from './ammo.js';
 import type { PerfectDarkRawSnapshot } from './decode.js';
 import { decodePerfectDarkSnapshot } from './decode.js';
 import {
+    PD_AMMO_TYPE_COUNT,
     PD_SAVED_DIFFICULTIES,
     PD_SOLO_STAGE_COUNT,
     PD_STRUCT_OFFSETS_514BF7A as O,
@@ -22,6 +24,7 @@ type PlayerFields = Pick<
     | 'roomId'
     | 'equippedWeaponNum'
     | 'weaponNums'
+    | 'ammo'
 >;
 
 /* Bytes read per struct: enough to cover every offset used from it. */
@@ -31,6 +34,9 @@ const PROP_BYTES = 0x58;
 const INVITEM_BYTES = 0x20;
 const GUNHELD_SLOTS = 10;
 const GUNHELD_STRIDE = 12;
+/* player->hands, and the functions (primary, secondary) a gun loads ammo for */
+const HANDS = 2;
+const GUN_FUNCTIONS = 2;
 /*
  * The list's nodes live in player->equipment, equipmaxitems long: invInit (invreset.c) sets it to
  * 30 + setupCountCommandType(OBJTYPE_LINKGUNS) (setup.c), and no stage setup has more than 2
@@ -58,6 +64,7 @@ const NO_PLAYER: PlayerFields = {
     roomId: undefined,
     equippedWeaponNum: null,
     weaponNums: null,
+    ammo: null,
 };
 
 interface Symbols {
@@ -159,6 +166,27 @@ function readGunheld(player: Bytes): number[] {
     return nums;
 }
 
+/* The ammo counts and what's loaded, from a player struct read whole (PLAYER_BYTES covers them). */
+function readAmmo(player: Bytes): PdRawAmmo {
+    return {
+        held: Array.from({ length: PD_AMMO_TYPE_COUNT }, (_, type) =>
+            player.readInt32LE(O.player.ammoheldarr + type * 4),
+        ),
+        currentTypes: Array.from({ length: GUN_FUNCTIONS }, (_, fn) =>
+            player.readInt8(O.player.gunctrl_ammotypes + fn),
+        ),
+        hands: Array.from({ length: HANDS }, (_, h) => {
+            const at = O.player.hands + h * O.hand.size;
+            return {
+                inUse: player.readInt8(at + O.hand.inuse) !== 0,
+                loaded: Array.from({ length: GUN_FUNCTIONS }, (_, fn) =>
+                    player.readInt32LE(at + O.hand.loadedammo + fn * 4),
+                ),
+            };
+        }),
+    };
+}
+
 function readProp(reader: GameMemory, propPtr: bigint): Pick<Snapshot, 'pos' | 'roomId'> | null {
     if (!reader.isValidRange(propPtr, PROP_BYTES)) return null;
     const prop = reader.read(propPtr, PROP_BYTES);
@@ -192,6 +220,7 @@ function readPlayer(reader: GameMemory, playerPtr: bigint): PlayerFields {
         thetaDeg: p.readFloatLE(O.player.vv_theta),
         equippedWeaponNum: p.readInt8(O.player.gunctrl_weaponnum),
         weaponNums: listed === null ? null : [...readGunheld(p), ...listed],
+        ammo: readAmmo(p),
         pos: prop?.pos ?? null,
         /* The prop's room wins over the floor room when it has one. */
         roomId: prop?.roomId ?? (floorRoom >= 0 ? floorRoom : undefined),

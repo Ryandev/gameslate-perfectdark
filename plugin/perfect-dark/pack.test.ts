@@ -1,5 +1,7 @@
 import { variantShuffling } from '@gameslate/sdk';
+import { PD_AMMO_TYPES } from './ammo.js';
 import { PD_WEAPON_IDS } from './ids.js';
+import { PD_AMMO_TYPE_COUNT } from './offsets.js';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 import { describe, expect, it } from 'vitest';
 import pack from './pack.js';
@@ -21,16 +23,56 @@ const snapshot: PerfectDarkRawSnapshot = {
     roomId: undefined,
     equippedWeaponNum: 0,
     weaponNums: [],
+    ammo: null,
     objectiveStatuses: [],
 };
 
 describe('perfect-dark pack ↔ decoder', () => {
-    it('emits every catalogue counter, health and shield as percents', () => {
-        const state = decodePerfectDarkSnapshot(snapshot);
-        expect(pack.catalogue.counters.map(c => [c.id, state.counters?.[c.id]])).toEqual([
-            ['healthPct', 50],
-            ['shieldPct', 25],
+    it('emits every catalogue counter: health and shield as percents, then ammo by type', () => {
+        const state = decodePerfectDarkSnapshot({
+            ...snapshot,
+            /* a different count for every type, so each counter proves which one it reads */
+            ammo: {
+                held: Array.from({ length: PD_AMMO_TYPE_COUNT }, (_, type) => 100 + type),
+                currentTypes: [-1, -1],
+                hands: [],
+            },
+        });
+        expect(state.counters).toMatchObject({ healthPct: 50, shieldPct: 25 });
+        expect(Object.keys(state.counters ?? {}).sort()).toEqual(
+            pack.catalogue.counters.map(c => c.id).sort(),
+        );
+        for (const { type, counter } of PD_AMMO_TYPES)
+            expect(state.counters?.[counter], counter).toBe(100 + type);
+    });
+
+    it('VALUES-02: the Items page has an Ammo row of every ammo counter, absent types left out', () => {
+        expect(pack.catalogue.inventoryLayouts).toEqual([
+            {
+                kind: 'counters',
+                id: 'ammo',
+                title: 'Ammo',
+                counters: PD_AMMO_TYPES.map(a => a.counter),
+                hideMissing: true,
+            },
         ]);
+    });
+
+    it('VALUES-02: names only items the pack has as an ammo type’s weapons', () => {
+        const items = new Set(pack.catalogue.items.map(i => i.id));
+        expect(PD_AMMO_TYPES.flatMap(a => a.usedBy).filter(id => !items.has(id))).toEqual([]);
+    });
+
+    it('VALUES-02: tells the AI the ammo Joanna has', () => {
+        const state = decodePerfectDarkSnapshot({
+            ...snapshot,
+            weaponNums: [0x02, 0x08],
+            ammo: { held: [0, 24], currentTypes: [-1, -1], hands: [] },
+        });
+        const facts = pack.describeState?.(state) ?? [];
+        expect(facts).toContain('Pistol Ammo: 24');
+        expect(facts).toContain('Magnum Ammo: 0');
+        expect(facts.filter(f => f.startsWith('SMG'))).toEqual([]);
     });
 
     it('VALUES-01: tells the AI a difficulty number with no difficulty as its number', () => {

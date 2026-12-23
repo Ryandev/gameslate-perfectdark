@@ -77,6 +77,7 @@ const inStage: PerfectDarkRawSnapshot = {
     roomId: undefined,
     equippedWeaponNum: 0x02,
     weaponNums: [0x02],
+    ammo: null,
     objectiveStatuses: [],
 };
 

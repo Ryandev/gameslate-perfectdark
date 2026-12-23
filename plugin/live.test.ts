@@ -186,6 +186,35 @@ describe('in the sandbox', () => {
         expect(thirdPoll(chicagoHolding(0))).not.toHaveProperty('inventory');
     });
 
+    it('VALUES-02: reads the ammo in reserve and in each hand from the player struct', () => {
+        const memory = chicago(p => {
+            const pl = (o: number) => PLAYER + BigInt(o);
+            /* reserves: pistol (1) 40, rifle (4) 200, ECM mines (0x20, the array's last) 2 */
+            p.i32(pl(O.player.ammoheldarr + 1 * 4), 40);
+            p.i32(pl(O.player.ammoheldarr + 4 * 4), 200);
+            p.i32(pl(O.player.ammoheldarr + 0x20 * 4), 2);
+            /* the gun in hand takes pistol rounds first, Devastator grenades (0xb) second */
+            p.i8(pl(O.player.gunctrl_ammotypes), 1);
+            p.i8(pl(O.player.gunctrl_ammotypes + 1), 0x0b);
+            const hand = (h: number, o: number) => pl(O.player.hands + h * O.hand.size + o);
+            p.i8(hand(0, O.hand.inuse), 1);
+            p.i32(hand(0, O.hand.loadedammo), 8);
+            p.i32(hand(0, O.hand.loadedammo + 4), 6);
+            p.i8(hand(1, O.hand.inuse), 1);
+            p.i32(hand(1, O.hand.loadedammo), 5);
+        });
+        const session = plugin.live.sources[0]?.createSession(memory);
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        expect(last?.counters).toEqual({
+            healthPct: 75,
+            shieldPct: 50,
+            ammo_pistol: 53,
+            ammo_rifle: 200,
+            ammo_devastator: 6,
+            ammo_ecm_mine: 2,
+        });
+    });
+
     /* a failed read of one address the state's statuses hang on aborts the sample */
     const thirdPollBlocking = (blocked: bigint) => {
         const memory = chicago();

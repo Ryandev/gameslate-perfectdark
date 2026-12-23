@@ -3,6 +3,8 @@
  * commit `514bf7a`). Reproduces every offset already in `games/perfect-dark/offsets.ts`, then
  * prints `struct chrdata` and `struct prop` layout for live map actors, and `struct gamefile`'s
  * mission completions (`g_GameFile`, the save the Ref manual's story opens by).
+ * Then the ammo and hand fields, the objects a stage places and the bytes each setup command
+ * takes in memory.
  *
  * Compile & run against PAL (`VERSION=4, PAL=1`) and NTSC (`VERSION=2, PAL=0`):
  *   mkdir -p /tmp/pd-stubs && : > /tmp/pd-stubs/animations.h && : > /tmp/pd-stubs/sequences.h
@@ -55,5 +57,76 @@ int main(void) {
     printf("gamefile.besttimes = 0x%zx\n", offsetof(struct gamefile, besttimes));
     printf("gamefile.coopcompletions = 0x%zx\n", offsetof(struct gamefile, coopcompletions));
     printf("NUM_SOLOSTAGES    = %d\n", NUM_SOLOSTAGES);
+    /* the rounds carried (bgunGetAmmoCount, bondgun.c) */
+    printf("player.hands = 0x%zx\n", offsetof(struct player, hands));
+    printf("player.gunctrl = 0x%zx\n", offsetof(struct player, gunctrl));
+    printf("player.ammoheldarr = 0x%zx\n", offsetof(struct player, ammoheldarr));
+    printf("hand.inuse = 0x%zx\n", offsetof(struct hand, inuse));
+    printf("hand.loadedammo = 0x%zx\n", offsetof(struct hand, loadedammo));
+    printf("gunctrl.ammotypes = 0x%zx\n", offsetof(struct gunctrl, ammotypes));
+    printf("stagesetup.props = 0x%zx\n", offsetof(struct stagesetup, props));
+    printf("prop.parent = 0x%zx\n", offsetof(struct prop, parent));
+    printf("defaultobj.hidden2 = 0x%zx\n", offsetof(struct defaultobj, hidden2));
+    printf("defaultobj.type = 0x%zx\n", offsetof(struct defaultobj, type));
+    printf("defaultobj.modelnum = 0x%zx\n", offsetof(struct defaultobj, modelnum));
+    printf("defaultobj.pad = 0x%zx\n", offsetof(struct defaultobj, pad));
+    printf("defaultobj.flags = 0x%zx\n", offsetof(struct defaultobj, flags));
+    printf("defaultobj.flags2 = 0x%zx\n", offsetof(struct defaultobj, flags2));
+    printf("defaultobj.prop = 0x%zx\n", offsetof(struct defaultobj, prop));
+    printf("defaultobj.model = 0x%zx\n", offsetof(struct defaultobj, model));
+    printf("defaultobj.hidden = 0x%zx\n", offsetof(struct defaultobj, hidden));
+    printf("weaponobj.weaponnum = 0x%zx\n", offsetof(struct weaponobj, weaponnum));
+    printf("sizeof(hand)      = 0x%zx\n", sizeof(struct hand));
+    printf("ammoheldarr count = %zu\n", sizeof(((struct player *)0)->ammoheldarr) / sizeof(s32));
+    /* a stage's props list in memory: bytes per command, as setupGetCmdLength (setuputils.c)
+     * counts them; the ones it gives in words are fixed there */
+#define CMD(type, name) printf("cmd 0x%02x = %zu\n", type, sizeof(struct name) / sizeof(u32) * 4)
+    CMD(OBJTYPE_CHR, packedchr);
+    CMD(OBJTYPE_DOOR, doorobj);
+    CMD(OBJTYPE_DOORSCALE, doorscaleobj);
+    CMD(OBJTYPE_BASIC, defaultobj);
+    CMD(OBJTYPE_DEBRIS, debrisobj);
+    CMD(OBJTYPE_GLASS, glassobj);
+    CMD(OBJTYPE_TINTEDGLASS, tintedglassobj);
+    CMD(OBJTYPE_SAFE, safeobj);
+    CMD(OBJTYPE_GASBOTTLE, gasbottleobj);
+    CMD(OBJTYPE_KEY, keyobj);
+    CMD(OBJTYPE_ALARM, alarmobj);
+    CMD(OBJTYPE_CCTV, cctvobj);
+    CMD(OBJTYPE_AMMOCRATE, ammocrateobj);
+    CMD(OBJTYPE_WEAPON, weaponobj);
+    CMD(OBJTYPE_SINGLEMONITOR, singlemonitorobj);
+    CMD(OBJTYPE_MULTIMONITOR, multimonitorobj);
+    CMD(OBJTYPE_HANGINGMONITORS, hangingmonitorsobj);
+    CMD(OBJTYPE_AUTOGUN, autogunobj);
+    CMD(OBJTYPE_LINKGUNS, linkgunsobj);
+    CMD(OBJTYPE_HAT, hatobj);
+    CMD(OBJTYPE_GRENADEPROB, grenadeprobobj);
+    CMD(OBJTYPE_LINKLIFTDOOR, linkliftdoorobj);
+    CMD(OBJTYPE_SAFEITEM, safeitemobj);
+    CMD(OBJTYPE_MULTIAMMOCRATE, multiammocrateobj);
+    CMD(OBJTYPE_SHIELD, shieldobj);
+    CMD(OBJTYPE_TAG, tag);
+    CMD(OBJTYPE_RENAMEOBJ, textoverride);
+    CMD(OBJTYPE_BEGINOBJECTIVE, objective);
+    CMD(OBJTYPE_BRIEFING, briefingobj);
+    CMD(OBJTYPE_PADLOCKEDDOOR, padlockeddoorobj);
+    CMD(OBJTYPE_TRUCK, truckobj);
+    CMD(OBJTYPE_HELI, heliobj);
+    CMD(OBJTYPE_CAMERAPOS, cameraposobj);
+    CMD(OBJTYPE_LIFT, liftobj);
+    CMD(OBJTYPE_CONDITIONALSCENERY, linksceneryobj);
+    CMD(OBJTYPE_BLOCKEDPATH, blockedpathobj);
+    CMD(OBJTYPE_HOVERBIKE, hoverbikeobj);
+    CMD(OBJTYPE_HOVERPROP, hoverpropobj);
+    CMD(OBJTYPE_FAN, fanobj);
+    CMD(OBJTYPE_HOVERCAR, hovercarobj);
+    CMD(OBJTYPE_CHOPPER, chopperobj);
+    CMD(OBJTYPE_PADEFFECT, padeffectobj);
+    CMD(OBJTYPE_MINE, weaponobj);
+    CMD(OBJTYPE_ESCASTEP, escalatorobj);
+    CMD(OBJECTIVETYPE_HOLOGRAPH, criteria_holograph);
+    CMD(OBJECTIVETYPE_ENTERROOM, criteria_roomentered);
+    CMD(OBJECTIVETYPE_THROWINROOM, criteria_throwinroom);
     return 0;
 }

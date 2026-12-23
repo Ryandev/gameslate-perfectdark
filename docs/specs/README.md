@@ -12,7 +12,7 @@ to Perfect Dark is here.
 - **One checkable promise per criterion,** in plain words: what the player sees or can do, not how
   the code does it. Then who asked and when.
 - **A criterion is a line of its own** in an area file here: `- **AREA-NN** the promise (who,
-  when)`. The prefix is capital letters only: the trace reads no `PD-01`, and finds no criteria
+when)`. The prefix is capital letters only: the trace reads no `PD-01`, and finds no criteria
   in a file that uses one.
 - **Name it on the test of the promise itself.** The trace sees only the id, so a criterion is
   held by a test of what the player sees, not by one of the code under it. Prove it by breaking
@@ -22,7 +22,8 @@ to Perfect Dark is here.
 
 ## Areas
 
-| File | Ids |
-|---|---|
-| `manual.md` | the Ref page's manual (PDREF) |
-| `skins.md` | Perfect Dark's look |
+| File        | Ids                                                |
+| ----------- | -------------------------------------------------- |
+| `manual.md` | the Ref page's manual (PDREF)                      |
+| `values.md` | what the game holds, shown as it holds it (VALUES) |
+| `skins.md`  | Perfect Dark's look                                |

@@ -71,6 +71,7 @@ panels:
 
 - **Vitals**: Health and shield meters (`SHOOTER_METERS`), plus current Agent / Special Agent / Perfect Agent difficulty.
 - **Inventory**: Full weapon, classic weapon, keycard, disguise, and mission gadget catalogue (`readGunheld` + `player.weapons`), with currently equipped item highlighted.
+- **Ammo**: a count for each type Joanna has rounds of or carries a weapon for (an empty gun reads 0), the rounds loaded in her hands included, as the game's own total counts them (`bgunGetAmmoCount`, `bondgun.c`; `ammo.ts`). It is one number, where the game's screen shows the magazine and the reserve apart. The Comms Rider, Tracer Bug and Target Amplifier share one count in the game, shown as "Gadgets to Place".
 - **Look**: the app takes the game's blue menu palette (`g_MenuColours[1]`, `theme.ts`): the dialog body's navy, the cyan inner border for what's picked, and the outer border's blue down to the title bar's navy for the pages.
 - **Ref, read like the game's manual** (`manual.ts`, `manual-text.ts`, the Nintendo 64 release): a Backstory, The Story So Far (one part per campaign mission, each opening once the loaded save has that mission complete on any difficulty, solo or co-op), the Characters and Enemies (each named once the mission they are met in is complete; those in Joanna's first briefing and dataDyne's guards from the start), and How to Play (the N64 controller's default layout, Control Style 1.1, and the weapons' second functions). The save is `g_GameFile` (`filemgr.c`): a best time on any difficulty, or a co-op completion bit, marks a mission complete (`readMissionsDone`, `source.ts`; offsets probed with `tools/perfect-dark/probe-pd.c` on 2026-12-22, PAL and NTSC alike). A run finished with cheats on or in Perfect Dark mode doesn't count, as in the game's own menus (`endscreen.c`). The save is read only in a mission: in the Carrington Institute hub, where the file select opens, and on the title it may still be the defaults (`menutick.c`).
 - **Missions, Reference & AI**: Live per-difficulty stage objective statuses (`incomplete`, `complete`, `failed`), difficulty & field-gadget quick reference, live state facts (`describeState`), gadget-specific AI prompt chips, and 98 curated 3-tier stage hints.
@@ -96,7 +97,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   alone. The game has no flat icon to build for them: its inventory menu draws the item's 3D model,
   turning. A picture would mean rendering each model from the player's ROM, as gameslate-gamecube
   draws The Wind Waker's figurines; that isn't built.
-- **Not shown:** ammo isn't read: the inventory shows what Joanna carries, not how many rounds; the only counters are health and shield.
+- **Not shown:** the cloaking device's time left: the game keeps it as an ammo count in ticks, and the Ammo counts leave it out (`ammo.ts`).
 - **Not shown:** the map has no wayfinding routes, and other players (co-op, counter-operative, Combat Simulator) aren't on it (front matter: `wayfinding: false`, `rivalsOrPlayers: none`).
 - **Not shown:** the Ref manual's story past the Backstory on the title, in the menus, in the
   Carrington Institute hub and while a stage loads: the save (`g_GameFile`) is read only in a
@@ -108,4 +109,5 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Verification
 
+- Ammo: on 2026-12-23, `pd.pal.x86_64` on the dev machine, Defection: the count fell by three with three shots and held through a reload, equal each time to the magazine plus the reserve on the game's screen; which weapon uses which ammo matched the running game's `g_Weapons`.
 - Verified live on ChimeraOS (`pd.pal.x86_64` and `pd.x86_64`) and covered by unit/demo checks (`source.test.ts`, `live.test.ts`, the core's `yarn ui:demo`).

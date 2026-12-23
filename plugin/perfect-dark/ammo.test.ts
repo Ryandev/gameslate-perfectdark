@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { ammoCount, ammoCounters, type PdRawAmmo } from './ammo.js';
+import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
+
+const PISTOL = 1;
+const RIFLE = 4;
+const DEVASTATOR = 0x0b;
+const CLOAK = 0x14;
+
+/* A SuperDragon in the right hand: rifle rounds on its first function, grenades on its second.
+ * The left hand holds nothing, with a last gun's rounds still in its slot. */
+const held: number[] = Array.from({ length: 33 }, () => 0);
+held[PISTOL] = 40;
+held[RIFLE] = 200;
+held[DEVASTATOR] = 5;
+const superdragon: PdRawAmmo = {
+    held,
+    currentTypes: [RIFLE, DEVASTATOR],
+    hands: [
+        { inUse: true, loaded: [30, 6] },
+        { inUse: false, loaded: [900, 900] },
+    ],
+};
+
+describe('VALUES-02: the rounds Joanna carries', () => {
+    it('VALUES-02: counts the rounds loaded in her hands with those in reserve, as the game does', () => {
+        expect(ammoCount(superdragon, RIFLE)).toBe(230);
+        expect(ammoCount(superdragon, DEVASTATOR)).toBe(11);
+        expect(ammoCount(superdragon, PISTOL)).toBe(40);
+    });
+
+    it('VALUES-02: counts both guns of a pair', () => {
+        const pair = {
+            held,
+            currentTypes: [PISTOL, -1],
+            hands: [
+                { inUse: true, loaded: [8, 0] },
+                { inUse: true, loaded: [3, 0] },
+            ],
+        };
+        expect(ammoCount(pair, PISTOL)).toBe(51);
+    });
+
+    it('VALUES-02: shows a type she has rounds of or a weapon for, and no other', () => {
+        expect(ammoCounters(superdragon, new Set(['superdragon', 'dy357']))).toEqual({
+            ammo_pistol: 40,
+            ammo_magnum: 0,
+            ammo_rifle: 230,
+            ammo_devastator: 11,
+        });
+    });
+
+    it('VALUES-02: leaves out the cloaking device, whose count is time', () => {
+        const cloaked = { ...superdragon, held: held.map((n, t) => (t === CLOAK ? 1800 : n)) };
+        expect(ammoCounters(cloaked, new Set(['cloaking_device']))).toEqual(
+            ammoCounters(superdragon, new Set()),
+        );
+    });
+});
+
+const inStage: PerfectDarkRawSnapshot = {
+    timestamp: 0,
+    frame: 0,
+    stageNum: 0x1d,
+    difficulty: 0,
+    stageFlags: 0,
+    missionsDone: null,
+    tickMode: 1,
+    inCutscene: 0,
+    pauseMode: 0,
+    health: 1,
+    armour: 0,
+    pos: null,
+    thetaDeg: 0,
+    roomId: undefined,
+    equippedWeaponNum: 0x12,
+    weaponNums: [0x12],
+    ammo: superdragon,
+    objectiveStatuses: [],
+};
+const ammoIn = (over: Partial<PerfectDarkRawSnapshot>) =>
+    Object.entries(decodePerfectDarkSnapshot({ ...inStage, ...over }).counters ?? {}).filter(
+        ([id]) => id.startsWith('ammo_'),
+    );
+
+describe('VALUES-02: where ammo is read', () => {
+    it.each([
+        ['in a stage', {}],
+        ['paused', { pauseMode: 1 }],
+        ['in a cutscene', { inCutscene: 1 }],
+    ])('VALUES-02: is shown %s', (_, over) => {
+        expect(ammoIn(over)).toEqual([
+            ['ammo_pistol', 40],
+            ['ammo_rifle', 230],
+            ['ammo_devastator', 11],
+        ]);
+    });
+
+    /* unread is left out, never nought */
+    it.each([
+        ['on the title', { stageNum: 0 }],
+        ['in the front-end menus', { stageNum: 0x5a }],
+        ['while a stage loads', { tickMode: 0 }],
+        ['before the player struct is read', { ammo: null }],
+        ['while the weapons list is unread', { weaponNums: null }],
+    ])('VALUES-02: is left out %s', (_, over) => {
+        expect(ammoIn(over)).toEqual([]);
+    });
+});

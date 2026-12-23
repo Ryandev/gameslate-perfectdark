@@ -1,5 +1,6 @@
 import type { GamePhase, GameState, ObjectiveStatus, Position3D } from '@gameslate/sdk';
 import { classifyPdChrs, type PdRawChr } from './actors.js';
+import { ammoCounters, type PdRawAmmo } from './ammo.js';
 import { PD_ALL_STAGE_FLAGS } from './data/stage-flags.js';
 import {
     missionDoneFlag,
@@ -35,6 +36,8 @@ export interface PerfectDarkRawSnapshot {
     equippedWeaponNum: number | null;
     /** null when the player struct wasn't read */
     weaponNums: number[] | null;
+    /** null when the player struct wasn't read */
+    ammo: PdRawAmmo | null;
     objectiveStatuses: number[];
     chrs?: PdRawChr[];
 }
@@ -140,12 +143,18 @@ function missionFlags(snap: PerfectDarkRawSnapshot, phase: GamePhase): Record<st
 /* Health and shield bars, only where they are Joanna's and were read: unknown, not full or empty.
  * Shown as the game holds them, past a full bar too (a hacked game's 250%): "The game's own
  * value" (decided 2026-12-17). */
-function meters(snap: PerfectDarkRawSnapshot, phase: GamePhase): Pick<GameState, 'counters'> {
+function meters(snap: PerfectDarkRawSnapshot, phase: GamePhase): Record<string, number> {
     if (!ARMED_PHASES.has(phase) || snap.health === null || snap.armour === null) return {};
     const bars = shooterMeterCounters({ health: snap.health, shield: snap.armour });
     /* a float that is no number (NaN, infinite) can't go over the wire: that bar alone is left out */
-    const counters = Object.fromEntries(Object.entries(bars).filter(([, v]) => Number.isFinite(v)));
-    return Object.keys(counters).length > 0 ? { counters } : {};
+    return Object.fromEntries(Object.entries(bars).filter(([, v]) => Number.isFinite(v)));
+}
+
+/* Ammo only where the weapons it is for were read: with no list, "none of that type" and "a gun
+ * with none left" can't be told apart. */
+function ammoFor(snap: PerfectDarkRawSnapshot, inventory: readonly string[] | undefined) {
+    if (snap.ammo === null || inventory === undefined) return {};
+    return ammoCounters(snap.ammo, new Set(inventory));
 }
 
 /* A number with no difficulty is shown raw, as a stage with no id is, never as Agent; unread,
@@ -163,6 +172,8 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         snap.chrs !== undefined && POSITIONED_PHASES.has(phase)
             ? classifyPdChrs(snap.chrs)
             : undefined;
+    const held = heldItems(snap, phase);
+    const counters = { ...meters(snap, phase), ...ammoFor(snap, held.inventory) };
     return {
         phase,
         provenance: { source: 'ram', asOf: snap.timestamp, frame: snap.frame },
@@ -170,8 +181,8 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         ...difficultyOf(snap.difficulty),
         position: positionFor(snap, phase),
         ...(actors ? { enemies: actors.enemies, npcs: actors.npcs } : {}),
-        ...meters(snap, phase),
-        ...heldItems(snap, phase),
+        ...(Object.keys(counters).length > 0 ? { counters } : {}),
+        ...held,
         objectives: objectivesFor(snap),
         flags: { ...stageFlagsFor(locationId, snap.stageFlags), ...missionFlags(snap, phase) },
     };
