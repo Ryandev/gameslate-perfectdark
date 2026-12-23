@@ -36,7 +36,15 @@ const lights = (v: number) => [0x01, 0x02, v >> 8, v & 0xff, 0, 0, 0, 0, 0, 0, 0
 /* 0x00b5 print: a string, ended by a zero byte */
 const print = (text: string) => [0x00, 0xb5, ...[...text].map(c => c.charCodeAt(0)), 0];
 
+/* 0x006a give_object_to_chr: a tag, a chr */
+const give = (tag: number, chr: number) => [0x00, 0x6a, tag, chr];
+
 describe('scanAiList', () => {
+    it('tells the props a list gives to someone from those it only names', () => {
+        const { objs, given } = scanAiList(aiList(give(0x2a, 0xf8), END), 0);
+        expect({ objs, given }).toEqual({ objs: [0x2a], given: [0x2a] });
+    });
+
     it('collects the flags a list sets and what its commands name, by their sibling operands', () => {
         const b = aiList(
             setStageFlag(0x00000800),
@@ -57,6 +65,7 @@ describe('scanAiList', () => {
             chrs: [7, 2, 3],
             pads: [300, 77, 123],
             rooms: [41, 12],
+            given: [],
         });
     });
 

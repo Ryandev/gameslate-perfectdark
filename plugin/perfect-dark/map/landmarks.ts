@@ -3,7 +3,7 @@
  * viewBox (the app fits its affine from them), plus the entry pad when it is on the layer.
  */
 import { num, pyRound, PyFloat, type PyNum } from '../../py.js';
-import { append, type MapLandmark } from '@gameslate/sdk';
+import { append, type Condition, type MapLandmark } from '@gameslate/sdk';
 import type { Background } from './background.js';
 import type { Transform } from './geometry.js';
 
@@ -16,6 +16,10 @@ export interface Landmark {
     kind: LandmarkKind;
     requiresObjective?: string;
     spoilerFree?: boolean;
+    category?: string;
+    collectedBy?: Condition;
+    hiddenWhen?: Condition;
+    context?: string;
 }
 
 export type Vec3 = readonly [PyNum, PyNum, PyNum];

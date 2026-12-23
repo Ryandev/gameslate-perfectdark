@@ -9,6 +9,7 @@ import {
     PD_STAGE_IDS,
     PD_WEAPON_IDS,
 } from './ids.js';
+import { pickupFlags, type PdPickup } from './pickups.js';
 import { shooterMeterCounters } from './shared-catalogue.js';
 
 /* What the memory source reads each tick, already split into plain fields (see source.ts). */
@@ -20,8 +21,8 @@ export interface PerfectDarkRawSnapshot {
     difficulty: number | null;
     /** null when the build has no g_StageFlags: the flags are left out, not all clear */
     stageFlags: number | null;
-    /** the loaded save's completed solo stages, by solo stage index; null when the build has no
-     * g_GameFile: left out, not none completed */
+    /** the loaded save's completed solo stages, by solo stage index; null before a file is
+     * chosen, or when the build has no g_GameFile: left out, not none completed */
     missionsDone: boolean[] | null;
     tickMode: number;
     inCutscene: number;
@@ -40,6 +41,8 @@ export interface PerfectDarkRawSnapshot {
     ammo: PdRawAmmo | null;
     objectiveStatuses: number[];
     chrs?: PdRawChr[];
+    /** the stage's placed pickups; absent while its list isn't read */
+    pickups?: PdPickup[];
 }
 
 /* g_StageNum values for the front-end menus. */
@@ -125,18 +128,12 @@ function stageFlagsFor(locationId: string, stageFlags: number | null): Record<st
     return flags;
 }
 
-/* The Carrington Institute (STAGE_CITRAINING): the file select opens there at power-on and on
- * "Change agent", with the save still the defaults (menutick.c, gamefileLoadDefaults). */
-const CI_HUB_STAGE = 0x26;
-
-/* The save's completions, only in a mission: a mission is started from a chosen file, so there the
- * save is the player's; in the Institute hub, on the title and in the menus it may still be the
- * defaults (none done), so it is left out, not read as nothing done. */
-function missionFlags(snap: PerfectDarkRawSnapshot, phase: GamePhase): Record<string, boolean> {
-    if (snap.missionsDone === null || !POSITIONED_PHASES.has(phase)) return {};
-    if (snap.stageNum === CI_HUB_STAGE) return {};
+/* The save's completions, wherever the player is: the source reads them only once a file is chosen
+ * (isSaveChosen, source.ts), so before that they are left out, not read as nothing done. */
+function missionFlags({ missionsDone }: PerfectDarkRawSnapshot): Record<string, boolean> {
+    if (missionsDone === null) return {};
     return Object.fromEntries(
-        PD_SOLO_STAGE_IDS.map((id, i) => [missionDoneFlag(id), snap.missionsDone?.[i] === true]),
+        PD_SOLO_STAGE_IDS.map((id, i) => [missionDoneFlag(id), missionsDone[i] === true]),
     );
 }
 
@@ -184,6 +181,12 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         ...(Object.keys(counters).length > 0 ? { counters } : {}),
         ...held,
         objectives: objectivesFor(snap),
-        flags: { ...stageFlagsFor(locationId, snap.stageFlags), ...missionFlags(snap, phase) },
+        flags: {
+            ...stageFlagsFor(locationId, snap.stageFlags),
+            ...missionFlags(snap),
+            ...(snap.pickups && POSITIONED_PHASES.has(phase)
+                ? pickupFlags(locationId, snap.pickups)
+                : {}),
+        },
     };
 }

@@ -32,9 +32,12 @@ export interface AiListRefs {
     chrs: number[];
     pads: number[];
     rooms: number[];
+    /** props it gives to someone (give_object_to_chr), also in `objs` */
+    given: number[];
 }
 
 const CMD_END = 0x0004;
+const CMD_GIVE_OBJECT_TO_CHR = 0x006a;
 const CMD_PRINT = 0x00b5;
 const ATTACKFLAG_AIMATCHR = 0x0004;
 const ATTACKFLAG_AIMATPAD = 0x0008;
@@ -102,7 +105,7 @@ function commandLength(b: Uint8Array, at: number, opcode: number): number {
 
 /** The references of the list starting at `start`, up to and including its `endlist`. */
 export function scanAiList(b: Uint8Array, start: number): AiListRefs {
-    const refs: AiListRefs = { flags: [], objs: [], chrs: [], pads: [], rooms: [] };
+    const refs: AiListRefs = { flags: [], objs: [], chrs: [], pads: [], rooms: [], given: [] };
     for (let at = start; ;) {
         if (at - start > MAX_LIST_BYTES || at + 2 > b.length) {
             throw new Error(`the AI list at 0x${start.toString(16)} never ends`);
@@ -110,6 +113,7 @@ export function scanAiList(b: Uint8Array, start: number): AiListRefs {
         const opcode = operand(b, at, 2);
         const cmd = AI_COMMANDS[opcode];
         if (cmd) collect(b, at, cmd, refs);
+        if (opcode === CMD_GIVE_OBJECT_TO_CHR) addUnique(refs.given, operand(b, at + 2, 1));
         if (opcode === CMD_END) return refs;
         at += commandLength(b, at, opcode);
     }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readStageSetup } from './setup.js';
 import {
     aiList,
+    ammoCrate,
     beginObjective,
     chr,
     completeFlags,
@@ -11,6 +12,7 @@ import {
     placedObject,
     setupFile,
     tag,
+    weapon,
 } from './synthetic-level.js';
 
 const OBJFLAG_ASSIGNEDTOCHR = 0x4000;
@@ -48,6 +50,43 @@ describe('readStageSetup', () => {
         expect(readStageSetup(setupFile({ props })).objectives).toEqual([
             { index: 0, objs: [0x10], rooms: [12], completeFlags: [] },
             { index: 1, objs: [], rooms: [], completeFlags: [0x80] },
+        ]);
+    });
+
+    it('reads pickups by command index, on their own pad or that of what they are inside', () => {
+        const pickups = readStageSetup(
+            setupFile({
+                props: [
+                    placedObject(12),
+                    ammoCrate(5, 0x0b, 0x1, 0xc0),
+                    tag(0x21, -1),
+                    weapon(-3, 0x17, 0x8000),
+                    weapon(7, 0x02, OBJFLAG_ASSIGNEDTOCHR),
+                ],
+            }),
+        ).pickups;
+        const none = { flags2: 0, tags: [] };
+        expect(pickups).toEqual([
+            {
+                index: 1,
+                type: 0x07,
+                pad: 5,
+                standsOn: 5,
+                flags: 0x1,
+                flags2: 0xc0,
+                detail: 0x0b,
+                tags: [0x21],
+            },
+            { ...none, index: 3, type: 0x08, pad: -3, standsOn: 12, flags: 0x8000, detail: 0x17 },
+            {
+                ...none,
+                index: 4,
+                type: 0x08,
+                pad: 7,
+                standsOn: undefined,
+                flags: OBJFLAG_ASSIGNEDTOCHR,
+                detail: 0x02,
+            },
         ]);
     });
 

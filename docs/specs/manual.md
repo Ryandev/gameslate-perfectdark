@@ -7,8 +7,10 @@
   come with some games")_
 - **PDREF-02** The story so far opens one part per campaign mission once the loaded save has that
   mission complete, on any difficulty, solo or co-op (a run with cheats on or in Perfect Dark mode
-  doesn't count, as in the game's own menus); outside a mission (the Institute hub, the title, the
-  menus) the save isn't read, and every part past the Backstory is a "?" with a Reveal there. _(the lead's brief, 2026-12-22)_
+  doesn't count, as in the game's own menus), wherever the player is; until an agent is chosen, at
+  power-on or after "Change Agent", there is no save to go by, and every part past the Backstory
+  is a "?" with a Reveal. _(the lead's brief, 2026-12-22; in the Institute, the menus and on the
+  title too, the lead's brief, 2026-12-23)_
 - **PDREF-03** The people in Joanna's first briefing are named from the start, at its depth; every
   other person once the mission they are met in is complete, and the twists (what Dr. Caroll is,
   who Mr. Blonde is, the aliens) only in the parts that tell them. _(the lead's brief, 2026-12-22)_

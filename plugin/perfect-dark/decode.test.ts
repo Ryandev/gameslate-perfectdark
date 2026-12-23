@@ -127,6 +127,10 @@ describe("PDREF-02: the save's completed missions", () => {
         ['in a stage', {}],
         ['paused', { pauseMode: 1 }],
         ['in a cutscene', { inCutscene: 1 }],
+        ['in the Carrington Institute hub', { stageNum: 0x26 }],
+        ['on the title', { stageNum: 0 }],
+        ['in the front-end menus', { stageNum: 0x5a }],
+        ['while a stage loads', { tickMode: 0 }],
     ])('are read %s, one flag per solo stage', (_, over) => {
         const flags = decodePerfectDarkSnapshot({ ...inStage, ...over, missionsDone: done }).flags;
         expect(flags['done-defection']).toBe(true);
@@ -136,17 +140,9 @@ describe("PDREF-02: the save's completed missions", () => {
         expect(Object.keys(flags).filter(f => f.startsWith('done-'))).toHaveLength(21);
     });
 
-    /* outside a mission the save may still be the defaults: unknown there, not "none done" */
-    it.each([
-        ['on the title', { stageNum: 0 }],
-        ['in the front-end menus', { stageNum: 0x5a }],
-        ['while a stage loads', { tickMode: 0 }],
-        /* the file select opens in the Institute hub, the save still the defaults (menutick.c) */
-        ['in the Carrington Institute hub', { stageNum: 0x26 }],
-        ['on a build without g_GameFile', { missionsDone: null }],
-    ])('are left out %s', (_, over) => {
-        const s = decodePerfectDarkSnapshot({ ...inStage, missionsDone: done, ...over });
-        expect(s).not.toBeNull();
+    /* no file chosen yet, or a build without g_GameFile: unknown, not "none done" */
+    it('are left out while no save is read', () => {
+        const s = decodePerfectDarkSnapshot({ ...inStage, missionsDone: null });
         expect(Object.keys(s.flags).filter(f => f.startsWith('done-'))).toEqual([]);
         expect(evaluate({ flag: 'done-defection' }, s)).toBe('unknown');
     });

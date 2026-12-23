@@ -17,7 +17,7 @@ import {
 } from '@gameslate/sdk/host';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fakePdProcess } from './perfect-dark/fake-pd.js';
-import { PD_STRUCT_OFFSETS_514BF7A as O } from './perfect-dark/offsets.js';
+import { PD_COMMAND_BYTES, PD_STRUCT_OFFSETS_514BF7A as O } from './perfect-dark/offsets.js';
 import perfectDarkPack from './perfect-dark/pack.js';
 import { perfectDarkPlugin } from './perfect-dark/source.js';
 
@@ -63,6 +63,10 @@ const SYMBOLS = {
     g_ChrSlots: BASE + 0x880n,
     g_NumChrSlots: BASE + 0x890n,
     g_GameFile: BASE + 0x900n,
+    g_StageSetup: BASE + 0xf00n,
+    g_FileState: BASE + 0xf40n,
+    g_MenuData: BASE + 0xf50n,
+    g_GlobalMenuRoot: BASE + 0xf60n,
 };
 const PLAYER = BASE + 0x1000n;
 const PLAYER_PROP = BASE + 0x3000n;
@@ -110,6 +114,10 @@ function chicago(tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => un
     const file = (o: number) => SYMBOLS.g_GameFile + BigInt(o);
     const bestTime = (stage: number, difficulty: number) =>
         file(O.gamefile.besttimes + (stage * 3 + difficulty) * 2);
+    /* chosen: the file select (menu 6) gave way to the main menu (2) */
+    p.u8(SYMBOLS.g_FileState, 1);
+    p.i32(SYMBOLS.g_MenuData + BigInt(O.menudata.root), 2);
+    p.i32(SYMBOLS.g_GlobalMenuRoot, 2);
     p.i16(bestTime(0, 0), 312);
     p.i16(bestTime(1, 1), 455);
     p.i16(bestTime(2, 2), 0xfff);
@@ -215,6 +223,58 @@ describe('in the sandbox', () => {
         });
     });
 
+    it('VALUES-02: counts no rounds of a hand not in use', () => {
+        const memory = chicago(p => {
+            const pl = (o: number) => PLAYER + BigInt(o);
+            p.i32(pl(O.player.ammoheldarr + 1 * 4), 40);
+            p.i8(pl(O.player.gunctrl_ammotypes), 1);
+            p.i8(pl(O.player.gunctrl_ammotypes + 1), -1);
+            p.i32(pl(O.player.hands + O.hand.size + O.hand.loadedammo), 5);
+        });
+        const session = perfectDarkPlugin.createSession(memory);
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        expect(last?.counters?.ammo_pistol).toBe(40);
+    });
+
+    /* a shield still there, then one the player has: the stage's list is a shield's command (0x15,
+     * pad 0x21) and the end's */
+    const chicagoWithShield = (parentType: number | null, stage = 0x1d) =>
+        chicago(p => {
+            const list = BASE + 0x3900n;
+            const prop = BASE + 0x3a00n;
+            const parent = BASE + 0x3b00n;
+            const obj = (o: number) => list + BigInt(o);
+            p.i32(SYMBOLS.g_StageNum, stage);
+            p.ptr(SYMBOLS.g_StageSetup + BigInt(O.stagesetup.props), list);
+            p.u8(obj(O.defaultobj.type), 0x15);
+            p.i16(obj(O.defaultobj.pad), 0x21);
+            p.ptr(obj(O.defaultobj.prop), prop);
+            p.ptr(obj(O.defaultobj.model), 0x200000n);
+            p.u8(obj((PD_COMMAND_BYTES[0x15] ?? 0) + O.defaultobj.type), 0x34);
+            p.u8(prop + BigInt(O.prop.flags), 0x04);
+            if (parentType === null) return;
+            p.ptr(prop + BigInt(O.prop.parent), parent);
+            p.u8(parent, parentType);
+        });
+    const pickupFlagsAfter = (memory: ReturnType<typeof chicago>, polls = 3) => {
+        const session = plugin.live.sources[0]?.createSession(memory);
+        const last = Array.from({ length: polls }, () => session?.poll()).at(-1);
+        return Object.entries(last?.flags ?? {}).filter(([f]) => /^(taken|gone)-/.test(f));
+    };
+
+    it('PICKUPS-02: reads whether a pickup was taken, in a mission once its stage has settled', () => {
+        const flags = (taken: boolean) => [
+            ['taken-chicago-0-33', taken],
+            ['gone-chicago-0-33', false],
+        ];
+        expect(pickupFlagsAfter(chicagoWithShield(null))).toEqual(flags(false));
+        expect(pickupFlagsAfter(chicagoWithShield(6))).toEqual(flags(true));
+        expect(pickupFlagsAfter(chicagoWithShield(6), 1)).toEqual([]);
+        /* the Institute is no mission, and a build without g_StageSetup reads none */
+        expect(pickupFlagsAfter(chicagoWithShield(6, 0x26))).toEqual([]);
+        expect(pickupFlagsAfter(chicago())).toEqual([]);
+    });
+
     /* a failed read of one address the state's statuses hang on aborts the sample */
     const thirdPollBlocking = (blocked: bigint) => {
         const memory = chicago();
@@ -254,6 +314,44 @@ describe('in the sandbox', () => {
     it('reads nothing while the save cannot be read, rather than no mission done', () => {
         expect(thirdPollBlocking(SYMBOLS.g_GameFile)).toBeNull();
     });
+
+    it("PICKUPS-02: reads nothing while the stage's props list cannot be read, not every pickup there", () => {
+        expect(thirdPollBlocking(SYMBOLS.g_StageSetup + BigInt(O.stagesetup.props))).toBeNull();
+    });
+
+    /* what the running game held at each step, power-on to "Change Agent" (2026-12-23) */
+    it.each([
+        ['at power-on', { state: 0, open: 0, asked: 0, pause: 0 }, false],
+        ['with the file select open', { state: 1, open: 6, asked: 6, pause: 3 }, false],
+        ['in the menu a loaded file opens', { state: 1, open: 2, asked: 6, pause: 3 }, true],
+        ['walking the Institute', { state: 1, open: 2, asked: 6, pause: 0 }, true],
+        ['paused there', { state: 1, open: 2, asked: 2, pause: 3 }, true],
+        ['once a stage loaded', { state: 1, open: 0, asked: 2, pause: 0 }, true],
+        ['as another agent is asked for', { state: 2, open: 2, asked: 2, pause: 3 }, false],
+        ['before the file select reopens', { state: 0, open: 0, asked: 2, pause: 0 }, false],
+        ['as it is asked for', { state: 1, open: 0, asked: 6, pause: 1 }, false],
+    ])('PDREF-02: the save %s is read only when it is a chosen one', (_, menu, read) => {
+        const session = plugin.live.sources[0]?.createSession(
+            chicago(p => {
+                p.i32(SYMBOLS.g_StageNum, 0x26);
+                p.u8(SYMBOLS.g_FileState, menu.state);
+                p.i32(SYMBOLS.g_MenuData + BigInt(O.menudata.root), menu.open);
+                p.i32(SYMBOLS.g_GlobalMenuRoot, menu.asked);
+                p.i32(PLAYER + BigInt(O.player.pausemode), menu.pause);
+            }),
+        );
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        expect(last?.locationId).toBe('ci_training');
+        expect(last?.flags['done-defection']).toBe(read ? true : undefined);
+        expect(last?.flags['done-infiltration']).toBe(read ? false : undefined);
+    });
+
+    it.each(['g_FileState', 'g_GlobalMenuRoot'] as const)(
+        'reads nothing while %s cannot be read, rather than guess whether a save is chosen',
+        name => {
+            expect(thirdPollBlocking(SYMBOLS[name])).toBeNull();
+        },
+    );
 
     it('leaves the missions out on a build without g_GameFile', () => {
         const memory = chicago();

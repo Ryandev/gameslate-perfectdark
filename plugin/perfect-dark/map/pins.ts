@@ -1,5 +1,5 @@
 /* Objective and enemy pins of a stage, placed on the pads its setup file puts props on. */
-import { append } from '@gameslate/sdk';
+import { append, type Condition } from '@gameslate/sdk';
 import { num, pyFloat, type PyNum } from '../../py.js';
 import type { AiListRefs } from './ai-list.js';
 import type { Background } from './background.js';
@@ -16,6 +16,11 @@ export interface Pin {
     kind: LandmarkKind;
     requiresObjective?: string;
     spoilerFree: boolean;
+    /** a pickup's (pickup-pins.ts) */
+    category?: string;
+    collectedBy?: Condition;
+    hiddenWhen?: Condition;
+    context?: string;
 }
 
 interface PinContext {

@@ -7,6 +7,7 @@ import { STAGES, type Stage } from './data/stages.js';
 import { extractBackground, type Background } from './map/background.js';
 import { readPads, readTiles } from './map/level-files.js';
 import { stageMap } from './map/location.js';
+import { pickupPins } from './map/pickup-pins.js';
 import { extractStagePins, toWorld } from './map/pins.js';
 import { placeLandmarks } from './map/placed-landmarks.js';
 import { readStageSetup } from './map/setup.js';
@@ -126,7 +127,13 @@ function buildStage(
             ? [[CHICAGO_STREET_LAYER, placeLandmarks(CHICAGO_STREET_LANDMARKS, setup, pads)]]
             : [],
     );
-    const map = stageMap(stage, { bgi, spawn: spawnPad && toWorld(spawnPad), pins, placed });
+    const map = stageMap(stage, {
+        bgi,
+        spawn: spawnPad && toWorld(spawnPad),
+        pins,
+        pickups: pickupPins(stage, setup, pads),
+        placed,
+    });
     const location = {
         name: stage.title,
         act: stage.act,

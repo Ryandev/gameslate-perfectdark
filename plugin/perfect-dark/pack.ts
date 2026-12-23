@@ -3,6 +3,7 @@ import { EMPTY_CATALOGUE, gadgetChips, SHOOTER_METERS } from './shared-catalogue
 import { PD_AMMO_COUNTERS } from './ammo.js';
 import { GADGETS, PD_ITEMS, PD_REFERENCE } from './catalogue.js';
 import { PD_MANUAL } from './manual.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { PD_THEME } from './theme.js';
 
 export { GADGETS };
@@ -50,6 +51,13 @@ const pack: GamePack = {
         /* the manual first, as a booklet reads; then the difficulty and gadget tables */
         reference: [...PD_MANUAL, ...PD_REFERENCE],
         chips: gadgetChips(GADGETS),
+        /* what lies in a mission (map/pickup-pins.ts), built on the player's PC */
+        pinCategories: [
+            { id: PIN_CATEGORIES.weapons, label: 'Weapons', shownByDefault: true, icon: 'weapon' },
+            { id: PIN_CATEGORIES.ammo, label: 'Ammo', shownByDefault: true, icon: 'ammo' },
+            { id: PIN_CATEGORIES.shields, label: 'Shields', shownByDefault: true, icon: 'armor' },
+            { id: PIN_CATEGORIES.gadgets, label: 'Gadgets', shownByDefault: true, icon: 'item' },
+        ],
     },
     /* the PC port keeps the N64 scale: about 32 world units per metre */
     world: { unitsPerMeter: 32 },

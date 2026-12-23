@@ -7,6 +7,7 @@ import type { StageSetup } from './setup.js';
 const setup: StageSetup = {
     objectives: [],
     tagPads: new Map([[0x0a, 2]]),
+    pickups: [],
     chrs: [],
     spawnPad: 1,
     aiLists: [],

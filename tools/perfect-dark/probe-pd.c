@@ -53,6 +53,7 @@ int main(void) {
     printf("chrdata.team      = 0x%zx\n", offsetof(struct chrdata, team));
     printf("chrdata.hidden2   = 0x%zx\n", offsetof(struct chrdata, hidden2));
     printf("chrdata.floorroom = 0x%zx\n", offsetof(struct chrdata, floorroom));
+    printf("menudata.root     = 0x%zx\n", offsetof(struct menudata, root));
     printf("sizeof(gamefile)  = 0x%zx\n", sizeof(struct gamefile));
     printf("gamefile.besttimes = 0x%zx\n", offsetof(struct gamefile, besttimes));
     printf("gamefile.coopcompletions = 0x%zx\n", offsetof(struct gamefile, coopcompletions));
@@ -65,6 +66,7 @@ int main(void) {
     printf("hand.loadedammo = 0x%zx\n", offsetof(struct hand, loadedammo));
     printf("gunctrl.ammotypes = 0x%zx\n", offsetof(struct gunctrl, ammotypes));
     printf("stagesetup.props = 0x%zx\n", offsetof(struct stagesetup, props));
+    printf("prop.flags = 0x%zx\n", offsetof(struct prop, flags));
     printf("prop.parent = 0x%zx\n", offsetof(struct prop, parent));
     printf("defaultobj.hidden2 = 0x%zx\n", offsetof(struct defaultobj, hidden2));
     printf("defaultobj.type = 0x%zx\n", offsetof(struct defaultobj, type));

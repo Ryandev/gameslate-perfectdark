@@ -41,6 +41,7 @@ describe('stageMap', () => {
         const map = stageMap(stage, {
             bgi,
             spawn: [500, 0, 100],
+            pickups: [],
             placed: new Map(),
             pins: [
                 pin('room_low', [100, 600, 100], 1),
@@ -65,6 +66,7 @@ describe('stageMap', () => {
         const map = stageMap(stage, {
             bgi,
             spawn: undefined,
+            pickups: [],
             placed: new Map(),
             pins: [pin('far_up', [100, 5000, 100], null)],
         });
@@ -72,7 +74,7 @@ describe('stageMap', () => {
         expect(ids(map.layers[0])).toEqual(['ref_0', 'ref_1', 'ref_2', 'far_up']);
     });
 
-    it('shows placed landmarks instead of generated ones, on their layer only', () => {
+    it('PICKUPS-01: shows placed landmarks instead of generated ones, on their layer only, and the pickups with them', () => {
         const rooms = [0, 1, 2, 3, 4, 5, 6, 7].map(i =>
             square((i % 4) * 400, i < 4 ? 0 : 400, i < 4 ? 0 : 600),
         );
@@ -83,11 +85,15 @@ describe('stageMap', () => {
         const map = stageMap(stage, {
             bgi,
             spawn: undefined,
+            pickups: [
+                { ...pin('gun', [500, 600, 500], null), category: 'weapons', context: 'Here.' },
+            ],
             placed: new Map([['tst-l2', placed]]),
             pins: [pin('high_y', [500, 600, 500], null)],
         });
         expect(map.layers[0]?.landmarks).toEqual([
             { id: 'mine', label: 'Mine', world: [1, 2, 3], kind: 'objective' },
+            expect.objectContaining({ id: 'gun', category: 'weapons', context: 'Here.' }),
         ]);
         expect(ids(map.layers[1])).toEqual(['ref_0', 'ref_1', 'ref_2']);
     });

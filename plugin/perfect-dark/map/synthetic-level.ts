@@ -86,6 +86,8 @@ export function padsFile(pads: readonly Corner[], intPos = true): Uint8Array {
 /* words per props command, for the commands the tests use */
 const COMMAND_WORDS: Readonly<Record<number, number>> = {
     0x03: 23,
+    0x07: 24,
+    0x08: 26,
     0x09: 11,
     0x16: 4,
     0x17: 4,
@@ -103,6 +105,16 @@ export function prop(type: number, ...rest: number[]): number[] {
 }
 
 export const placedObject = (pad: number, flags = 0): number[] => prop(0x03, pad & 0xffff, flags);
+export const ammoCrate = (pad: number, ammotype: number, flags = 0, flags2 = 0): number[] => {
+    const cmd = prop(0x07, pad & 0xffff, flags, flags2);
+    cmd[23] = ammotype;
+    return cmd;
+};
+export const weapon = (pad: number, weaponnum: number, flags = 0): number[] => {
+    const cmd = prop(0x08, pad & 0xffff, flags);
+    cmd[23] = weaponnum << 24;
+    return cmd;
+};
 export const tag = (tagId: number, cmdOffset: number): number[] =>
     prop(0x16, (tagId << 16) | (cmdOffset & 0xffff));
 export const chr = (c: {

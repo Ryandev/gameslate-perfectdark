@@ -3,6 +3,12 @@
  * (https://github.com/fgsfdsfgs/perfect_dark, MIT, Copyright (c) 2022 Ryan Dwyer) */
 import { scanAiList, type AiListRefs } from './ai-list.js';
 import { u32 } from './level-files.js';
+import {
+    OBJFLAG_ASSIGNEDTOCHR,
+    OBJFLAG_INSIDEANOTHEROBJ,
+    OBJTYPE,
+    PICKUP_TYPES,
+} from '../pickups.js';
 
 /*
  * A stage's setup file (`Usetup<code>Z`), unpacked: what the map needs from its props list (the
@@ -24,7 +30,9 @@ const OBJTYPE_END = 0x34;
 /* objective criteria naming a tagged prop (destroy, collect, throw, holograph) or a room */
 const OBJECTIVE_OBJ_CRITERIA = new Set([0x19, 0x1c, 0x1d, 0x1e]);
 const OBJECTIVETYPE_ENTERROOM = 0x20;
-const OBJFLAG_ASSIGNEDTOCHR = 0x4000;
+/* where a weapon's number (u8) and an ammo crate's type (s32) sit in the file: the first words
+ * after the object's own (propobj's weapon() and ammocrate() macros, props.h) */
+const OBJ_DETAIL = 0x5c;
 
 /* Words per props command (setupGetCmdLength), counted from props.h's macros; tank is 32. */
 const PROP_WORDS: Readonly<Record<number, number>> = {
@@ -123,10 +131,28 @@ export interface ChrPlacement {
     team: number;
 }
 
+/** An object a player can pick up, as the file has it. */
+export interface SetupPickup {
+    /** its command's index in the props list, which names it in memory too (pickups.ts) */
+    index: number;
+    type: number;
+    /** its pad field: a pad, a character's number or an offset to another command */
+    pad: number;
+    /** the pad it stands on, or that of the object it is inside; undefined for neither */
+    standsOn: number | undefined;
+    flags: number;
+    flags2: number;
+    /** a weapon's number or an ammo crate's type, else 0 */
+    detail: number;
+    /** its tag ids */
+    tags: number[];
+}
+
 export interface StageSetup {
     objectives: SetupObjective[];
     /** a tagged prop's tag id → the pad it stands on (props held by characters have none) */
     tagPads: Map<number, number>;
+    pickups: SetupPickup[];
     chrs: ChrPlacement[];
     /** the pad the player starts on, when the intro names one */
     spawnPad: number | undefined;
@@ -196,6 +222,44 @@ function readTagPads(b: Uint8Array, cmds: Command[]): Map<number, number> {
     return tagPads;
 }
 
+function readTags(b: Uint8Array, cmds: Command[]): Map<number, number[]> {
+    const tags = new Map<number, number[]>();
+    cmds.forEach(({ at, type }, index) => {
+        if (type !== OBJTYPE_TAG) return;
+        const word = u32(b, at + 4);
+        const target = index + s16(word);
+        tags.set(target, [...(tags.get(target) ?? []), word >>> 16]);
+    });
+    return tags;
+}
+
+function detailOf(b: Uint8Array, { at, type }: Command): number {
+    if (type === OBJTYPE.weapon) return u32(b, at + OBJ_DETAIL) >>> 24;
+    return type === OBJTYPE.ammoCrate ? u32(b, at + OBJ_DETAIL) : 0;
+}
+
+function readPickups(b: Uint8Array, cmds: Command[]): SetupPickup[] {
+    const tags = readTags(b, cmds);
+    return cmds.flatMap((cmd, index) => {
+        if (!PICKUP_TYPES.has(cmd.type)) return [];
+        const pad = s16(u32(b, cmd.at + 4));
+        const flags = u32(b, cmd.at + 8);
+        const holder = flags & OBJFLAG_INSIDEANOTHEROBJ ? cmds[index + pad] : cmd;
+        return [
+            {
+                index,
+                type: cmd.type,
+                pad,
+                standsOn: padOf(b, holder),
+                flags,
+                flags2: u32(b, cmd.at + 12),
+                detail: detailOf(b, cmd),
+                tags: tags.get(index) ?? [],
+            },
+        ];
+    });
+}
+
 function readChrs(b: Uint8Array, cmds: Command[]): ChrPlacement[] {
     return cmds
         .filter(c => c.type === OBJTYPE_CHR)
@@ -240,6 +304,7 @@ export function readStageSetup(b: Uint8Array): StageSetup {
     return {
         objectives: readObjectives(b, cmds),
         tagPads: readTagPads(b, cmds),
+        pickups: readPickups(b, cmds),
         chrs: readChrs(b, cmds),
         spawnPad: readSpawnPad(b),
         aiLists: readAiLists(b),

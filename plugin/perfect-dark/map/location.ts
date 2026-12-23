@@ -16,6 +16,8 @@ export interface StageMap {
     bgi: Background;
     spawn: Vec3 | undefined;
     pins: Pin[];
+    /** pins every layer shows, one with placed landmarks too */
+    pickups: Pin[];
     /** layers (by floorplan id) that show these landmarks instead of generated ones */
     placed: ReadonlyMap<string, Landmark[]>;
 }
@@ -32,14 +34,15 @@ function toMapLandmark(lm: Landmark): MapLandmark {
     const out: MapLandmark = { id, label, world, kind };
     if (requiresObjective !== undefined) out.requiresObjective = requiresObjective;
     if (spoilerFree !== undefined) out.spoilerFree = spoilerFree;
+    if (lm.category !== undefined) out.category = lm.category;
+    if (lm.collectedBy !== undefined) out.collectedBy = lm.collectedBy;
+    if (lm.hiddenWhen !== undefined) out.hiddenWhen = lm.hiddenWhen;
+    if (lm.context !== undefined) out.context = lm.context;
     return out;
 }
 
-function pinToLandmark(pin: Pin): Landmark {
-    const { id, label, world, kind, requiresObjective, spoilerFree } = pin;
-    return requiresObjective === undefined
-        ? { id, label, world, kind, spoilerFree }
-        : { id, label, world, kind, requiresObjective, spoilerFree };
+function pinToLandmark({ room: _room, ...landmark }: Pin): Landmark {
+    return landmark;
 }
 
 /* A pin on a known room belongs to that room's layer, else (or if the room is on another
@@ -52,17 +55,18 @@ function isPinOnLayer(pin: Pin, cluster: Cluster, layerCount: number): boolean {
 }
 
 function layerLandmarks(cluster: Cluster, m: StageMap): Landmark[] {
-    const placed = m.placed.get(cluster.slug);
-    if (placed) return placed;
     const layerCount = m.bgi.clusters.length;
+    const onLayer = (pins: readonly Pin[]): Landmark[] =>
+        pins
+            .filter(pin => inViewBox(m.bgi.transform, pin.world[0], pin.world[2], PIN_MARGIN))
+            .filter(pin => isPinOnLayer(pin, cluster, layerCount))
+            .map(pinToLandmark);
+    const placed = m.placed.get(cluster.slug);
+    if (placed) return [...placed, ...onLayer(m.pickups)];
     const spawnOnLayer =
         m.spawn !== undefined && (inRange(num(m.spawn[1]), cluster.yRange) || layerCount === 1);
     const landmarks = pickLandmarks(m.bgi, cluster.rooms, spawnOnLayer ? m.spawn : undefined);
-    for (const pin of m.pins) {
-        if (!inViewBox(m.bgi.transform, pin.world[0], pin.world[2], PIN_MARGIN)) continue;
-        if (isPinOnLayer(pin, cluster, layerCount)) landmarks.push(pinToLandmark(pin));
-    }
-    return landmarks;
+    return [...landmarks, ...onLayer(m.pins), ...onLayer(m.pickups)];
 }
 
 /** The floorplan id of each of a stage's layers is its cluster's slug (maps/<slug>.svg). */

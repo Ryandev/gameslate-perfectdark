@@ -102,14 +102,9 @@ function save(done: readonly PdStoryStage[]): GameState {
     if (!missionsDone) throw new Error('no read');
     return decodePerfectDarkSnapshot({ ...inStage, missionsDone });
 }
-/* the state on the title, where the save isn't read: seeded with every mission done, so a
- * missing gate would open every part */
-const onTitle = (): GameState =>
-    decodePerfectDarkSnapshot({
-        ...inStage,
-        stageNum: 0,
-        missionsDone: Array.from({ length: 21 }, () => true),
-    });
+/* the state at power-on, before a save is chosen */
+const noSave = (): GameState =>
+    decodePerfectDarkSnapshot({ ...inStage, stageNum: 0, missionsDone: null });
 
 const reveal = (e: ReferenceEntry, s: GameState) =>
     e.revealWhen ? evaluate(e.revealWhen, s, createEvaluationContext(cat, s)) : 'met';
@@ -210,8 +205,8 @@ describe('PDREF-02: the story so far opens mission by mission', () => {
     it('PDREF-02: on the title, every part is "?" at level 2 and left out at level 1', () => {
         expect(story()).toHaveLength(17);
         for (const e of story()) {
-            expect(reveal(e, onTitle()), e.id).toBe('unknown');
-            expect(views(e, onTitle()), e.id).toEqual(['withheld', 'masked', 'shown']);
+            expect(reveal(e, noSave()), e.id).toBe('unknown');
+            expect(views(e, noSave()), e.id).toEqual(['withheld', 'masked', 'shown']);
         }
     });
 
@@ -274,8 +269,8 @@ describe('PDREF-03, PDREF-05: characters and enemies are named once the story re
                 expect(reveal(e, s), `${id} at step ${i}`).toBe(reached ? 'met' : 'unmet');
             });
             if (stage !== null)
-                expect(views(e, onTitle()), id).toEqual(['withheld', 'masked', 'shown']);
-            else expect(views(e, onTitle()), id).toEqual(['shown', 'shown', 'shown']);
+                expect(views(e, noSave()), id).toEqual(['withheld', 'masked', 'shown']);
+            else expect(views(e, noSave()), id).toEqual(['shown', 'shown', 'shown']);
         }
     };
 
@@ -336,7 +331,7 @@ describe('PDREF-04: How to Play gives the N64 controller’s default layout', ()
 
     it('PDREF-04: is drawn at every level from the start', () => {
         for (const e of [...how(), ...section('backstory').entries])
-            expect(views(e, onTitle()), e.id).toEqual(['shown', 'shown', 'shown']);
+            expect(views(e, noSave()), e.id).toEqual(['shown', 'shown', 'shown']);
     });
 
     it('PDREF-04: names the N64’s buttons, never a keyboard, a mouse or another pad', () => {

@@ -13,6 +13,8 @@ import {
 import { describe, expect, it } from 'vitest';
 import { findLocalEnv } from '../../tools/local-env.mjs';
 import { perfectDarkExtractor } from './assets.js';
+import { PD_SOLO_STAGE_IDS } from './ids.js';
+import pack from './pack.js';
 
 /*
  * The extractor over the player's real ROM, every stage, merged over the committed registry as
@@ -154,7 +156,9 @@ describe.skipIf(!haveRom)(
         });
 
         it("shows Chicago's street landmarks, placed from the setup, on the street layer only", () => {
-            expect(streetsLayer.landmarks.map(l => [l.id, l.kind, l.requiresObjective])).toEqual([
+            /* the pickups' pins, which have a category, join them (PICKUPS-01) */
+            const placed = streetsLayer.landmarks.filter(l => l.category === undefined);
+            expect(placed.map(l => [l.id, l.kind, l.requiresObjective])).toEqual([
                 ['spawn_alley', 'entry', undefined],
                 ['drop_point', 'objective', 'obj_0'],
                 ['vcab_taxi', 'objective', 'obj_3'],
@@ -317,6 +321,26 @@ describe.skipIf(!haveRom)(
         });
     },
 );
+
+describe.skipIf(!haveRom)('pickups', () => {
+    it('PICKUPS-01: pins the pickups of every mission, each named once per floor in a declared category', () => {
+        const { manifest } = extracted();
+        const declared = (pack.catalogue.pinCategories ?? []).map(c => c.id);
+        const seen = new Set<string>();
+        for (const id of PD_SOLO_STAGE_IDS) {
+            for (const layer of manifest.locations[id]?.map?.layers ?? []) {
+                const pins = layer.landmarks.filter(l => l.id.startsWith('pickup_'));
+                expect(new Set(pins.map(p => p.id)).size, layer.id).toBe(pins.length);
+                for (const pin of pins) {
+                    expect(declared, `${layer.id}:${pin.id}`).toContain(pin.category);
+                    expect(pin.collectedBy, `${layer.id}:${pin.id}`).toBeDefined();
+                    seen.add(pin.category ?? '');
+                }
+            }
+        }
+        expect([...seen].sort()).toEqual([...declared].sort());
+    });
+});
 
 describe.skipIf(!haveRom)('game text', () => {
     it("labels the objectives with the ROM's text and the pins by number", () => {

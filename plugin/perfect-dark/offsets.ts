@@ -37,8 +37,25 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
     },
     prop: {
         type: 0x00,
+        flags: 0x01,
         pos: 0x10,
+        parent: 0x20,
         rooms: 0x40,
+    },
+    /* `struct stagesetup`, the running stage's (g_StageSetup), and `struct defaultobj`, the head of
+     * every object in its props list (types.h). Probed with probe-pd.c on 2026-12-23, PAL and NTSC
+     * alike. */
+    stagesetup: {
+        props: 0x20,
+    },
+    defaultobj: {
+        hidden2: 0x02,
+        type: 0x03,
+        modelnum: 0x04,
+        pad: 0x06,
+        prop: 0x18,
+        model: 0x20,
+        hidden: 0x4c,
     },
     chrdata: {
         size: 0x3d0,
@@ -68,7 +85,75 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
         besttimes: 0x20,
         coopcompletions: 0xa0,
     },
+    /* `struct menudata` (g_MenuData): which menu is, or was last, open. Probed with probe-pd.c on
+     * 2026-12-23, PAL and NTSC alike. */
+    menudata: {
+        root: 0x4,
+    },
 } as const;
+
+/* Bytes each props command takes in memory (setupGetCmdLength, setuputils.c), by type. The port
+ * rebuilds the ROM's list with 64-bit structs, so these aren't the file's sizes (map/setup.ts).
+ * Probed with probe-pd.c on 2026-12-23, PAL and NTSC alike; the ones the game gives as a number of
+ * words (objective criteria, the tank) are that times 4. */
+export const PD_COMMAND_BYTES: Readonly<Record<number, number>> = {
+    0x01: 256,
+    0x02: 8,
+    0x03: 112,
+    0x04: 120,
+    0x05: 112,
+    0x06: 216,
+    0x07: 120,
+    0x08: 128,
+    0x09: 44,
+    0x0a: 248,
+    0x0b: 632,
+    0x0c: 112,
+    0x0d: 208,
+    0x0e: 8,
+    0x0f: 112,
+    0x11: 112,
+    0x12: 8,
+    0x13: 40,
+    0x14: 192,
+    0x15: 128,
+    0x16: 24,
+    0x17: 16,
+    0x18: 4,
+    0x19: 8,
+    0x1a: 8,
+    0x1b: 8,
+    0x1c: 8,
+    0x1d: 8,
+    0x1e: 24,
+    0x1f: 4,
+    0x20: 24,
+    0x21: 24,
+    0x22: 4,
+    0x23: 24,
+    0x24: 112,
+    0x25: 48,
+    0x26: 32,
+    0x27: 168,
+    0x28: 176,
+    0x2a: 120,
+    0x2b: 112,
+    0x2c: 40,
+    0x2d: 128,
+    0x2e: 28,
+    0x2f: 128,
+    0x30: 184,
+    0x31: 40,
+    0x32: 32,
+    0x33: 248,
+    0x35: 176,
+    0x36: 136,
+    0x37: 184,
+    0x38: 12,
+    0x39: 272,
+    0x3a: 128,
+    0x3b: 128,
+};
 
 /* player->ammoheldarr's length: one count per AMMOTYPE_* (types.h, constants.h) */
 export const PD_AMMO_TYPE_COUNT = 33;

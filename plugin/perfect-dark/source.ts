@@ -5,6 +5,8 @@ import type { PdRawChr } from './actors.js';
 import type { PdRawAmmo } from './ammo.js';
 import type { PerfectDarkRawSnapshot } from './decode.js';
 import { decodePerfectDarkSnapshot } from './decode.js';
+import { PD_SOLO_STAGE_IDS, PD_STAGE_IDS } from './ids.js';
+import { createPickupReader } from './pickup-reader.js';
 import {
     PD_AMMO_TYPE_COUNT,
     PD_SAVED_DIFFICULTIES,
@@ -77,6 +79,10 @@ interface Symbols {
     chrSlots: bigint | null;
     numChrSlots: bigint | null;
     gameFile: bigint | null;
+    stageSetup: bigint | null;
+    fileState: bigint | null;
+    menuData: bigint | null;
+    globalMenuRoot: bigint | null;
 }
 
 const readI32 = (reader: GameMemory, at: bigint | null): number | undefined =>
@@ -294,9 +300,39 @@ export function readChrSlots(
     return out;
 }
 
+/* FILESTATE_SELECTED, MENUROOT_FILEMGR and PAUSEMODE_PAUSING (constants.h) */
+const FILE_SELECTED = 1;
+const MENU_FILE_SELECT = 6;
+const PAUSING = 1;
+
+/*
+ * Whether g_GameFile is the player's chosen save, not the defaults it holds from power-on and
+ * from "Change Agent" until a file is loaded (pakInit, menutick.c, filemgr.c). g_FileState turns
+ * selected as the file select is asked for (menutick.c), a tick before it opens; the file select
+ * has no way out but loading a file (MENUDIALOGFLAG_IGNOREBACK), which opens another menu. So the
+ * save is chosen once the state says selected and the file select is neither opening (the pause
+ * asked for with its root, playerTickPauseMenu) nor the last menu opened.
+ * False on a build without the symbols: not known to be chosen. Null when a read failed.
+ */
+function isSaveChosen(reader: GameMemory, syms: Symbols, gvars: Bytes): boolean | null {
+    const { fileState, menuData, globalMenuRoot } = syms;
+    if (!fileState || !menuData || !globalMenuRoot) return false;
+    const state = reader.read(fileState, 1)?.readUInt8(0);
+    const openRoot = readI32(reader, menuData + BigInt(O.menudata.root));
+    const askedRoot = readI32(reader, globalMenuRoot);
+    if (state === undefined || openRoot == null || askedRoot == null) return null;
+    if (state !== FILE_SELECTED || openRoot === MENU_FILE_SELECT) return false;
+    if (askedRoot !== MENU_FILE_SELECT) return true;
+    const player = gvars.readBigUInt64LE(O.g_vars.currentplayer);
+    if (player === 0n) return true;
+    const pauseMode = readI32(reader, player + BigInt(O.player.pausemode));
+    return pauseMode == null ? null : pauseMode !== PAUSING;
+}
+
 function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
     let lastStage = -1;
     let stableStageTicks = 0;
+    const pickupReader = syms.stageSetup ? createPickupReader(reader, syms.stageSetup) : undefined;
 
     const readFrame = (): number | null =>
         reader.read(syms.gVars + BigInt(O.g_vars.lvframenum), 4)?.readInt32LE(0) ?? null;
@@ -316,8 +352,11 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
         if (difficulty === undefined) return null;
         /* the save's completions open the Ref manual's story: a failed read aborts too, rather
          * than read as nothing completed; a build without the symbol leaves them out */
-        const missionsDone = syms.gameFile ? readMissionsDone(reader, syms.gameFile) : null;
-        if (syms.gameFile && !missionsDone) return null;
+        const saveChosen = isSaveChosen(reader, syms, gvars);
+        if (saveChosen === null) return null;
+        const missionsDone =
+            saveChosen && syms.gameFile ? readMissionsDone(reader, syms.gameFile) : null;
+        if (saveChosen && syms.gameFile && !missionsDone) return null;
         stableStageTicks = stageNum === lastStage ? stableStageTicks + 1 : 0;
         lastStage = stageNum;
         const playerPtr = gvars.readBigUInt64LE(O.g_vars.currentplayer);
@@ -329,6 +368,13 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
         const chrs = stageStable
             ? readChrSlots(reader, syms.chrSlots, syms.numChrSlots, playerPropPtr)
             : undefined;
+        /* only the missions' stages have pickup pins (map/pickup-pins.ts) */
+        const inMission = stageStable && PD_SOLO_STAGE_IDS.includes(PD_STAGE_IDS[stageNum] ?? '');
+        const pickups = inMission
+            ? pickupReader?.read(stageNum, gvars.readInt32LE(O.g_vars.lvframenum))
+            : pickupReader?.leave();
+        /* a failed read aborts the sample, rather than read as a pickup still there */
+        if (pickups === null) return null;
         return {
             stageNum,
             difficulty,
@@ -338,6 +384,7 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             inCutscene: gvars.readInt32LE(O.g_vars.in_cutscene),
             ...(stageStable ? readPlayer(reader, playerPtr) : NO_PLAYER),
             ...(chrs !== undefined ? { chrs } : {}),
+            ...(pickups ? { pickups } : {}),
             objectiveStatuses: readObjectives(reader, syms),
         };
     };
@@ -385,6 +432,10 @@ export const perfectDarkPlugin: GamePlugin = {
             chrSlots: reader.resolveSymbol('g_ChrSlots'),
             numChrSlots: reader.resolveSymbol('g_NumChrSlots'),
             gameFile: reader.resolveSymbol('g_GameFile'),
+            stageSetup: reader.resolveSymbol('g_StageSetup'),
+            fileState: reader.resolveSymbol('g_FileState'),
+            menuData: reader.resolveSymbol('g_MenuData'),
+            globalMenuRoot: reader.resolveSymbol('g_GlobalMenuRoot'),
         });
     },
 };

@@ -23,11 +23,13 @@ const refs = (r: Partial<AiListRefs>): AiListRefs => ({
     chrs: [],
     pads: [],
     rooms: [],
+    given: [],
     ...r,
 });
 const setupOf = (s: Partial<StageSetup>): StageSetup => ({
     objectives: [],
     tagPads: new Map(),
+    pickups: [],
     chrs: [],
     spawnPad: undefined,
     aiLists: [],
