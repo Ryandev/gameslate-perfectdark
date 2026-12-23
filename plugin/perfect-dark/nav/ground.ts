@@ -24,6 +24,18 @@ interface Wall {
     high: number;
 }
 
+/* a pad floats a little over its floor, or stands over a lift's shaft */
+const PAD_ABOVE = 40;
+const PAD_BELOW = 400;
+/* a thing on a desk or a wall stands off the ground: how far round it to look for some, how far
+ * above it and below */
+const FARTHEST_GROUND = 240;
+const GROUND_STEP = 20;
+const DIRECTIONS = 16;
+const BESIDE_ABOVE = 60;
+const BESIDE_BELOW = 250;
+/* a desk's side may reach a little over what lies on it */
+const DESK_EDGE = 20;
 /* world units; Joanna's eyes are about 160 up */
 const CELL = 100;
 /* cells to either side of nought: more than a 16-bit corner's 328 */
@@ -43,9 +55,20 @@ const LEAST_SLOPE_Y = 1e-6;
 const cross = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number) =>
     (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
 
+/* The plane through a tile's first corner and the two after it that lie least along one line, seen
+ * from above: its first three can. */
 function planeOf(vertices: readonly Vertex[]): Vec3 | null {
-    const [p, q, r] = vertices;
-    if (!p || !q || !r) return null;
+    const [p, ...rest] = vertices;
+    let widest = 0;
+    let ends: [Vertex, Vertex] | null = null;
+    rest.forEach((to, i) => {
+        const from = rest[i - 1];
+        if (!p || !from) return;
+        const wide = Math.abs(cross(p.x, p.z, from.x, from.z, to.x, to.z));
+        if (wide > widest) [widest, ends] = [wide, [from, to]];
+    });
+    if (!p || !ends) return null;
+    const [q, r]: [Vertex, Vertex] = ends;
     const nx = (q.y - p.y) * (r.z - p.z) - (q.z - p.z) * (r.y - p.y);
     const ny = (q.z - p.z) * (r.x - p.x) - (q.x - p.x) * (r.z - p.z);
     const nz = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
@@ -106,6 +129,13 @@ const reachOf = (vertices: readonly Vertex[]): Reach => ({
         "a tile's corners",
     ),
 });
+/* A walk looks for walls a stride at a time, so it can step over a cube's corner: a wall is held a
+ * stride wider than it is. */
+const widened = ({ x, y, z }: Reach): Reach => ({
+    x: { min: x.min - STRIDE, max: x.max + STRIDE },
+    y,
+    z: { min: z.min - STRIDE, max: z.max + STRIDE },
+});
 /* walls are asked for whatever their height: all in one storey of cubes */
 const FLAT: Extent = { min: 0, max: 0 };
 
@@ -164,7 +194,7 @@ export class Ground {
             for (const { vertices, kind } of tiles) {
                 if (kind === 'floor') this.addFloor(room, vertices);
                 const wall = kind === 'wall' ? wallOf(vertices) : null;
-                if (wall) this.walls.add(wall, reachOf([wall.from, wall.to]), () => FLAT);
+                if (wall) this.walls.add(wall, widened(reachOf([wall.from, wall.to])), () => FLAT);
             }
         });
     }
@@ -199,6 +229,43 @@ export class Ground {
             }
         return best && { tile: best, height: bestHeight };
     }
+
+    /** The floor under a pad, in reach of one that floats or hangs over a shaft. */
+    underPad = (at: Vec3) => this.under(at, PAD_ABOVE, PAD_BELOW);
+
+    /**
+     * The floor under a point, or the nearest beside it, among those `suits` takes; else null. A
+     * thing on a wall has floor behind the wall too: that counts only when there is no other.
+     */
+    beside(
+        [x, y, z]: Vec3,
+        suits: (tile: FloorTile) => boolean,
+    ): { at: Vec3; tile: FloorTile } | null {
+        let behind: { at: Vec3; tile: FloorTile } | null = null;
+        for (let far = 0; far <= FARTHEST_GROUND; far += GROUND_STEP)
+            for (let i = 0; i < DIRECTIONS; i++) {
+                const turn = (i / DIRECTIONS) * 2 * Math.PI;
+                const at: Vec3 = [x + Math.cos(turn) * far, y, z + Math.sin(turn) * far];
+                const floor = this.under(at, BESIDE_ABOVE, BESIDE_BELOW);
+                if (!floor || !suits(floor.tile)) continue;
+                if (!this.isBehindWall(at, [x, y, z])) return { at, tile: floor.tile };
+                behind ??= { at, tile: floor.tile };
+            }
+        return behind;
+    }
+
+    /* Whether a wall stands between two points at their height and above: not a desk's side,
+     * which ends under what lies on it. */
+    private isBehindWall(from: Vec3, to: Vec3): boolean {
+        const strides = Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2]) / STRIDE);
+        return this.crossed(from, to, Math.max(1, strides)).some(
+            ({ wall }) => wall.low <= to[1] && wall.high > to[1] + DESK_EDGE,
+        );
+    }
+
+    /** The room of the floor a place stands on or beside; undefined with none near it. */
+    roomAt = (at: Vec3): number | undefined =>
+        (this.underPad(at) ?? this.beside(at, () => true))?.tile.room;
 
     /* The walls the line between two points crosses, and how far along it (0 to 1). Found for the
      * whole walk at once: asked at every stride, it was most of a stage's build in the sandbox. */

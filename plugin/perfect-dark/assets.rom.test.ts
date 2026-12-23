@@ -18,7 +18,7 @@ import { findLocalEnv } from '../../tools/local-env.mjs';
 import { perfectDarkExtractor } from './assets.js';
 import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
-import { spotOf, way } from './nav/find-way.js';
+import { gapAt, way } from './nav/find-way.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
 import { modelParts, readModelFaces } from './pictures/model.js';
 import { GUN_TABLE } from './gun-table.js';
@@ -382,21 +382,23 @@ describe.skipIf(!haveRom)('routes', () => {
                 ]),
             );
             expect(navGraphProblems(graphs), id).toEqual([]);
-            const pins = layers.flatMap(l => l.landmarks);
+            /* as the app takes a pin: on the first floor that lists it */
+            const pins = layers.flatMap((l, i) =>
+                l.landmarks
+                    .filter(
+                        p => !layers.slice(0, i).some(b => b.landmarks.some(q => q.id === p.id)),
+                    )
+                    .map(p => ({ ...p, layer: l.id })),
+            );
             const start = pins.find(p => p.id === 'entry_spawn' || p.id === 'spawn_alley');
             if (!start) throw new Error(`${id} has no entry pin`);
-            const from = spotOf(graphs, start.world);
-            if (!from) throw new Error(`${id}'s entry is over no ground`);
             /* "ref_" pins mark a room's middle, which can be a hole or a table */
             const lost = pins
-                .filter(({ id: pin, world }) => {
+                .filter(({ id: pin, world, layer }) => {
                     if (pin.startsWith('ref_')) return false;
-                    const to = spotOf(graphs, world);
-                    if (!to || way(graphs, from.spot, to.spot) === null) return true;
-                    /* to its own floor, not one far above or below; an area's height is one
-                     * tile's middle, up to 294 off on Crash Site's steepest hillside */
-                    expect(to.gap, `${id} ${pin}`).toBeLessThanOrEqual(300);
-                    return false;
+                    /* to its own area, not to ground far above or below */
+                    expect(gapAt(graphs, [layer, world]), `${id} ${pin}`).toBeLessThanOrEqual(1);
+                    return way(graphs, [start.layer, start.world], [layer, world]) === null;
                 })
                 .map(p => p.id);
             if (lost.length > 0) cutOff[id] = [...new Set(lost)];

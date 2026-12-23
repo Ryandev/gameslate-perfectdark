@@ -30,15 +30,11 @@ function areaAt(graphs: Graphs, [layer, at]: Spot): number | undefined {
     return areasAt(graphs, layer, at).sort((a, b) => gap(a) - gap(b))[0];
 }
 
-/** The layer a point is on, as the app picks it, and how far from its area in height; or null. */
-export function spotOf(graphs: Graphs, at: Vec3): { spot: Spot; gap: number } | null {
-    const found = Object.keys(graphs).flatMap(layer => {
-        const area = areaAt(graphs, [layer, at]);
-        const floor = area === undefined ? undefined : graphs[layer]?.areas[area]?.floor;
-        if (floor === undefined) return [];
-        return [{ spot: [layer, at] as const, gap: Math.abs(floor - at[1]) }];
-    });
-    return found.sort((a, b) => a.gap - b.gap)[0] ?? null;
+/** How far a point is in height from the area it stands for; over none, infinitely. */
+export function gapAt(graphs: Graphs, spot: Spot): number {
+    const area = areaAt(graphs, spot);
+    const floor = area === undefined ? undefined : graphs[spot[0]]?.areas[area]?.floor;
+    return floor === undefined ? Infinity : Math.abs(floor - spot[1][1]);
 }
 
 /** The openings of the way with the fewest links between two points, or null: no way. */

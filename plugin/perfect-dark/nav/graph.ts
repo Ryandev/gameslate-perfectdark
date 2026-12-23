@@ -22,18 +22,9 @@ export interface NavPin {
 /* how many waypoints a piece of ground is joined to, of how many tried */
 const JOINED = 4;
 const TRIED = 12;
-/* a pad floats a little over its floor, or stands over a lift's shaft */
-const PAD_ABOVE = 40;
-const PAD_BELOW = 400;
 /* ground whose heights differ less than this is one area (world units) */
 const HEIGHT_BAND = 60;
-/* a pin on a desk or a wall stands off the ground: how far round it to look for some, how far
- * above it and below, and half the size of the area it gets */
-const FARTHEST_GROUND = 240;
-const GROUND_STEP = 20;
-const DIRECTIONS = 16;
-const PIN_ABOVE = 60;
-const PIN_BELOW = 250;
+/* half the size of the area a pin gets */
 const PIN_HALF = 15;
 
 type Place = { layer: string; area: number };
@@ -87,7 +78,7 @@ interface Stand {
  * the way through it would be cut. */
 function standAll(waypoints: readonly Waypoint[], { ground, layersOf, graphs }: Parts): Stand[] {
     const found = waypoints.map(({ at, room }) => {
-        const floor = ground.under(at, PAD_ABOVE, PAD_BELOW);
+        const floor = ground.underPad(at);
         const layer = (floor ? layersOf(floor.tile.room) : [])[0] ?? layersOf(room)[0];
         return { at: [at[0], floor?.height ?? at[1], at[2]] satisfies Vec3, layer };
     });
@@ -288,36 +279,20 @@ function joinNeighbours(pieces: Pieces, { ground, graphs }: Parts): void {
 const joinedOf = (pieces: Pieces, tile: FloorTile) =>
     (pieces.of.get(tile) ?? []).filter(piece => piece.isJoined);
 
-/** The ground under a point or nearest it, among the pieces a route can reach. */
-function groundNear([x, y, z]: Vec3, pieces: Pieces, ground: Ground) {
-    for (let far = 0; far <= FARTHEST_GROUND; far += GROUND_STEP)
-        for (let i = 0; i < DIRECTIONS; i++) {
-            const turn = (i / DIRECTIONS) * 2 * Math.PI;
-            const at: Vec3 = [x + Math.cos(turn) * far, y, z + Math.sin(turn) * far];
-            const floor = ground.under(at, PIN_ABOVE, PIN_BELOW);
-            const beside = floor && joinedOf(pieces, floor.tile);
-            if (beside?.length) return { at, beside };
-        }
-    return null;
-}
-
-/* Every pin gets a small area of its own, at its own height, so the app can't take it for one on a
- * floor above or below: joined to the ground under it, or beside it (on a shelf, a wall, in the
- * air). With neither, the area stands alone and no route leads there. */
+/* Every pin gets a small area of its own on its layer, at its own height, so the app can't take it
+ * for one on a floor above or below: joined to the ground under it, or beside it (on a shelf, a
+ * wall, in the air). With neither, the area stands alone and no route leads there. */
 function joinPins(pins: readonly NavPin[], pieces: Pieces, { ground, graphs }: Parts): void {
     for (const { layer, at: pin } of pins) {
         const [x, z] = flat(pin);
         const [w, e, n, s] = [x - PIN_HALF, x + PIN_HALF, z - PIN_HALF, z + PIN_HALF];
-        const areaOn = (on: string) =>
-            graphs.add(on, { floor: round(pin[1]), loops: [[w, n, e, n, e, s, w, s]] });
-        const found = groundNear(pin, pieces, ground);
-        if (!found) {
-            areaOn(layer);
-            continue;
-        }
+        const own = graphs.add(layer, { floor: round(pin[1]), loops: [[w, n, e, n, e, s, w, s]] });
+        const found = ground.beside(pin, tile => joinedOf(pieces, tile).length > 0);
+        if (!found) continue;
         const opening = point(flat(found.at));
-        for (const { place } of found.beside) {
-            const own = areaOn(place.layer);
+        const beside = joinedOf(pieces, found.tile);
+        const onLayer = beside.filter(({ place }) => place.layer === layer);
+        for (const { place } of onLayer.length > 0 ? onLayer : beside) {
             graphs.link(place, own, opening);
             graphs.link(own, place, opening);
         }

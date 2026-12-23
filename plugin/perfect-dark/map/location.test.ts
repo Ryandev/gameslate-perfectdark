@@ -34,7 +34,7 @@ const ids = (layer: { landmarks: Array<{ id: string }> } | undefined) =>
     layer?.landmarks.map(l => l.id);
 
 describe('stageMap', () => {
-    it('puts a pin on its room’s layer, else on the layer whose heights hold it', () => {
+    it('ROUTES-01: puts a pin on the layer of its room or its ground, and on no other, else by height', () => {
         /* rooms 0-3 low (y 0), rooms 4-7 high (y 600) */
         const rooms = [0, 1, 2, 3, 4, 5, 6, 7].map(i => square((i % 4) * 400, 0, i < 4 ? 0 : 600));
         const bgi = extractBackground('tst', rooms);
@@ -43,18 +43,49 @@ describe('stageMap', () => {
             spawn: [500, 0, 100],
             pickups: [],
             placed: new Map(),
+            roomAt: ([x]) => (x === 900 ? 2 : undefined),
             pins: [
                 pin('room_low', [100, 600, 100], 1),
                 pin('high_y', [500, 600, 100], null),
                 pin('nowhere', [500, 300, 100], null),
+                /* by the ground it's on, whatever its height */
+                pin('stands_low', [900, 600, 100], null),
             ],
         });
         expect(map.layers.map(l => [l.id, l.svg, l.priority])).toEqual([
             ['test-tst-l2', 'maps/tst-l2.svg', 1],
             ['test-tst-l1', 'maps/tst-l1.svg', 2],
         ]);
-        expect(ids(map.layers[0])).toEqual(['ref_0', 'ref_1', 'ref_2', 'room_low', 'high_y']);
-        expect(ids(map.layers[1])).toEqual(['ref_0', 'ref_1', 'ref_2', 'entry_spawn', 'room_low']);
+        expect(ids(map.layers[0])).toEqual(['ref_0', 'ref_1', 'ref_2', 'high_y']);
+        expect(ids(map.layers[1])).toEqual([
+            'ref_0',
+            'ref_1',
+            'ref_2',
+            'entry_spawn',
+            'room_low',
+            'stands_low',
+        ]);
+    });
+
+    it('ROUTES-01: lists a pin whose height two layers hold on the upper one only', () => {
+        /* 420 apart: the layers' heights reach 150 past their floors, so they meet at 290 */
+        const rooms = [0, 1, 2, 3, 4, 5, 6, 7].map(i => square((i % 4) * 400, 0, i < 4 ? 0 : 420));
+        const listing = (roomAt: () => number | undefined) =>
+            stageMap(stage, {
+                bgi: extractBackground('tst', [
+                    ...rooms,
+                    square(1600, 0, 140),
+                    square(2000, 0, 280),
+                ]),
+                spawn: [500, 280, 100],
+                pickups: [pin('gun', [500, 280, 100], null)],
+                placed: new Map(),
+                roomAt,
+                pins: [pin('between', [500, 280, 100], null)],
+            }).layers.map(l => ids(l)?.slice(3));
+        const all = ['entry_spawn', 'between', 'gun'];
+        expect(listing(() => undefined)).toEqual([all, []]);
+        expect(listing(() => 1)).toEqual([[], all]);
     });
 
     it('puts every pin on a single-layer map, whatever its height', () => {
@@ -68,6 +99,7 @@ describe('stageMap', () => {
             spawn: undefined,
             pickups: [],
             placed: new Map(),
+            roomAt: () => undefined,
             pins: [pin('far_up', [100, 5000, 100], null)],
         });
         expect(map.layers.map(l => l.id)).toEqual(['test-tst-main']);
@@ -89,6 +121,7 @@ describe('stageMap', () => {
                 { ...pin('gun', [500, 600, 500], null), category: 'weapons', context: 'Here.' },
             ],
             placed: new Map([['tst-l2', placed]]),
+            roomAt: () => undefined,
             pins: [pin('high_y', [500, 600, 500], null)],
         });
         expect(map.layers[0]?.landmarks).toEqual([

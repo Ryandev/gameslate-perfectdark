@@ -235,6 +235,32 @@ describe('stageNavs', () => {
         expect(way(graphs, ['one', [20, 0, 20]], ['one', [100, 0, 100]])).toEqual(['walk 100,100']);
     });
 
+    it("ROUTES-01: leads to a pin on the pin's own layer, from ground another one draws", () => {
+        const layers = [
+            { id: 'one', rooms: [0] },
+            { id: 'two', rooms: [1] },
+        ];
+        const pins: Vec3[] = [[250, 60, 100]];
+        const graphs = navs([[], [floor(0, 0)]], [waypoint([100, 0, 100], [], { room: 1 })], {
+            layers,
+            pins,
+        });
+        expect(way(graphs, ['two', [20, 0, 20]], ['one', [250, 60, 100]])).toEqual([
+            'walk 195,123',
+        ]);
+        expect(way(graphs, ['one', [250, 60, 100]], ['two', [20, 0, 20]])).not.toBeNull();
+    });
+
+    it('ROUTES-01: leads to a pin on a wall from its own side, not from the room behind', () => {
+        /* two rooms with a wall between them, the pin in the wall's foot, nearer the far room */
+        const rooms = [[floor(0, 0), floor(240, 0), wall([225, -50], [225, 250])]];
+        const graphs = navs(rooms, [waypoint([100, 0, 100], []), waypoint([340, 0, 100], [])], {
+            pins: [[222, 100, 100]],
+        });
+        expect(way(graphs, ['one', [20, 0, 20]], ['one', [222, 100, 100]])).not.toBeNull();
+        expect(way(graphs, ['one', [420, 0, 20]], ['one', [222, 100, 100]])).toBeNull();
+    });
+
     it('has a graph for every layer, and stops when no waypoint is on any', () => {
         expect(
             Object.keys(navs([[floor(0, 0)]], [], { layers: [...ONE, { id: 'two', rooms: [] }] })),

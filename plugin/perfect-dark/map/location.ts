@@ -20,6 +20,8 @@ export interface StageMap {
     pickups: Pin[];
     /** layers (by floorplan id) that show these landmarks instead of generated ones */
     placed: ReadonlyMap<string, Landmark[]>;
+    /** the room of the ground a place stands on or beside; undefined with none near it */
+    roomAt: (at: Vec3) => number | undefined;
 }
 
 const inRange = (y: number, [lo, hi]: [number, number]): boolean => lo <= y && y <= hi;
@@ -45,26 +47,28 @@ function pinToLandmark({ room: _room, ...landmark }: Pin): Landmark {
     return landmark;
 }
 
-/* A pin on a known room belongs to that room's layer, else (or if the room is on another
- * layer of a multi-layer map) to the layer whose height range holds it. */
-function isPinOnLayer(pin: Pin, cluster: Cluster, layerCount: number): boolean {
-    const y = num(pin.world[1]);
-    const yFits = inRange(y, cluster.yRange);
-    if (pin.room === null) return yFits || layerCount === 1;
-    return cluster.rooms.includes(pin.room) || (layerCount > 1 && yFits);
+/* A place belongs to the layer that draws its room, or that of the ground it's on. The layers'
+ * heights overlap, so they decide only for a place in a room no layer draws, or near no ground:
+ * the app routes to the first layer that lists a pin, and a pin on a second one is on a floor it
+ * isn't on. */
+function isOnLayer(at: Vec3, room: number | null, cluster: Cluster, m: StageMap): boolean {
+    const { clusters } = m.bgi;
+    if (clusters.length === 1) return true;
+    const stood = room ?? m.roomAt(at);
+    if (stood !== undefined && clusters.some(c => c.rooms.includes(stood)))
+        return cluster.rooms.includes(stood);
+    return clusters.find(c => inRange(num(at[1]), c.yRange)) === cluster;
 }
 
 function layerLandmarks(cluster: Cluster, m: StageMap): Landmark[] {
-    const layerCount = m.bgi.clusters.length;
     const onLayer = (pins: readonly Pin[]): Landmark[] =>
         pins
             .filter(pin => inViewBox(m.bgi.transform, pin.world[0], pin.world[2], PIN_MARGIN))
-            .filter(pin => isPinOnLayer(pin, cluster, layerCount))
+            .filter(pin => isOnLayer(pin.world, pin.room, cluster, m))
             .map(pinToLandmark);
     const placed = m.placed.get(cluster.slug);
     if (placed) return [...placed, ...onLayer(m.pickups)];
-    const spawnOnLayer =
-        m.spawn !== undefined && (inRange(num(m.spawn[1]), cluster.yRange) || layerCount === 1);
+    const spawnOnLayer = m.spawn !== undefined && isOnLayer(m.spawn, null, cluster, m);
     const landmarks = pickLandmarks(m.bgi, cluster.rooms, spawnOnLayer ? m.spawn : undefined);
     return [...landmarks, ...onLayer(m.pins), ...onLayer(m.pickups)];
 }

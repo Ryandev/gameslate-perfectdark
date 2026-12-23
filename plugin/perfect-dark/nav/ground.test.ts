@@ -36,6 +36,32 @@ describe('Ground', () => {
         expect(g.tiles[0]?.middle).toEqual([200, 100, 100]);
     });
 
+    it('has the plane of a tile whose first three corners lie along one line', () => {
+        const corners: Array<readonly [number, number, number]> = [
+            [0, 0, 0],
+            [100, 50, 0],
+            [200, 100, 0],
+            [200, 100, 200],
+            [0, 0, 200],
+        ];
+        expect(ground(flagged(corners, FLOOR)).under([50, 30, 50], 50, 50)?.height).toBeCloseTo(25);
+    });
+
+    it('finds the floor beside a place, and behind a wall only when there is no other', () => {
+        const any = () => true;
+        const behind = floor(240, 0, 200);
+        const face = wall([225, -50], [225, 250]);
+        const at = (g: Ground) => g.beside([222, 100, 100], any)?.at[0];
+        expect(at(ground(behind, face))).toBeGreaterThan(240);
+        expect(at(ground(behind, face, floor(0, 0, 200)))).toBeLessThan(200);
+        /* a desk's side is no wall to what lies on it */
+        const desk = wall([225, -50], [225, 250], [0, 110]);
+        expect(at(ground(behind, desk, floor(0, 0, 200)))).toBeGreaterThan(240);
+        expect(ground(behind).beside([900, 100, 100], any)).toBeNull();
+        expect(ground(behind).roomAt([222, 100, 100])).toBe(0);
+        expect(ground(behind).roomAt([900, 100, 100])).toBeUndefined();
+    });
+
     it('walks over floors that meet, a crack, a stair and a ramp', () => {
         expect(across(ground(floor(0, 0, 400), floor(400, 0, 400)))).toBe(true);
         expect(across(ground(floor(0, 0, 400), floor(415, 0, 400)))).toBe(true);
@@ -65,6 +91,9 @@ describe('Ground', () => {
         expect(across(met)).toBe(false);
         /* just inside the square of ground (200 wide) the stride starts in */
         expect(withWall(wall([399, 0], [399, 199]))).toBe(false);
+        /* where the walk clips the corner of a square of ground between two strides */
+        const clipped = ground(floor(0, 0, 400), wall([101, 99], [104, 96]));
+        expect(clipped.canWalk([48, 0, 43], [148, 0, 143])).toBe(false);
         expect(withWall(wall([400, 120], [400, 400]))).toBe(true);
         expect(withWall(wall([400, 0], [500, 90]))).toBe(true);
     });

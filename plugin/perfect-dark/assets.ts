@@ -1,5 +1,6 @@
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { num } from '../py.js';
 import { peekBuildId, readRom } from '../rom.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { CHICAGO_STREET_LANDMARKS, CHICAGO_STREET_LAYER } from './data/chicago-landmarks.js';
@@ -141,16 +142,18 @@ function buildStage(
             ? [[CHICAGO_STREET_LAYER, placeLandmarks(CHICAGO_STREET_LANDMARKS, setup, pads)]]
             : [],
     );
+    const ground = new Ground(readWalkTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`)));
     const map = stageMap(stage, {
         bgi,
         spawn: spawnPad && toWorld(spawnPad),
         pins,
         pickups: pickupPins(stage, setup, pads),
         placed,
+        roomAt: ([x, y, z]) => ground.roomAt([num(x), num(y), num(z)]),
     });
     const navs = stageNavs(
         map.layers,
-        new Ground(readWalkTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`))),
+        ground,
         readWaypoints(padFile),
         map.layers.flatMap(({ id, landmarks }) =>
             landmarks.map(({ world }) => ({ layer: id, at: world })),
