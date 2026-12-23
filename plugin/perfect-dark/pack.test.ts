@@ -42,7 +42,9 @@ describe('perfect-dark pack ↔ decoder', () => {
                 held: Array.from({ length: PD_AMMO_TYPE_COUNT }, (_, type) => 100 + type),
                 currentTypes: [-1, -1],
                 hands: [],
+                ticksPerSecond: 50,
             },
+            weaponNums: [0x31],
         });
         expect(state.counters).toMatchObject({ healthPct: 50, shieldPct: 25 });
         expect(Object.keys(state.counters ?? {}).sort()).toEqual(
@@ -50,6 +52,8 @@ describe('perfect-dark pack ↔ decoder', () => {
         );
         for (const { type, counter } of PD_AMMO_TYPES)
             expect(state.counters?.[counter], counter).toBe(100 + type);
+        /* 120 ticks at 50 a second */
+        expect(state.counters?.cloak_seconds).toBe(3);
     });
 
     it('VALUES-02: the Items page has an Ammo row of every ammo counter, absent types left out', () => {
@@ -58,7 +62,7 @@ describe('perfect-dark pack ↔ decoder', () => {
                 kind: 'counters',
                 id: 'ammo',
                 title: 'Ammo',
-                counters: PD_AMMO_TYPES.map(a => a.counter),
+                counters: [...PD_AMMO_TYPES.map(a => a.counter), 'cloak_seconds'],
                 hideMissing: true,
             },
         ]);
@@ -66,7 +70,7 @@ describe('perfect-dark pack ↔ decoder', () => {
 
     /* AMMOTYPE_* per weapon number, both functions: read from g_Weapons in the running PAL build
      * (2026-12-23) and matched to invitems.c. Written out, so the table under test can't vouch
-     * for itself. The cloaking device's (time) and the unused hammer's and screwdriver's are left out. */
+     * for itself. The unused hammer's and screwdriver's are left out. */
     const WEAPON_AMMO: Readonly<Record<number, readonly number[]>> = {
         0x02: [1],
         0x03: [1],
@@ -110,6 +114,7 @@ describe('perfect-dark pack ↔ decoder', () => {
         0x2a: [4],
         0x2b: [2],
         0x2c: [22],
+        0x31: [20],
         0x33: [1],
         0x34: [8],
         0x35: [32],
@@ -140,15 +145,16 @@ describe('perfect-dark pack ↔ decoder', () => {
         22: 'Psychosis Ammo',
         24: 'Gadgets to Place',
         32: 'ECM Mines',
+        20: 'Cloak Seconds',
     };
     const ammoCards = (weaponnum: number, held: number[]) => {
         const state = decodePerfectDarkSnapshot({
             ...snapshot,
             weaponNums: [weaponnum],
-            ammo: { held, currentTypes: [-1, -1], hands: [] },
+            ammo: { held, currentTypes: [-1, -1], hands: [], ticksPerSecond: 60 },
         });
         const cards = pack.catalogue.counters
-            .filter(c => c.id.startsWith('ammo_') && state.counters?.[c.id] !== undefined)
+            .filter(c => !c.id.endsWith('Pct') && state.counters?.[c.id] !== undefined)
             .map(c => ({ label: c.label, count: state.counters?.[c.id] }));
         return { state, cards };
     };
@@ -179,7 +185,8 @@ describe('perfect-dark pack ↔ decoder', () => {
     );
 
     it('VALUES-02: each ammo type’s rounds are counted under its own name', () => {
-        for (const [type, label] of Object.entries(LABELS)) {
+        const { 20: _time, ...rounds } = LABELS;
+        for (const [type, label] of Object.entries(rounds)) {
             const held = noAmmo.map((_, t) => (t === Number(type) ? 7 : 0));
             /* the unarmed "weapon" uses none, so only the type with rounds shows */
             expect(ammoCards(0x01, held).cards).toEqual([{ label, count: 7 }]);

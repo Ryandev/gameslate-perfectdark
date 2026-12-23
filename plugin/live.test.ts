@@ -53,6 +53,7 @@ beforeAll(async () => {
 const BASE = 0x100000n;
 /* pd.x86_64, the NTSC build the offsets were verified against */
 const NTSC_FINAL = '78eeb068a6707049c30a08e925e643cc3cab9e6c';
+const PAL_FINAL = '0925a5f6e0de10051c35266dac91f2e6771078bd';
 const SYMBOLS = {
     g_Vars: BASE,
     g_StageNum: BASE + 0x800n,
@@ -75,8 +76,11 @@ const GUARD_PROP = BASE + 0x3600n;
 
 /* Joanna in Chicago on Special Agent with one objective done, the reprogrammer in hand and a
  * guard nearby: every struct the session reads. */
-function chicago(tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => undefined) {
-    const p = fakePdProcess(BASE, 0x4000, new Map(Object.entries(SYMBOLS)), NTSC_FINAL);
+function chicago(
+    tweak: (p: ReturnType<typeof fakePdProcess>) => void = () => undefined,
+    buildId = NTSC_FINAL,
+) {
+    const p = fakePdProcess(BASE, 0x4000, new Map(Object.entries(SYMBOLS)), buildId);
     const g = (o: number) => SYMBOLS.g_Vars + BigInt(o);
     p.i32(g(O.g_vars.lvframenum), 420);
     p.ptr(g(O.g_vars.currentplayer), PLAYER);
@@ -222,6 +226,22 @@ describe('in the sandbox', () => {
             ammo_ecm_mine: 2,
         });
     });
+
+    it.each([
+        ['NTSC', NTSC_FINAL, 30],
+        ['PAL', PAL_FINAL, 36],
+    ])(
+        "VALUES-02: tells the cloaking device's time by the %s build's clock",
+        (_, build, seconds) => {
+            const memory = chicago(p => {
+                p.i32(PLAYER + BigInt(O.player.gunheldarr), 0x31);
+                p.i32(PLAYER + BigInt(O.player.ammoheldarr + 0x14 * 4), 1800);
+            }, build);
+            const session = perfectDarkPlugin.createSession(memory);
+            const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+            expect(last?.counters?.cloak_seconds).toBe(seconds);
+        },
+    );
 
     it('VALUES-02: counts no rounds of a hand not in use', () => {
         const memory = chicago(p => {

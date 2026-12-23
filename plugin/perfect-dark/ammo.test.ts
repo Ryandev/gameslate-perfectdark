@@ -21,6 +21,7 @@ const superdragon: PdRawAmmo = {
         { inUse: true, loaded: [30, 6] },
         { inUse: false, loaded: [900, 900] },
     ],
+    ticksPerSecond: 60,
 };
 
 describe('VALUES-02: the rounds Joanna carries', () => {
@@ -38,6 +39,7 @@ describe('VALUES-02: the rounds Joanna carries', () => {
                 { inUse: true, loaded: [8, 0] },
                 { inUse: true, loaded: [3, 0] },
             ],
+            ticksPerSecond: 60,
         };
         expect(ammoCount(pair, PISTOL)).toBe(51);
     });
@@ -51,11 +53,22 @@ describe('VALUES-02: the rounds Joanna carries', () => {
         });
     });
 
-    it('VALUES-02: leaves out the cloaking device, whose count is time', () => {
-        const cloaked = { ...superdragon, held: held.map((n, t) => (t === CLOAK ? 1800 : n)) };
-        expect(ammoCounters(cloaked, new Set(['cloaking_device']))).toEqual(
-            ammoCounters(superdragon, new Set()),
-        );
+    it("VALUES-02: gives the cloaking device's time in seconds, rounded up, while she has it", () => {
+        const seconds = (ticks: number, ticksPerSecond: number | null, item = 'cloaking_device') =>
+            ammoCounters(
+                {
+                    ...superdragon,
+                    held: held.map((n, t) => (t === CLOAK ? ticks : n)),
+                    ticksPerSecond,
+                },
+                new Set([item]),
+            ).cloak_seconds;
+        expect(seconds(1800, 60)).toBe(30);
+        expect(seconds(1801, 60)).toBe(31);
+        expect(seconds(1500, 50)).toBe(30);
+        expect(seconds(0, 60)).toBe(0);
+        expect(seconds(1800, 60, 'falcon2')).toBeUndefined();
+        expect(seconds(1800, null)).toBeUndefined();
     });
 });
 

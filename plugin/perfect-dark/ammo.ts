@@ -13,6 +13,8 @@ export interface PdRawAmmo {
     currentTypes: number[];
     /** `hands[]`: whether each holds a gun, and the rounds loaded in it per function */
     hands: Array<{ inUse: boolean; loaded: number[] }>;
+    /** the build's game ticks in a second, which its timed counts are in; null for an unknown build */
+    ticksPerSecond: number | null;
 }
 
 interface AmmoType {
@@ -25,8 +27,8 @@ interface AmmoType {
 }
 
 /*
- * The ammo the page counts, in the weapons' order. Left out: the cloaking device's, which is the
- * time it has left in ticks, not a count, and the types no weapon uses.
+ * The ammo the page counts, in the weapons' order. Left out: the types no weapon uses, and the
+ * cloaking device's, which is time (`cloakSeconds`).
  */
 export const PD_AMMO_TYPES: readonly AmmoType[] = [
     {
@@ -119,11 +121,15 @@ export const PD_AMMO_TYPES: readonly AmmoType[] = [
     { type: 0x15, counter: 'ammo_boost', label: 'Combat Boosts', usedBy: ['combat_boost'] },
 ];
 
-export const PD_AMMO_COUNTERS: CatalogueCounter[] = PD_AMMO_TYPES.map(({ counter, label }) => ({
-    id: counter,
-    label,
-    amount: true,
-}));
+const AMMO_CLOAK = 0x14;
+const CLOAK_COUNTER = 'cloak_seconds';
+
+const amount = (id: string, label: string): CatalogueCounter => ({ id, label, amount: true });
+
+export const PD_AMMO_COUNTERS: readonly CatalogueCounter[] = [
+    ...PD_AMMO_TYPES.map(({ counter, label }) => amount(counter, label)),
+    amount(CLOAK_COUNTER, 'Cloak Seconds'),
+];
 
 /** `bgunGetAmmoCount` (bondgun.c). */
 export function ammoCount(ammo: PdRawAmmo, type: number): number {
@@ -135,9 +141,17 @@ export function ammoCount(ammo: PdRawAmmo, type: number): number {
     return loaded.reduce((sum, rounds) => sum + rounds, reserve);
 }
 
-/** The ammo types Joanna has rounds of, or carries a weapon for (so an empty gun reads 0). */
+/* The seconds the cloaking device has left, rounded up as the game's quick menu writes them
+ * ("Cloak 30", activemenu.c). A mission can hold cloak time without the device, so it needs both. */
+function cloakSeconds(ammo: PdRawAmmo, items: ReadonlySet<string>): Record<string, number> {
+    if (ammo.ticksPerSecond === null || !items.has('cloaking_device')) return {};
+    return { [CLOAK_COUNTER]: Math.ceil(ammoCount(ammo, AMMO_CLOAK) / ammo.ticksPerSecond) };
+}
+
+/** The ammo types Joanna has rounds of, or carries a weapon for (so an empty gun reads 0), and
+ * the cloaking device's time. */
 export function ammoCounters(ammo: PdRawAmmo, items: ReadonlySet<string>): Record<string, number> {
-    return Object.fromEntries(
+    const counts = Object.fromEntries(
         PD_AMMO_TYPES.map(({ type, counter, usedBy }) => ({
             counter,
             count: ammoCount(ammo, type),
@@ -146,4 +160,5 @@ export function ammoCounters(ammo: PdRawAmmo, items: ReadonlySet<string>): Recor
             .filter(({ count, carried }) => count !== 0 || carried)
             .map(({ counter, count }) => [counter, count]),
     );
+    return { ...counts, ...cloakSeconds(ammo, items) };
 }

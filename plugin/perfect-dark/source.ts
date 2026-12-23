@@ -173,8 +173,9 @@ function readGunheld(player: Bytes): number[] {
 }
 
 /* The ammo counts and what's loaded, from a player struct read whole (PLAYER_BYTES covers them). */
-function readAmmo(player: Bytes): PdRawAmmo {
+function readAmmo(player: Bytes, buildId: string | null): PdRawAmmo {
     return {
+        ticksPerSecond: PD_SUPPORTED_BUILDS.get(buildId ?? '')?.ticksPerSecond ?? null,
         held: Array.from({ length: PD_AMMO_TYPE_COUNT }, (_, type) =>
             player.readInt32LE(O.player.ammoheldarr + type * 4),
         ),
@@ -226,7 +227,7 @@ function readPlayer(reader: GameMemory, playerPtr: bigint): PlayerFields {
         thetaDeg: p.readFloatLE(O.player.vv_theta),
         equippedWeaponNum: p.readInt8(O.player.gunctrl_weaponnum),
         weaponNums: listed === null ? null : [...readGunheld(p), ...listed],
-        ammo: readAmmo(p),
+        ammo: readAmmo(p, reader.buildId),
         pos: prop?.pos ?? null,
         /* The prop's room wins over the floor room when it has one. */
         roomId: prop?.roomId ?? (floorRoom >= 0 ? floorRoom : undefined),

@@ -162,8 +162,10 @@ export const PD_AMMO_TYPE_COUNT = 33;
 export const PD_SOLO_STAGE_COUNT = 21;
 export const PD_SAVED_DIFFICULTIES = 3;
 
+/* `ticksPerSecond`: TICKS(60), constants.h: the PAL build counts time in 50ths. */
 /* ELF build ids of the binaries the offsets above were verified against (memory-offsets.md). */
-export const PD_SUPPORTED_BUILDS: ReadonlyMap<string, { region: string }> = new Map([
-    ['0925a5f6e0de10051c35266dac91f2e6771078bd', { region: 'pal-final' }],
-    ['78eeb068a6707049c30a08e925e643cc3cab9e6c', { region: 'ntsc-final' }],
-]);
+export const PD_SUPPORTED_BUILDS: ReadonlyMap<string, { region: string; ticksPerSecond: number }> =
+    new Map([
+        ['0925a5f6e0de10051c35266dac91f2e6771078bd', { region: 'pal-final', ticksPerSecond: 50 }],
+        ['78eeb068a6707049c30a08e925e643cc3cab9e6c', { region: 'ntsc-final', ticksPerSecond: 60 }],
+    ]);
