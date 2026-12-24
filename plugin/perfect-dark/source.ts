@@ -167,16 +167,17 @@ function readObjectives(reader: GameMemory, syms: Symbols): number[] {
     return Array.from({ length: count }, (_, i) => buf.readUInt32LE(i * 4));
 }
 
+/* Undefined for a slot nobody is in, null when a read failed. */
 function readOneChrSlot(
     reader: GameMemory,
     slots: NonNullable<ReturnType<GameMemory['read']>>,
     at: number,
-): PdRawChr | null {
+): PdRawChr | undefined | null {
     const chrnum = slots.readInt16LE(at + O.chrdata.chrnum);
     const propPtr = slots.readBigUInt64LE(at + O.chrdata.prop);
     const modelPtr = slots.readBigUInt64LE(at + O.chrdata.model);
-    if (chrnum < 0 || modelPtr <= MIN_HEAP_POINTER || propPtr <= MIN_HEAP_POINTER) return null;
-    if (!reader.isValidRange(propPtr, PROP_BYTES)) return null;
+    if (chrnum < 0 || modelPtr <= MIN_HEAP_POINTER || propPtr <= MIN_HEAP_POINTER) return undefined;
+    if (!reader.isValidRange(propPtr, PROP_BYTES)) return undefined;
     const prop = reader.read(propPtr, PROP_BYTES);
     if (!prop) return null;
     const propRoom = prop.readInt16LE(O.prop.rooms);
@@ -211,21 +212,23 @@ export interface ChrSlots {
 
 const NO_CHRS: ChrSlots = { joannaTeam: undefined, chrs: [] };
 
-/** Reads `g_ChrSlots[0..g_NumChrSlots)`. */
+/** Reads `g_ChrSlots[0..g_NumChrSlots)`. Undefined on a build without the symbols. Null when a read
+ * failed: with someone left out, or Joanna's team not known, friends would show as enemies. */
 export function readChrSlots(
     reader: GameMemory,
     chrSlotsSym: bigint | null,
     numChrSlotsSym: bigint | null,
     playerPropPtr = 0n,
-): ChrSlots | undefined {
+): ChrSlots | undefined | null {
     if (!chrSlotsSym || !numChrSlotsSym) return undefined;
-    const count = readI32(reader, numChrSlotsSym) ?? 0;
-    const slotsPtr = reader.read(chrSlotsSym, 8)?.readBigUInt64LE(0) ?? 0n;
+    const count = readI32(reader, numChrSlotsSym);
+    const slotsPtr = reader.read(chrSlotsSym, 8)?.readBigUInt64LE(0);
+    if (count == null || slotsPtr === undefined) return null;
     const totalBytes = count * O.chrdata.size;
     if (count <= 0 || count > MAX_CHR_SLOTS || slotsPtr <= MIN_HEAP_POINTER) return NO_CHRS;
     if (!reader.isValidRange(slotsPtr, totalBytes)) return NO_CHRS;
     const slots = reader.read(slotsPtr, totalBytes);
-    if (!slots) return NO_CHRS;
+    if (!slots) return null;
     const chrs: PdRawChr[] = [];
     let joannaTeam: number | undefined;
     for (let i = 0; i < count; i++) {
@@ -235,6 +238,7 @@ export function readChrSlots(
             continue;
         }
         const chr = readOneChrSlot(reader, slots, at);
+        if (chr === null) return null;
         if (chr) chrs.push(chr);
     }
     return { joannaTeam, chrs };
@@ -307,13 +311,16 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
         lastStage = stageNum;
         const playerPtr = gvars.readBigUInt64LE(O.g_vars.currentplayer);
         const stageStable = stableStageTicks >= STABLE_STAGE_TICKS;
+        /* her own character is found by her prop: unread, her team wouldn't be known */
         const playerPropPtr =
             stageStable && reader.isValidRange(playerPtr, PLAYER_BYTES)
-                ? (reader.read(playerPtr, PLAYER_BYTES)?.readBigUInt64LE(O.player.prop) ?? 0n)
+                ? reader.read(playerPtr, PLAYER_BYTES)?.readBigUInt64LE(O.player.prop)
                 : 0n;
+        if (playerPropPtr === undefined) return null;
         const people = stageStable
             ? readChrSlots(reader, syms.chrSlots, syms.numChrSlots, playerPropPtr)
             : undefined;
+        if (people === null) return null;
         const carried = stageStable
             ? carriedReader?.read(stageNum, gvars.readInt32LE(O.g_vars.lvframenum))
             : undefined;

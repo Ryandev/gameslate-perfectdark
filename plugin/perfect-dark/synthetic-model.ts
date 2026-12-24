@@ -199,7 +199,7 @@ export const plainBody = (colour: readonly [number, number, number, number]): Ui
         kind: 'root',
         matrix: 1,
         children: [
-            { kind: 'position', matrix: 0, at: [50, 60, 0], children: [{ kind: 'headspot' }] },
+            { kind: 'position', matrix: 0, at: [50, 45, 0], children: [{ kind: 'headspot' }] },
             {
                 kind: 'prop',
                 vertices: square().map(([x, y, ...rest]) => [x, y * 0.3, ...rest] as const),

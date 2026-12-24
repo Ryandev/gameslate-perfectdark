@@ -32,7 +32,7 @@ interface AmmoType {
     whenUsedUp?: string;
 }
 
-/* The game drops an empty grenade, N-Bomb, knife or boost from the list, but no mine (bondgun.c,
+/* The game drops an empty grenade, N-Bomb, knife or boost from the list, but none of these mines (bondgun.c,
  * "Remove throwable items from inventory if there's no more left"): the detonator of the remote
  * ones stays in Joanna's hand, and the screen counts 0. */
 const MINES_USED_UP = 'All used';

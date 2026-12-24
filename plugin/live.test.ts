@@ -386,6 +386,17 @@ describe('in the sandbox', () => {
         });
     });
 
+    it('PEOPLE-01: reads nothing while Joanna or anyone near her cannot be read, never friends as enemies', () => {
+        for (const [what, address] of Object.entries({
+            count: SYMBOLS.g_NumChrSlots,
+            pointer: SYMBOLS.g_ChrSlots,
+            slots: SLOTS,
+            guard: GUARD_PROP,
+            joanna: PLAYER,
+        }))
+            expect(thirdPollBlocking(address), what).toBeNull();
+    });
+
     it("reads the save's completed missions, by best time on any difficulty or co-op", () => {
         const flags = thirdPollBlocking(SYMBOLS.g_ChrSlots + 0x10000n)?.flags ?? {};
         expect(Object.entries(flags).filter(([f, on]) => f.startsWith('done-') && on)).toEqual([

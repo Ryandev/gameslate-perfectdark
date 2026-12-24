@@ -211,10 +211,9 @@ function walk(file: ModelFile, { hidden, joints, base }: Posture) {
         if (file.pointer(at + 8) === 0) return parent;
         const own = (i: number) => file.view.getFloat32(rodata + i * 4);
         const [x, y, z] = turn(parent.turned, [own(0), own(1), own(2)]);
-        const joint = joints.get(file.s16(rodata + 0xc));
         return {
             at: [parent.at[0] + x, parent.at[1] + y, parent.at[2] + z],
-            turned: joint ? both(parent.turned, joint) : parent.turned,
+            turned: parent.turned,
         };
     };
     const visit = (at: number, parent: Placement): void => {
@@ -228,6 +227,15 @@ function walk(file: ModelFile, { hidden, joints, base }: Posture) {
             matrices.set(file.s16(rodata + 2), parent);
         } else if (type === NODE.position || type === NODE.held) {
             here = place(at, rodata, parent);
+            /* only a position names its joint; a held part has its matrix there */
+            const joint = type === NODE.position ? joints.get(file.s16(rodata + 0xc)) : undefined;
+            if (joint) {
+                /* the game turns a joint's second and third matrices, which blend the skin over
+                 * it, only part of the way; no joint turned here has one */
+                const blends = [0x10, 0x12].some(i => file.s16(rodata + i) >= 0);
+                guard(!blends, 'a turned joint blends its skin, which this does not draw');
+                here = { ...here, turned: both(here.turned, joint) };
+            }
             const indices = type === NODE.held ? [0xc] : [0xe, 0x10, 0x12];
             for (const i of indices) {
                 const index = file.s16(rodata + i);

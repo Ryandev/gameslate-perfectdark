@@ -1,7 +1,8 @@
-/*
- * Who is Joanna's friend, as the game itself decides it. Constants and rules come from the Perfect
- * Dark decompilation (`src/include/constants.h`, `src/game/sight.c`, commit `514bf7a`).
- */
+/*! Derived from the Perfect Dark decompilation's src/game/sight.c, src/game/chraction.c and
+ * src/include/constants.h (https://github.com/fgsfdsfgs/perfect_dark, MIT, Copyright (c) 2022
+ * Ryan Dwyer) */
+
+/* Who is Joanna's friend, as the game itself decides it (commit `514bf7a`). */
 
 export const TEAM_ALLY = 0x10;
 export const HEAD_JONATHAN = 0x28;

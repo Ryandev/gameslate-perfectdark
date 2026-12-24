@@ -127,6 +127,19 @@ describe('readModelFaces', () => {
         expect([first?.x, first?.y]).toEqual([0, 60]);
         expect([across?.x, across?.y]).toEqual([-100, 60]);
 
+        /* skin blended over a turned joint isn't drawn, so it is refused; a held part has none */
+        const turnedBy = (node: SyntheticNode) =>
+            readModel(syntheticModel({ kind: 'root', matrix: 1, children: [node] }), {
+                pose: STRAIGHT,
+                hiddenParts: [],
+                hasSmallerCopies: () => false,
+                joints: new Map([[0, quarter]]),
+            }).faces[0]?.corners[1].y;
+        expect(() => turnedBy({ ...arm, moreMatrices: [2, -1] })).toThrow('blends its skin');
+        expect(
+            turnedBy({ ...arm, kind: 'held', matrix: 0, children: [drawing([squareFaces])] }),
+        ).toBe(0);
+
         /* a head file sets no matrix of its own: it draws by its body's neck */
         const head = syntheticModel({ ...drawing([squareFaces]) });
         const onNeck = { at: [0, 50, 0] as const, turned: STRAIGHT };

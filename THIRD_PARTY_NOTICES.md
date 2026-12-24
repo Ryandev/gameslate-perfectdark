@@ -29,6 +29,8 @@ the notices below to go with that code, including in the built plugin.
 - `plugin/perfect-dark/pictures/character-models.ts`: which body and head files the people and
   enemies are made of, from `src/game/modeldata/robot.c`, `src/game/body.c` and
   `src/include/constants.h`.
+- `plugin/perfect-dark/friends.ts`: who the game's sight takes for a friend, following
+  `src/game/sight.c` and `src/game/chraction.c`, with `src/include/constants.h`.
 - `plugin/perfect-dark/gun-table.ts` (tests only): each weapon's model file and name entry, from
   `src/game/invitems.c`.
 - the generated `plugin/perfect-dark/map/body-labels.ts`: body numbers from
