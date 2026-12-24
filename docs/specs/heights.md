@@ -4,9 +4,9 @@ What the core's MAP-65 to MAP-92 are given to draw (core #291: ground at the pla
 mid grey, higher lighter, lower darker), built on the player's PC from their own ROM.
 
 - **HEIGHTS-01** On every floor of every stage's map the ground Joanna stands on is the mid grey, higher
-  ground lighter and lower ground darker: the floor's own rooms, and all other ground below where
-  the next floor up starts. _(the maintainer's pick of look, core #291; the lead session,
-  2026-12-23)_
+  ground lighter and lower ground darker: the floor's own rooms, and all other ground that starts
+  a step or more below half-way up to the next floor, with a quiet line round it. _(the maintainer's pick of look, core #291; the
+  lead session, 2026-12-23)_
 - **HEIGHTS-02** A floor above is only a thin outline, where nothing lies under it, so it never hides her.
   _(the lead session, 2026-12-23)_
 - **HEIGHTS-03** Ceilings, and ground that kills whoever lands on it, are no ground on the shaded map.

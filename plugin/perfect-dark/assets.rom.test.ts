@@ -474,6 +474,7 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
         for (const { locId, bg, padCode } of STAGES) {
             const layers = manifest.locations[locId]?.map?.layers ?? [];
             const ground = new Ground(readWalkTiles(file(`bgdata/bg_${bg}_tilesZ`)));
+            let looked = 0;
             const missing = readWaypoints(file(`bgdata/bg_${padCode}_padsZ`)).flatMap(({ at }) => {
                 const floor = ground.underPad(at);
                 if (!floor) return [];
@@ -481,6 +482,7 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
                 return layers
                     .filter(l => l.rooms?.includes(floor.tile.room))
                     .filter(layer => {
+                        looked++;
                         const position = { x: at[0], y: eyes, z: at[2], headingDeg: 0 };
                         const { u, v } = worldToMapPoint(layer, position);
                         const shown = heights.get(layer.svg);
@@ -492,6 +494,7 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
                     .map(l => `${l.id} ${at.join()}`);
             });
             expect(missing, locId).toEqual([]);
+            expect(looked, locId).toBeGreaterThan(0);
         }
     }, 120_000);
 
