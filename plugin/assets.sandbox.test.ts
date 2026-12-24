@@ -57,10 +57,15 @@ it(
             };
             for (const id of ['defection', PICTURES_ASSET, CHARACTERS_ASSET]) {
                 const { outputs, binaries } = sandbox.build('perfect-dark', id);
-                /* the sandbox hands an image's pixels over beside the outputs, by number */
-                const whole = outputs.map(o =>
-                    o.kind === 'image' ? { ...o, pixels: binaries[o.pixels] } : o,
-                );
+                /* the sandbox hands an image's pixels and a drawing's heights over beside the
+                 * outputs, by number */
+                const whole = outputs.map(o => {
+                    if (o.kind === 'image') return { ...o, pixels: binaries[o.pixels] };
+                    if (o.kind !== 'floorplan' || !o.drawing.heights) return o;
+                    const { data, reach } = o.drawing.heights;
+                    const heights = { data: binaries[data], reach };
+                    return { ...o, drawing: { ...o.drawing, heights } };
+                });
                 expect(whole).toEqual(perfectDarkExtractor().buildAsset(id, [input]));
             }
         } finally {
