@@ -85,17 +85,24 @@
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 3",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
             "agent"
@@ -103,10 +110,17 @@
         },
         {
           "id": "obj_5",
-          "label": "Objective 6",
+          "label": "Objective 4",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_5",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -159,11 +173,25 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -196,32 +224,67 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -246,7 +309,24 @@
           "label": "Objective 2",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 1",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
+            "perfect_agent",
+            "perfect_dark"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 2",
+          "minDifficulty": "agent",
+          "difficulties": [
+            "agent",
             "perfect_agent",
             "perfect_dark"
           ]
@@ -254,17 +334,14 @@
         {
           "id": "obj_2",
           "label": "Objective 3",
-          "minDifficulty": "agent",
+          "minDifficulty": "special_agent",
           "difficulties": [
-            "agent",
-            "special_agent",
-            "perfect_agent",
-            "perfect_dark"
+            "special_agent"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 3",
           "minDifficulty": "perfect_agent",
           "difficulties": [
             "perfect_agent",
@@ -273,7 +350,7 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 4",
           "minDifficulty": "perfect_agent",
           "difficulties": [
             "perfect_agent",
@@ -282,11 +359,25 @@
         },
         {
           "id": "obj_5",
-          "label": "Objective 6",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_5",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_5",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -319,32 +410,67 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -366,43 +492,92 @@
         },
         {
           "id": "obj_1",
-          "label": "Objective 2",
+          "label": "Objective 1",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -445,22 +620,50 @@
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -482,43 +685,92 @@
         },
         {
           "id": "obj_1",
-          "label": "Objective 2",
+          "label": "Objective 1",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -540,43 +792,78 @@
         },
         {
           "id": "obj_1",
-          "label": "Objective 2",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
             "agent",
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
             "agent",
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 3",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -610,10 +897,17 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
             "special_agent",
             "perfect_agent",
             "perfect_dark"
@@ -630,11 +924,25 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -657,10 +965,17 @@
         },
         {
           "id": "obj_1",
-          "label": "Objective 2",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
             "special_agent",
             "perfect_agent",
             "perfect_dark"
@@ -668,10 +983,17 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
             "special_agent",
             "perfect_agent",
             "perfect_dark"
@@ -688,11 +1010,25 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -715,10 +1051,17 @@
         },
         {
           "id": "obj_1",
-          "label": "Objective 2",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
             "special_agent",
             "perfect_agent",
             "perfect_dark"
@@ -735,22 +1078,50 @@
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -783,32 +1154,60 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
             "agent",
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 3",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -862,11 +1261,25 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -889,10 +1302,17 @@
         },
         {
           "id": "obj_1",
-          "label": "Objective 2",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_1",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
             "special_agent",
             "perfect_agent",
             "perfect_dark"
@@ -900,10 +1320,17 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "special_agent",
+          "difficulties": [
             "special_agent",
             "perfect_agent",
             "perfect_dark"
@@ -920,11 +1347,25 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -957,32 +1398,60 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 2",
           "minDifficulty": "agent",
           "difficulties": [
             "agent",
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_3",
-          "label": "Objective 4",
+          "label": "Objective 3",
           "minDifficulty": "special_agent",
           "difficulties": [
-            "special_agent",
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_3",
+          "label": "Objective 4",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -1036,11 +1505,25 @@
         },
         {
           "id": "obj_4",
-          "label": "Objective 5",
+          "label": "Objective 3",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 4",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_4",
+          "label": "Objective 5",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -1072,11 +1555,25 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]
@@ -1108,11 +1605,25 @@
         },
         {
           "id": "obj_2",
-          "label": "Objective 3",
+          "label": "Objective 1",
           "minDifficulty": "agent",
           "difficulties": [
-            "agent",
-            "special_agent",
+            "agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 2",
+          "minDifficulty": "special_agent",
+          "difficulties": [
+            "special_agent"
+          ]
+        },
+        {
+          "id": "obj_2",
+          "label": "Objective 3",
+          "minDifficulty": "perfect_agent",
+          "difficulties": [
             "perfect_agent",
             "perfect_dark"
           ]

@@ -2,6 +2,7 @@ import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { num } from '../py.js';
 import { peekBuildId, readRom } from '../rom.js';
+import { numberObjectives } from './objective-numbers.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { CHICAGO_STREET_LANDMARKS, CHICAGO_STREET_LAYER } from './data/chicago-landmarks.js';
 import { STAGES, type Stage } from './data/stages.js';
@@ -48,6 +49,13 @@ function stageObjectives(stage: StageObjectiveText, banks: (bank: string) => Arr
         return { id, label: objectiveLabel(text), minDifficulty, difficulties };
     });
 }
+
+/* Missions' rows: "2. <the game's text>" */
+const numbered = (objectives: ReturnType<typeof stageObjectives>) =>
+    numberObjectives(objectives).map(({ objective, number }) => ({
+        ...objective,
+        label: `${number}. ${objective.label}`,
+    }));
 
 /** One extractor per run: it keeps the ROM's file table, and the banks and backgrounds it read. */
 export function perfectDarkExtractor(): AssetExtractor {
@@ -171,7 +179,7 @@ function buildStage(
     const location = {
         name: stage.title,
         act: stage.act,
-        ...(objectives.length > 0 ? { objectives } : {}),
+        ...(objectives.length > 0 ? { objectives: numbered(objectives) } : {}),
         map,
     };
     /* every layer of the background is a layer of the stage: maps/<id>.svg */

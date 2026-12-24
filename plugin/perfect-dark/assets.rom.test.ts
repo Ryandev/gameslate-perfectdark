@@ -508,18 +508,20 @@ describe.skipIf(!haveRom)('game text', () => {
         ]);
     });
 
-    it("labels the objectives with the ROM's text and the pins by number", () => {
+    it("OBJECTIVES-02: gives a pin the ROM's text its row in Missions has, but for the number", () => {
         const { manifest } = extracted();
-        const defection = manifest.locations.defection;
-        expect(
-            defection?.objectives?.map(o => o.label).every(l => !l.startsWith('Objective ')),
-        ).toBe(true);
+        let pins = 0;
         for (const loc of Object.values(manifest.locations)) {
             for (const layer of loc.map?.layers ?? []) {
                 for (const lm of layer.landmarks.filter(l => l.id.startsWith('pin_obj_'))) {
-                    expect(lm.label, `${layer.id}:${lm.id}`).toMatch(/^Objective \d+$/);
+                    const rows = (loc.objectives ?? []).filter(o => o.id === lm.requiresObjective);
+                    expect(rows.length, `${layer.id}:${lm.id}`).toBeGreaterThan(0);
+                    for (const { label } of rows) expect(label).toMatch(/^[1-6]\. \S/);
+                    expect(new Set(rows.map(o => o.label.slice(3)))).toEqual(new Set([lm.label]));
+                    pins += 1;
                 }
             }
         }
+        expect(pins).toBeGreaterThan(50);
     });
 });

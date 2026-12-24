@@ -3,6 +3,7 @@ import { AssetOutputSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { toBigEndian } from '../rom.js';
 import { objectiveLabel, perfectDarkExtractor, PICTURES_ASSET } from './assets.js';
+import { numberObjectives } from './objective-numbers.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { STAGES } from './data/stages.js';
 import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
@@ -23,6 +24,11 @@ const file = (name: string, bytes: Uint8Array): InputFile => ({
     size: bytes.length,
     read: (offset, length) => bytes.subarray(offset, offset + length),
 });
+
+const madeUpText = (o: { bank: string; index: number } | undefined) =>
+    o?.index === EXIT_TEXT.index
+        ? 'Exit through the made-up door'
+        : `Made-up ${o?.bank} ${o?.index}`;
 
 describe('objectiveLabel', () => {
     it.each([
@@ -76,7 +82,7 @@ describe('perfectDarkExtractor', () => {
         }
     });
 
-    it("builds a stage's floorplans and its location: objectives in the ROM's text, the map numbered", () => {
+    it("OBJECTIVES-02: builds a stage's floorplans and its location: objectives and their pins in the ROM's text", () => {
         const outputs = perfectDarkExtractor().buildAsset('defection', [file('pd.z64', rom)]);
         for (const o of outputs) expect(AssetOutputSchema.parse(o)).toEqual(o);
         expect(outputs.map(o => [o.kind, o.id])).toEqual([
@@ -98,12 +104,9 @@ describe('perfectDarkExtractor', () => {
         const stage = PD_OBJECTIVE_TEXT.defection;
         expect(location?.name).toBe(stage?.name);
         expect(location?.objectives).toEqual(
-            stage?.objectives.map(o => ({
+            numberObjectives(stage?.objectives ?? []).map(({ objective: o, number }) => ({
                 id: o.id,
-                label:
-                    o.index === EXIT_TEXT.index
-                        ? 'Exit through the made-up door'
-                        : `Made-up ${o.bank} ${o.index}`,
+                label: `${number}. ${madeUpText(o)}`,
                 minDifficulty: o.minDifficulty,
                 difficulties: o.difficulties,
             })),
@@ -125,7 +128,7 @@ describe('perfectDarkExtractor', () => {
             },
             {
                 id: 'pin_obj_0',
-                label: 'Objective 1',
+                label: madeUpText(stage?.objectives[0]),
                 world: [500, 0, 100],
                 kind: 'objective',
                 requiresObjective: 'obj_0',
@@ -133,7 +136,7 @@ describe('perfectDarkExtractor', () => {
             },
             {
                 id: 'pin_obj_4',
-                label: 'Objective 5',
+                label: 'Exit through the made-up door',
                 world: [900, 0, 100],
                 kind: 'exit',
                 requiresObjective: 'obj_4',

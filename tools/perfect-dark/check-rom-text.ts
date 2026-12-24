@@ -35,7 +35,8 @@ for (const { id } of assets) {
     for (const ref of PD_OBJECTIVE_TEXT[id]?.objectives ?? []) {
         const langId = `L_${ref.bank.toUpperCase()}_${String(ref.index).padStart(3, '0')}`;
         const expected = readLangBank(ref.bank).get(langId);
-        const got = fromRom.find(o => o.id === ref.id)?.label;
+        /* the label starts with its number in Missions ("2. …") */
+        const got = fromRom.find(o => o.id === ref.id)?.label.replace(/^\d+\. /, '');
         checked++;
         if (expected === undefined || got !== objectiveLabel(expected))
             mismatches.push(`${id}.${ref.id}`);

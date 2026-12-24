@@ -22,13 +22,14 @@ when)`. The prefix is capital letters only: the trace reads no `PD-01`, and find
 
 ## Areas
 
-| File          | Ids                                                |
-| ------------- | -------------------------------------------------- |
-| `manual.md`   | the Ref page's manual (PDREF)                      |
-| `values.md`   | what the game holds, shown as it holds it (VALUES) |
-| `people.md`   | who is on the Map, and as what (PEOPLE)            |
-| `skins.md`    | Perfect Dark's look                                |
-| `pickups.md`  | what lies in a mission to pick up (PICKUPS)        |
-| `pictures.md` | the Inventory's pictures (INVPICS)                 |
-| `routes.md`   | the Map's walkable routes (ROUTES)                 |
-| `rom.md`      | the ROMs the maps are built from (ROM)             |
+| File            | Ids                                                             |
+| --------------- | --------------------------------------------------------------- |
+| `manual.md`     | the Ref page's manual (PDREF)                                   |
+| `values.md`     | what the game holds, shown as it holds it (VALUES)              |
+| `objectives.md` | a mission's objectives, in Missions and on the Map (OBJECTIVES) |
+| `people.md`     | who is on the Map, and as what (PEOPLE)                         |
+| `skins.md`      | Perfect Dark's look                                             |
+| `pickups.md`    | what lies in a mission to pick up (PICKUPS)                     |
+| `pictures.md`   | the Inventory's pictures (INVPICS)                              |
+| `routes.md`     | the Map's walkable routes (ROUTES)                              |
+| `rom.md`        | the ROMs the maps are built from (ROM)                          |

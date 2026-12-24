@@ -3,7 +3,7 @@ import type { AiListRefs } from './ai-list.js';
 import { num } from '../../py.js';
 import { extractBackground } from './background.js';
 import type { Vec3 } from './level-files.js';
-import { collectFlagTargets, extractStagePins, objectiveNumberLabel } from './pins.js';
+import { collectFlagTargets, extractStagePins } from './pins.js';
 import type { ChrPlacement, StageSetup } from './setup.js';
 
 const GUARD = 0x58;
@@ -35,8 +35,12 @@ const setupOf = (s: Partial<StageSetup>): StageSetup => ({
     aiLists: [],
     ...s,
 });
+const TEXT = new Map([
+    ['obj_0', 'Find the made-up thing'],
+    ['obj_1', 'Reach the made-up room'],
+]);
 /* positions as plain numbers (the pins keep Python's int/float distinction for printing) */
-const pinsOf = (setup: StageSetup, pads: Vec3[], labels = new Map<string, string>()) =>
+const pinsOf = (setup: StageSetup, pads: Vec3[], labels = TEXT) =>
     extractStagePins(setup, bgi, { pads, roomCount: 3 }, labels).map(p => ({
         ...p,
         world: p.world.map(num),
@@ -49,12 +53,6 @@ const guard = (chrnum: number, pad: number, c: Partial<ChrPlacement> = {}): ChrP
     spawnflags: 0,
     team: 2,
     ...c,
-});
-
-describe('objectiveNumberLabel', () => {
-    it('numbers from one', () => expect(objectiveNumberLabel('obj_2')).toBe('Objective 3'));
-    it('fails loud on another id', () =>
-        expect(() => objectiveNumberLabel('pin_2')).toThrow('not an objective id'));
 });
 
 describe('collectFlagTargets', () => {
@@ -96,7 +94,7 @@ describe('extractStagePins', () => {
         expect(pinsOf(setup, pads)).toEqual([
             {
                 id: 'pin_obj_0',
-                label: 'Objective 1',
+                label: 'Find the made-up thing',
                 world: [100, 0, 100],
                 room: null,
                 kind: 'objective',
@@ -107,6 +105,13 @@ describe('extractStagePins', () => {
         ]);
     });
 
+    it('refuses an objective with no text, rather than pin it nameless', () => {
+        const setup = setupOf({
+            objectives: [{ index: 7, objs: [], rooms: [0], completeFlags: [] }],
+        });
+        expect(() => pinsOf(setup, pads)).toThrow("no text for the setup file's obj_7");
+    });
+
     it("pins a room objective at the room's centre, on that room", () => {
         const setup = setupOf({
             objectives: [{ index: 1, objs: [], rooms: [1], completeFlags: [] }],
@@ -114,19 +119,19 @@ describe('extractStagePins', () => {
         expect(pinsOf(setup, pads)).toEqual([
             expect.objectContaining({
                 id: 'pin_obj_1',
-                label: 'Objective 2',
+                label: 'Reach the made-up room',
                 world: [500, 0, 100],
                 room: 1,
             }),
         ]);
     });
 
-    it('makes an exit of an objective whose text says so, and labels it by number all the same', () => {
+    it('makes an exit of an objective whose text says so', () => {
         const setup = setupOf({
             objectives: [{ index: 0, objs: [], rooms: [0], completeFlags: [] }],
         });
         const [pin] = pinsOf(setup, pads, new Map([['obj_0', 'Escape the building']]));
-        expect(pin).toMatchObject({ kind: 'exit', label: 'Objective 1' });
+        expect(pin).toMatchObject({ kind: 'exit', label: 'Escape the building' });
     });
 
     it('finds an objective through its flags: props first, then a character, a pad, a room', () => {

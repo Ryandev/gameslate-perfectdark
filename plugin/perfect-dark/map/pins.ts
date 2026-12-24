@@ -148,27 +148,23 @@ function dedupeSpots(spots: Spot[]): Spot[] {
     return kept;
 }
 
-/** "Objective 3" for obj_2: the game's own text is the publisher's, read on the player's PC. */
-export function objectiveNumberLabel(objectiveId: string): string {
-    const index = /^obj_(\d+)$/.exec(objectiveId)?.[1];
-    if (index === undefined) throw new Error(`not an objective id: ${objectiveId}`);
-    return `Objective ${Number(index) + 1}`;
-}
-
-/* `labels` (the game's text, from the player's ROM) decides whether a pin is an exit; the pin
- * itself is labelled with the objective's number, as the objectives list is. */
+/* `labels` is the game's own text, from the player's ROM: what a pin is called, as in Missions, and
+ * whether it is an exit. The number the text has in Missions isn't here: it depends on the
+ * difficulty (objective-numbers.ts), and a pin has one label. */
 function objectivePins(ctx: PinContext, labels: ReadonlyMap<string, string>): Pin[] {
     const targets = collectFlagTargets(ctx.setup.aiLists, ctx.pads.length, ctx.roomCount);
     return ctx.setup.objectives.flatMap(({ index, objs, rooms, completeFlags }) => {
         const oid = `obj_${index}`;
         let spots = [...objSpots(ctx, objs), ...roomSpots(ctx, rooms)];
         if (spots.length === 0) spots = flagSpots(ctx, completeFlags, targets);
-        const exit = EXIT_RE.test(labels.get(oid) ?? '');
+        const label = labels.get(oid);
+        if (label === undefined) throw new Error(`no text for the setup file's ${oid}`);
+        const exit = EXIT_RE.test(label);
         return dedupeSpots(spots)
             .slice(0, MAX_PINS_PER_OBJECTIVE)
             .map((s, k) => ({
                 id: k === 0 ? `pin_${oid}` : `pin_${oid}_${k + 1}`,
-                label: objectiveNumberLabel(oid),
+                label,
                 world: roundWorld(s.pos),
                 room: s.room,
                 kind: exit ? 'exit' : 'objective',

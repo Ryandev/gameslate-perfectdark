@@ -1,5 +1,5 @@
 /* A stage's objectives as the registry carries them: numbered, with their difficulty sets. */
-import { objectiveNumberLabel } from '../../plugin/perfect-dark/map/pins.js';
+import { numberObjectives } from '../../plugin/perfect-dark/objective-numbers.js';
 import { parseObjectiveHeaders } from './setup-parse.js';
 
 export interface Objective {
@@ -41,12 +41,14 @@ export function parseObjectives(text: string): ObjectiveText[] {
     });
 }
 
-/** The manifest's objectives: numbered, without the official text. */
+/** The manifest's objectives: numbered as the game's list does, without the official text. */
 export function toManifestObjectives(objectives: ObjectiveText[]): Objective[] {
-    return objectives.map(({ id, minDifficulty, difficulties }) => ({
-        id,
-        label: objectiveNumberLabel(id),
-        minDifficulty,
-        difficulties,
-    }));
+    return numberObjectives(objectives).map(
+        ({ objective: { id, minDifficulty, difficulties }, number }) => ({
+            id,
+            label: `Objective ${number}`,
+            minDifficulty,
+            difficulties,
+        }),
+    );
 }

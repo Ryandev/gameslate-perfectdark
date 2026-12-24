@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { objectiveNumberLabel } from '../../plugin/perfect-dark/map/pins.js';
 import { parseObjectives, toManifestObjectives } from './locations.js';
 
 const SETUP = `
@@ -30,7 +29,7 @@ describe('objectives', () => {
         ]);
     });
 
-    it('are numbered in the manifest, counting from 1', () => {
+    it('are numbered in the manifest as the game lists them, counting from 1 on each difficulty', () => {
         expect(toManifestObjectives(parseObjectives(SETUP))).toEqual([
             {
                 id: 'obj_0',
@@ -40,12 +39,11 @@ describe('objectives', () => {
             },
             {
                 id: 'obj_1',
-                label: 'Objective 2',
+                /* the first the perfect_dark difficulty has */
+                label: 'Objective 1',
                 minDifficulty: 'perfect_dark',
                 difficulties: ['perfect_dark'],
             },
         ]);
-        expect(objectiveNumberLabel('obj_9')).toBe('Objective 10');
-        expect(() => objectiveNumberLabel('pin_obj_1')).toThrow('not an objective id');
     });
 });

@@ -14,6 +14,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { PD_WEAPON_IDS } from './ids.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
+import { numberObjectives } from './objective-numbers.js';
 import { PD_ALL_STAGE_FLAGS } from './data/stage-flags.js';
 import { STAGES } from './data/stages.js';
 import { decodePerfectDarkSnapshot } from './decode.js';
@@ -253,7 +254,7 @@ describe('game text', () => {
     it('stays out of the registry: objectives are numbered', () => {
         for (const [locId, loc] of Object.entries(manifest.locations)) {
             for (const o of loc.objectives ?? []) {
-                expect(o.label, `${locId}.${o.id}`).toBe(`Objective ${Number(o.id.slice(4)) + 1}`);
+                expect(o.label, `${locId}.${o.id}`).toMatch(/^Objective \d$/);
             }
         }
     });
@@ -262,18 +263,13 @@ describe('game text', () => {
         for (const [locId, stage] of Object.entries(PD_OBJECTIVE_TEXT)) {
             const loc = manifest.locations[locId];
             expect(
-                stage.objectives.map(({ id, minDifficulty, difficulties }) => ({
-                    id,
-                    minDifficulty,
-                    difficulties,
+                numberObjectives(stage.objectives).map(({ objective, number }) => ({
+                    id: objective.id,
+                    label: `Objective ${number}`,
+                    minDifficulty: objective.minDifficulty,
+                    difficulties: objective.difficulties,
                 })),
-            ).toEqual(
-                (loc?.objectives ?? []).map(({ id, minDifficulty, difficulties }) => ({
-                    id,
-                    minDifficulty,
-                    difficulties,
-                })),
-            );
+            ).toEqual(loc?.objectives);
             expect([stage.name, stage.act]).toEqual([loc?.name, loc?.act]);
         }
         const withObjectives = Object.entries(manifest.locations).filter(([, l]) => l.objectives);
