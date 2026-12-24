@@ -118,7 +118,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   and after "Change Agent"): the gated parts, characters and enemies are a "?" with a Reveal
   there. A mission finished with cheats on or in Perfect Dark mode doesn't open its part
   (the game records no completion for it). The four special assignments have no part.
-- **Can be wrong:** crouching brings Joanna's eyes down, and the shading takes them for her height, so the ground she crouches on reads a little lighter than the mid grey.
+- **Can be wrong:** crouching brings Joanna's eyes down, and the shading takes them for her height, so all the ground at her level goes lighter while she is down, about a quarter of the way to the lightest.
 - **Not supported:** only the NTSC 1.1 and PAL ROMs are read: a player with only an NTSC 1.0 or Japanese dump gets no maps.
 - **Not supported:** the N64 ROM (`NPDE`) in an emulator is not covered here (only the native Linux x86_64 port).
 

@@ -31,11 +31,14 @@ const PLACES = [
     { x: 0, z: 0, y: UPPER },
     ...[400, 800, 1200].map(x => ({ x, z: 600, y: UPPER })),
 ];
-function level(extra: Readonly<Record<number, readonly SyntheticTile[]>> = {}) {
+function level(
+    extra: Readonly<Record<number, readonly SyntheticTile[]>> = {},
+    { places = PLACES, bg = 'tst' } = {},
+) {
     const file = tilesFile(
-        PLACES.map(({ x, z, y }, room) => [floor(x, z, y), ...(extra[room] ?? [])]),
+        places.map(({ x, z, y }, room) => [floor(x, z, y), ...(extra[room] ?? [])]),
     );
-    const bgi = extractBackground('tst', readTiles(file));
+    const bgi = extractBackground(bg, readTiles(file));
     const drawings = layerDrawings(bgi, new Ground(readWalkTiles(file)));
     const drawingOf = (id: string): FloorplanDrawingOutput => {
         const found = drawings.find(d => d.id === id);
@@ -83,6 +86,7 @@ const rowsOf = (all: ArrayLike<number>, size: number): number[][] =>
         Array.from({ length: size }, (_, k) => all[i * size + k] ?? NaN),
     );
 const ABOVE_EDGE = '#3a4354';
+const GROUND_EDGE = '#6e7586';
 /* the four sides of a floor() at a place */
 const sides = (x: number, z: number): string[] =>
     [
@@ -112,6 +116,7 @@ describe('layerDrawings', () => {
         expect(ghostStroke).toMatchObject({ strokeOpacity: 0.5, paths: ghostFill?.paths });
         expect(fill?.paths[0]).toMatch(/^M[\d.]+,[\d.]+( L[\d.]+,[\d.]+){3,} Z$/);
         expect(new Set(fill?.paths).size).toBe(4);
+        expect([fill?.fill, ghostFill?.fill]).toEqual(['#13263e', '#0c121d']);
         /* but for the room right over another */
         expect(fill?.paths.filter(p => ghostFill?.paths.includes(p))).toHaveLength(1);
         /* the lines that go with the shading lie under all of it */
@@ -154,6 +159,56 @@ describe('layerDrawings', () => {
         expect(triangles('tst-l1').flat()).toContain(`600,600,${UPPER + EYES}`);
     });
 
+    it("HEIGHTS-01: shows all of the floor's own rooms, a ledge as high as the next floor up too", () => {
+        const { triangles } = level({ 1: [floor(400, 400, 0), floor(400, 200, UPPER)] });
+        expect(triangles('tst-l1')).toHaveLength(12);
+        expect(triangles('tst-l1').flat()).toContain(`400,200,${UPPER + EYES}`);
+    });
+
+    it('HEIGHTS-01: shows each of three floors what is below half-way to the next one up', () => {
+        const places = [0, 500, 1400].flatMap((y, i) =>
+            [0, 400, 800, 1200].map(x => ({ x, z: i * 600, y })),
+        );
+        /* in a room of the middle floor: a stair's foot, and a dip just under half-way from 0 to 500 */
+        const near = [
+            ...[floor(0, 2000, 190), floor(400, 2000, 240)],
+            ...[floor(800, 2000, 500), floor(1200, 2000, 500)],
+        ];
+        const { triangles, lines } = level({ 4: near }, { places });
+        const heights = (id: string) =>
+            [...new Set(triangles(id).flatMap(t => t.map(c => Number(c.split(',')[2]) - EYES)))]
+                .sort((a, b) => a - b)
+                .join();
+        expect(['tst-l1', 'tst-l2', 'tst-l3'].map(heights)).toEqual([
+            '0,190',
+            '0,190,240,500',
+            '0,190,240,500,1400',
+        ]);
+        /* the lowest outlines both floors over it, the middle one the top's */
+        for (const side of [...sides(0, 600), ...sides(0, 1200)])
+            expect(lines('tst-l1', ABOVE_EDGE)).toContain(side);
+        expect(lines('tst-l2', ABOVE_EDGE)).not.toContain(sides(0, 600)[0]);
+        expect(lines('tst-l2', ABOVE_EDGE)).toContain(sides(0, 1200)[0]);
+    });
+
+    it('HEIGHTS-01: draws a quiet line round the ground, none between two tiles that meet', () => {
+        const { lines } = level({ 1: [floor(600, 0, 0)], 3: [floor(1200, 0, 0)] });
+        const edges = lines('tst-l1', GROUND_EDGE);
+        for (const side of sides(0, 0)) expect(edges).toContain(side);
+        expect(edges).toContain('600,0 800,0');
+        expect(edges).not.toContain('600,0 600,200');
+        /* the last room's tile is there twice, as some of the game's are */
+        for (const side of sides(1200, 0)) expect(edges).toContain(side);
+        expect(edges).not.toContain(sides(400, 600)[0]);
+    });
+
+    it('HEIGHTS-01: leaves out a room the map skips: the clouds round Air Force One', () => {
+        const { triangles, lines } = level({}, { bg: 'rit' });
+        expect(triangles('rit-main').flat()).toContain(`0,0,${EYES}`);
+        expect(triangles('rit-main').flat()).not.toContain(`400,0,${EYES}`);
+        expect(lines('rit-main', GROUND_EDGE)).not.toContain(sides(400, 0)[0]);
+    });
+
     it('HEIGHTS-02: outlines a floor above where nothing lies under it, its inside left empty', () => {
         /* a second tile makes the last high room one floor of two, half as deep where they meet */
         const beside = flagged(
@@ -179,6 +234,11 @@ describe('layerDrawings', () => {
             undefined,
         ]);
         expect(lines('tst-l2', ABOVE_EDGE)).toEqual([]);
+    });
+
+    it('HEIGHTS-02: outlines a balcony on the side that looks over lower ground', () => {
+        const { lines } = level({ 0: [floor(600, 600, 0)] });
+        expect(lines('tst-l1', ABOVE_EDGE)).toContain('600,600 600,800');
     });
 
     it('HEIGHTS-02: outlines two storeys above that share a side', () => {
@@ -218,6 +278,26 @@ describe('layerDrawings', () => {
             ...below,
             { ends: ['400,600', '600,600'], low: UPPER + EYES, high: UPPER + 300 + EYES },
         ]);
+    });
+
+    it('HEIGHTS-04: takes a rail to the waist for a wall, not one to the knee', () => {
+        const { walls } = level({
+            0: [
+                wall([0, 0], [200, 0], [0, 110]),
+                wall([0, 0], [0, 200], [0, 90]),
+                wall([200, 0], [200, 200], [110, 300]),
+            ],
+        });
+        expect(walls('tst-l1').map(w => w.ends)).toEqual([['0,0', '200,0']]);
+    });
+
+    it('HEIGHTS-04: draws a wall between low ground and high on both floors', () => {
+        const { walls } = level({
+            0: [floor(400, 400, 0)],
+            5: [wall([400, 600], [600, 600], [0, 900])],
+        });
+        for (const id of ['tst-l1', 'tst-l2'])
+            expect(walls(id).map(w => w.ends)).toEqual([['400,600', '600,600']]);
     });
 
     it('HEIGHTS-04: draws a wall two storeys high on both floors', () => {

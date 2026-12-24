@@ -32,6 +32,8 @@ export interface Surface {
     outlineAbove: (floor: number) => Segment[];
 }
 
+/* ground this little under where the next map floor starts is that floor's: a dip, not a stair */
+const STEP = 50;
 /* edges and walls are looked at in stretches of about this (world units, a hundred to a metre) */
 const STRETCH = 100;
 /* a crack narrower than this between two tiles is no edge */
@@ -85,17 +87,26 @@ const sidesOf = (vertices: readonly Vertex[]): Segment[] =>
         return from.x === to.x && from.z === to.z ? [] : [[from, to] as const];
     });
 
+const keyOf = (corners: readonly Vertex[]): string =>
+    corners
+        .map(v => `${v.x},${v.y},${v.z}`)
+        .sort()
+        .join(' ');
+
 /** The sides of tiles no other of them shares: one a storey higher is another side. */
 export function looseSides(tiles: readonly FloorTile[]): Segment[] {
     const sides = new Map<string, Segment | null>();
-    for (const { vertices } of tiles)
+    /* the game's files hold some tiles twice, whose every side would count as shared */
+    const seen = new Set<string>();
+    for (const { vertices } of tiles) {
+        const corners = keyOf(vertices);
+        if (seen.has(corners)) continue;
+        seen.add(corners);
         for (const side of sidesOf(vertices)) {
-            const key = side
-                .map(v => `${v.x},${v.y},${v.z}`)
-                .sort()
-                .join(' ');
+            const key = keyOf(side);
             sides.set(key, sides.has(key) ? null : side);
         }
+    }
     return [...sides.values()].filter(side => side !== null);
 }
 
@@ -107,7 +118,9 @@ export function surfaceOf(
 ): Surface {
     const tops = topsOf(clusters, outlines);
     const lowestFloor = ({ room, reach }: FloorTile): number => {
-        const shows = clusters.map((c, i) => c.rooms.includes(room) || reach.y.min < at(tops, i));
+        const shows = clusters.map(
+            (c, i) => c.rooms.includes(room) || reach.y.min < at(tops, i) - STEP,
+        );
         return shows.lastIndexOf(true);
     };
     const tiles = ground.tiles
