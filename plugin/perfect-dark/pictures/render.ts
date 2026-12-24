@@ -124,8 +124,14 @@ function drawFace(canvas: Canvas, face: Face, texture: Texture | null): void {
     }
 }
 
-/* the item's own extent moved and scaled to fill the canvas, y down */
-function fit(faces: readonly Face[], size: number): { faces: Face[]; extent: number } {
+/** What of the model the picture shows, in its own units: a square, by its middle. */
+export interface Frame {
+    x: number;
+    y: number;
+    extent: number;
+}
+
+export function extentOf(faces: readonly Face[]) {
     let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
     for (const { corners } of faces) {
         for (const c of corners) {
@@ -133,16 +139,34 @@ function fit(faces: readonly Face[], size: number): { faces: Face[]; extent: num
             [low, high] = [Math.min(low, c.y), Math.max(high, c.y)];
         }
     }
-    const extent = Math.max(right - left, high - low);
-    const scale = (size * (1 - 2 * MARGIN)) / extent;
+    return { left, right, low, high };
+}
+
+/* all of the model */
+function wholeOf(faces: readonly Face[]): Frame {
+    const { left, right, low, high } = extentOf(faces);
+    return {
+        x: (left + right) / 2,
+        y: (low + high) / 2,
+        extent: Math.max(right - left, high - low),
+    };
+}
+
+/* the frame moved and scaled to fill the canvas, y down; what is outside it falls off the edge */
+function fit(
+    faces: readonly Face[],
+    size: number,
+    frame: Frame,
+): { faces: Face[]; extent: number } {
+    const scale = (size * (1 - 2 * MARGIN)) / frame.extent;
     const moved = (c: Corner): Corner => ({
         ...c,
-        x: size / 2 + (c.x - (left + right) / 2) * scale,
-        y: size / 2 - (c.y - (low + high) / 2) * scale,
+        x: size / 2 + (c.x - frame.x) * scale,
+        y: size / 2 - (c.y - frame.y) * scale,
         z: c.z * scale,
     });
     return {
-        extent: extent * scale,
+        extent: frame.extent * scale,
         faces: faces.map(f => ({
             ...f,
             corners: [moved(f.corners[0]), moved(f.corners[1]), moved(f.corners[2])],
@@ -193,15 +217,16 @@ export function liftDark({ rgba }: Picture): void {
         if (i % 4 !== 3) rgba[i] = Math.round(((rgba[i] ?? 0) / 255) ** power * 255);
 }
 
-/** The faces as a `size` × `size` picture, filling it; null when nothing shows. */
+/** The faces as a `size` × `size` picture, filling it or cut to `frame`; null when nothing shows. */
 export function renderFaces(
     faces: readonly Face[],
     textureOf: (face: Face) => Texture | null,
     size: number,
+    frame: Frame = wholeOf(faces),
 ): Picture | null {
     if (faces.length === 0) return null;
     const samples = size * SAMPLES;
-    const placed = fit(faces, samples);
+    const placed = fit(faces, samples, frame);
     if (!(placed.extent > 0 && Number.isFinite(placed.extent))) return null;
     const canvas: Canvas = {
         size: samples,

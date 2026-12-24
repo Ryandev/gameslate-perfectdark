@@ -1,5 +1,6 @@
+import { ENEMY_MODELS, PERSON_MODELS } from './pictures/character-models.js';
 import { ITEM_MODELS } from './pictures/item-models.js';
-import { plainModel } from './synthetic-model.js';
+import { plainBody, plainModel } from './synthetic-model.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import {
     beginObjective,
@@ -81,6 +82,14 @@ export function defectionLevel(
 
 /** The items' model files, each a strip of its own colour in the made-up ROM. */
 export const MODEL_FILES = [...new Set(Object.values(ITEM_MODELS).map(m => m.file))];
+/** The characters' body and head files, drawn the same way. */
+export const CHARACTER_FILES = [
+    ...new Set(
+        [PERSON_MODELS, ENEMY_MODELS].flatMap(models =>
+            Object.values(models).flatMap(m => (m.head ? [m.body, m.head] : [m.body])),
+        ),
+    ),
+];
 export const modelColour = (i: number) => [255, 100 + i, 200 - i, 255] as const;
 
 /** The ROM, with made-up text at the entries each stage's objectives name, in their banks. */
@@ -107,5 +116,8 @@ export function romWithMadeUpText(
     );
     for (const [name, bytes] of level) files.set(name, bytes);
     MODEL_FILES.forEach((name, i) => files.set(name, zipRare(plainModel(modelColour(i)))));
+    CHARACTER_FILES.forEach((name, i) =>
+        files.set(name, zipRare((/^Chead/.test(name) ? plainModel : plainBody)(modelColour(i)))),
+    );
     return syntheticPdRom(files, release);
 }

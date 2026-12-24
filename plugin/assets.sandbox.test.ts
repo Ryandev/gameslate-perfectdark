@@ -4,7 +4,7 @@ import path from 'node:path';
 import { buildPlugin } from '@gameslate/sdk/build';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { expect, it } from 'vitest';
-import { perfectDarkExtractor, PICTURES_ASSET } from './perfect-dark/assets.js';
+import { CHARACTERS_ASSET, perfectDarkExtractor, PICTURES_ASSET } from './perfect-dark/assets.js';
 import { STAGES } from './perfect-dark/data/stages.js';
 import { romWithMadeUpText } from './perfect-dark/synthetic-defection.js';
 
@@ -49,13 +49,13 @@ it(
         try {
             expect(sandbox.games()).toEqual(['perfect-dark']);
             const list = sandbox.list('perfect-dark', 'folder');
-            expect(list.assets).toHaveLength(STAGES.length + 1);
+            expect(list.assets).toHaveLength(STAGES.length + 2);
             const input = {
                 name: 'pd.ntsc-final.z64',
                 size: rom.length,
                 read: (offset: number, length: number) => rom.subarray(offset, offset + length),
             };
-            for (const id of ['defection', PICTURES_ASSET]) {
+            for (const id of ['defection', PICTURES_ASSET, CHARACTERS_ASSET]) {
                 const { outputs, binaries } = sandbox.build('perfect-dark', id);
                 /* the sandbox hands an image's pixels over beside the outputs, by number */
                 const whole = outputs.map(o =>

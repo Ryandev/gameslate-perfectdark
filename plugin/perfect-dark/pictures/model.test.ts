@@ -12,7 +12,7 @@ import {
     type SyntheticNode,
 } from '../synthetic-model.js';
 import { poseOf } from './item-models.js';
-import { readModelFaces, type Rotation } from './model.js';
+import { readModel, readModelFaces, type Rotation } from './model.js';
 
 const STRAIGHT: Rotation = [
     [1, 0, 0],
@@ -94,6 +94,50 @@ describe('readModelFaces', () => {
             [11, 22, 33],
             [11, 22, 33],
         ]);
+    });
+
+    it('CHARPICS-01: turns a joint with all beyond it, and stands a head on the neck', () => {
+        const arm = {
+            kind: 'position' as const,
+            matrix: 3,
+            at: [10, 0, 0] as const,
+            children: [drawing([matrix(3), load(0, 4), squareFaces])],
+        };
+        const body = syntheticModel({
+            kind: 'root',
+            matrix: 1,
+            children: [
+                { ...arm, matrix: 0, at: [0, 50, 0], children: [{ kind: 'headspot' }, arm] },
+            ],
+        });
+        const quarter: Rotation = [
+            [0, -1, 0],
+            [1, 0, 0],
+            [0, 0, 1],
+        ];
+        /* every joint of the made-up body is joint 0: both turn, a half turn at the hand */
+        const { faces: drawn, headspot } = readModel(body, {
+            pose: STRAIGHT,
+            hiddenParts: [],
+            hasSmallerCopies: () => false,
+            joints: new Map([[0, quarter]]),
+        });
+        expect(headspot).toEqual({ at: [0, 50, 0], turned: quarter });
+        const [first, across] = drawn[0]?.corners ?? [];
+        expect([first?.x, first?.y]).toEqual([0, 60]);
+        expect([across?.x, across?.y]).toEqual([-100, 60]);
+
+        /* a head file sets no matrix of its own: it draws by its body's neck */
+        const head = syntheticModel({ ...drawing([squareFaces]) });
+        const onNeck = { at: [0, 50, 0] as const, turned: STRAIGHT };
+        const [face] = readModel(head, {
+            pose: STRAIGHT,
+            hiddenParts: [],
+            hasSmallerCopies: () => false,
+            base: onNeck,
+        }).faces;
+        expect([face?.corners[0].x, face?.corners[0].y]).toEqual([0, 50]);
+        expect(() => read(head)).toThrow('matrix 0, which no node sets');
     });
 
     it('sets every matrix a node lists, and the one of a held part', () => {

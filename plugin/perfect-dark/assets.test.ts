@@ -2,12 +2,20 @@ import type { InputFile } from '@gameslate/sdk';
 import { AssetOutputSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { toBigEndian } from '../rom.js';
-import { objectiveLabel, perfectDarkExtractor, PICTURES_ASSET } from './assets.js';
+import { classifyPdChrs } from './actors.js';
+import {
+    CHARACTERS_ASSET,
+    objectiveLabel,
+    perfectDarkExtractor,
+    PICTURES_ASSET,
+} from './assets.js';
 import { numberObjectives } from './objective-numbers.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { STAGES } from './data/stages.js';
 import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
+import { PD_MANUAL } from './manual.js';
 import { way } from './nav/find-way.js';
+import { NAMED_ACTORS } from './pictures/character-models.js';
 import { ITEM_MODELS } from './pictures/item-models.js';
 import {
     defectionLevel,
@@ -73,8 +81,11 @@ describe('perfectDarkExtractor', () => {
         for (const bytes of [rom, toBigEndian(rom, 'v64')]) {
             const list = perfectDarkExtractor().listAssets([file('pd.v64', bytes)], 'files');
             expect(list.notes).toEqual([]);
-            expect(list.assets).toHaveLength(STAGES.length + 1);
-            expect(list.assets.at(-1)).toEqual({ id: PICTURES_ASSET, label: 'Inventory pictures' });
+            expect(list.assets).toHaveLength(STAGES.length + 2);
+            expect(list.assets.slice(-2)).toEqual([
+                { id: PICTURES_ASSET, label: 'Inventory pictures' },
+                { id: CHARACTERS_ASSET, label: 'Character pictures' },
+            ]);
             expect(list.assets[1]).toEqual({
                 id: 'defection',
                 label: 'dataDyne Central — Defection map',
@@ -168,7 +179,7 @@ describe('perfectDarkExtractor', () => {
         const built = (bytes: Uint8Array) => {
             const input = [file('pd.z64', bytes)];
             const ex = perfectDarkExtractor();
-            expect(ex.listAssets(input, 'files').assets).toHaveLength(STAGES.length + 1);
+            expect(ex.listAssets(input, 'files').assets).toHaveLength(STAGES.length + 2);
             return ex.buildAsset('defection', input);
         };
         const pal = built(romWithMadeUpText('NPDP.0'));
@@ -190,6 +201,44 @@ describe('perfectDarkExtractor', () => {
             expect(solid, o.id).toBeGreaterThanOrEqual(0);
             expect([...o.pixels.subarray(solid, solid + 4)], o.id).toEqual([...modelColour(model)]);
         }
+    });
+
+    it('CHARPICS-01, CHARPICS-02: draws the pictures Ref asks for, and the named people’s dots', () => {
+        const outputs = perfectDarkExtractor().buildAsset(CHARACTERS_ASSET, [file('pd.z64', rom)]);
+        const ids = (purpose: string) =>
+            outputs.flatMap(o => (o.kind === 'image' && o.purpose === purpose ? [o.id] : []));
+        expect(ids('icon')).toEqual(
+            PD_MANUAL.flatMap(s => s.entries.flatMap(e => (e.icon ? [e.icon] : []))),
+        );
+        expect(ids('actor')).toEqual([
+            'carrington',
+            'cassandra_de_vries',
+            'trent_easton',
+            'mr_blonde',
+            'the_president',
+            'jonathan',
+            'elvis',
+        ]);
+        /* a dot's picture is found by its label: these are the ones the reader gives them */
+        const people = [[0x5a], [0x66], [0x5d], [0x5b], [0x79], [0x91, 0x28], [0x57, 0x05]];
+        const { npcs, enemies } = classifyPdChrs(
+            people.map(([bodynum = 0, headnum], chrnum) => ({
+                chrnum,
+                bodynum,
+                ...(headnum === undefined ? {} : { headnum }),
+                actionType: 1,
+                hidden: 0,
+                chrflags: 0,
+                team: 0,
+                propType: 3,
+                enabled: true,
+                pos: { x: 0, y: 0, z: 0 },
+            })),
+            { inDuel: false },
+        );
+        expect([...npcs, ...enemies].map(a => a.label).sort()).toEqual(
+            Object.keys(NAMED_ACTORS).sort(),
+        );
     });
 
     it('ROM-01: names another version of the game instead of guessing at its layout', () => {

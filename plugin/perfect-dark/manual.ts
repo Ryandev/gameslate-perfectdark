@@ -1,5 +1,6 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { missionDoneFlag } from './ids.js';
+import { ENEMY_MODELS, PERSON_MODELS } from './pictures/character-models.js';
 import {
     PD_BACKSTORY,
     PD_ENEMIES,
@@ -53,12 +54,15 @@ export const storyEntryId = (stage: PdStoryStage) => `story_${stage}`;
 export const personEntryId = (p: Pick<PdMet, 'id'>) => `person_${p.id}`;
 export const enemyEntryId = (e: Pick<PdMet, 'id'>) => `enemy_${e.id}`;
 
-function metEntry(m: PdMet, id: string): ReferenceEntry {
+/* the entry's own id is its picture's: character-pictures.ts draws it on the player's PC. A gated
+ * entry's picture is hidden with its name */
+function metEntry(m: PdMet, id: string, pictured: boolean): ReferenceEntry {
     return {
         id,
         title: m.title,
         summary: m.summary,
         where: m.where,
+        ...(pictured ? { icon: id } : {}),
         ...(m.notes ? { notes: [...m.notes] } : {}),
         ...withReveal(m.metIn),
     };
@@ -99,7 +103,9 @@ export function manualSections(): ReferenceSection[] {
             title: 'Characters',
             badge: '',
             intro: 'Those in Joanna’s first briefing are named from the start; the rest once the mission they are met in is complete.',
-            entries: PD_PEOPLE.map(p => metEntry(p, personEntryId(p))),
+            entries: PD_PEOPLE.map(p =>
+                metEntry(p, personEntryId(p), Object.hasOwn(PERSON_MODELS, p.id)),
+            ),
         },
         {
             id: 'how_to_play',
@@ -118,7 +124,9 @@ export function manualSections(): ReferenceSection[] {
             title: 'Enemies',
             badge: '',
             intro: 'dataDyne’s own guards from the start; the rest once the mission they are first met in is complete.',
-            entries: PD_ENEMIES.map(e => metEntry(e, enemyEntryId(e))),
+            entries: PD_ENEMIES.map(e =>
+                metEntry(e, enemyEntryId(e), Object.hasOwn(ENEMY_MODELS, e.id)),
+            ),
         },
     ];
 }

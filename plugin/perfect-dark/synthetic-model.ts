@@ -8,7 +8,17 @@ export type Command = readonly [number, number];
 export type SyntheticVertex = readonly [number, number, number, number, number, number];
 
 export interface SyntheticNode {
-    kind: 'root' | 'position' | 'held' | 'toggle' | 'far' | 'near' | 'gun' | 'prop' | 'other';
+    kind:
+        | 'root'
+        | 'position'
+        | 'held'
+        | 'toggle'
+        | 'far'
+        | 'near'
+        | 'gun'
+        | 'prop'
+        | 'headspot'
+        | 'other';
     /** root, position, held: which matrix it sets; a position can set three */
     matrix?: number;
     moreMatrices?: readonly [number, number];
@@ -33,6 +43,7 @@ const TYPES = {
     near: 8,
     toggle: 0x12,
     prop: 0x18,
+    headspot: 0x17,
     other: 0xa,
 };
 const FILE = 0x05000000;
@@ -181,6 +192,22 @@ export const square = (z = 0): SyntheticVertex[] => [
     [0, 100, z, 0, 320, 0],
 ];
 export const squareFaces = faces([0, 1, 2], [0, 2, 3]);
+
+/** A plain strip of one colour with a neck above it, for a head: the smallest character's body. */
+export const plainBody = (colour: readonly [number, number, number, number]): Uint8Array =>
+    syntheticModel({
+        kind: 'root',
+        matrix: 1,
+        children: [
+            { kind: 'position', matrix: 0, at: [50, 60, 0], children: [{ kind: 'headspot' }] },
+            {
+                kind: 'prop',
+                vertices: square().map(([x, y, ...rest]) => [x, y * 0.3, ...rest] as const),
+                colours: [colour],
+                solid: [[0xb6000000, 0x3000], setColours, matrix(1), load(0, 4), squareFaces],
+            },
+        ],
+    });
 
 /** A plain strip of one colour, seen from both sides: the smallest model that draws in any pose. */
 export const plainModel = (colour: readonly [number, number, number, number]): Uint8Array =>

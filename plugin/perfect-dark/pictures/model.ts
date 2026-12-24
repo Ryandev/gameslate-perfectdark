@@ -12,7 +12,7 @@ import { guard } from './guard.js';
 
 /** Three rows: where the drawn x, y and z come from. */
 export type Rotation = readonly [Axis, Axis, Axis];
-type Axis = readonly [number, number, number];
+export type Axis = readonly [number, number, number];
 
 /** A texture in the ROM's bank, or one the model file carries itself. */
 export type TextureRef = { from: 'bank'; id: number } | { from: 'model'; config: OwnTexture };
@@ -68,6 +68,7 @@ const NODE = {
     distance: 0x08,
     toggle: 0x12,
     held: 0x15,
+    headspot: 0x17,
     list: 0x18,
 };
 const OP = {
@@ -115,6 +116,29 @@ function unit(v: Axis): Axis {
 }
 const dot = (a: Axis, b: Axis) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const turn = (r: Rotation, v: Axis): Axis => [dot(r[0], v), dot(r[1], v), dot(r[2], v)];
+/* `b`'s turn, then `a`'s */
+function both(a: Rotation, b: Rotation): Rotation {
+    const row = ([x, y, z]: Axis): Axis => [
+        x * b[0][0] + y * b[1][0] + z * b[2][0],
+        x * b[0][1] + y * b[1][1] + z * b[2][1],
+        x * b[0][2] + y * b[1][2] + z * b[2][2],
+    ];
+    return [row(a[0]), row(a[1]), row(a[2])];
+}
+
+/** Where a part of a model stands, and how it is turned there. */
+export interface Placement {
+    at: Axis;
+    turned: Rotation;
+}
+export const UNMOVED: Placement = {
+    at: [0, 0, 0],
+    turned: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+    ],
+};
 const wrapOf = (bits: number): Wrap => (bits & 2 ? 'clamp' : bits & 1 ? 'mirror' : 'repeat');
 
 interface ListNode {
@@ -168,19 +192,32 @@ class ModelFile {
     }
 }
 
+interface Posture {
+    hidden: ReadonlySet<number>;
+    joints: ReadonlyMap<number, Rotation>;
+    base: Placement;
+}
+
 /* the tree, walked once: where each matrix stands, and the display lists in drawing order */
-function walk(file: ModelFile, hidden: ReadonlySet<number>) {
-    const matrices = new Map<number, Axis>();
+function walk(file: ModelFile, { hidden, joints, base }: Posture) {
+    /* a head draws by its body's neck, which every body has as its matrix 0 */
+    const matrices = new Map<number, Placement>(base === UNMOVED ? [] : [[0, base]]);
     const lists: ListNode[] = [];
+    let headspot: Placement | null = null;
     let seen = 0;
 
-    const place = (at: number, rodata: number, parent: Axis): Axis => {
+    const place = (at: number, rodata: number, parent: Placement): Placement => {
         /* the menu animates the model from its root, whose own position it then ignores */
-        const isRoot = file.pointer(at + 8) === 0;
-        const own = (i: number) => (isRoot ? 0 : file.view.getFloat32(rodata + i * 4));
-        return [parent[0] + own(0), parent[1] + own(1), parent[2] + own(2)];
+        if (file.pointer(at + 8) === 0) return parent;
+        const own = (i: number) => file.view.getFloat32(rodata + i * 4);
+        const [x, y, z] = turn(parent.turned, [own(0), own(1), own(2)]);
+        const joint = joints.get(file.s16(rodata + 0xc));
+        return {
+            at: [parent.at[0] + x, parent.at[1] + y, parent.at[2] + z],
+            turned: joint ? both(parent.turned, joint) : parent.turned,
+        };
     };
-    const visit = (at: number, parent: Axis): void => {
+    const visit = (at: number, parent: Placement): void => {
         guard(++seen <= MAX_NODES, 'a model has no end of nodes');
         guard(at + NODE_BYTES <= file.view.byteLength, 'a model node runs off the file');
         const type = file.view.getUint16(at) & 0xff;
@@ -196,6 +233,8 @@ function walk(file: ModelFile, hidden: ReadonlySet<number>) {
                 const index = file.s16(rodata + i);
                 if (index >= 0) matrices.set(index, here);
             }
+        } else if (type === NODE.headspot) {
+            headspot = parent;
         } else if (type === NODE.toggle) {
             child = hidden.has(at) ? 0 : file.pointer(rodata);
         } else if (type === NODE.distance) {
@@ -214,8 +253,8 @@ function walk(file: ModelFile, hidden: ReadonlySet<number>) {
         }
         for (let c = child; c !== 0; c = file.pointer(c + 0xc)) visit(c, here);
     };
-    for (let n = file.pointer(0); n !== 0; n = file.pointer(n + 0xc)) visit(n, [0, 0, 0]);
-    return { matrices, lists };
+    for (let n = file.pointer(0); n !== 0; n = file.pointer(n + 0xc)) visit(n, base);
+    return { matrices, lists, headspot };
 }
 
 /* One reader for the whole model: corners, texture and modes carry over from one list to the next,
@@ -223,7 +262,7 @@ function walk(file: ModelFile, hidden: ReadonlySet<number>) {
 class ListReader {
     readonly faces: Face[] = [];
     private readonly corners: Array<Corner | undefined> = [];
-    private place: Axis = [0, 0, 0];
+    private place = UNMOVED;
     private coloursAt = 0;
     private geometry = CULL_BACK;
     private scale = { s: 1, t: 1 };
@@ -243,7 +282,7 @@ class ListReader {
     constructor(
         private readonly file: ModelFile,
         private readonly scene: {
-            matrices: ReadonlyMap<number, Axis>;
+            matrices: ReadonlyMap<number, Placement>;
             ownTextures: ReadonlyMap<number, OwnTexture>;
             pose: Rotation;
             hasSmallerCopies: (texture: number) => boolean;
@@ -269,11 +308,9 @@ class ListReader {
     private corner(at: number): Corner {
         const { view } = this.file;
         const { pose } = this.scene;
-        const [x, y, z] = turn(pose, [
-            this.file.s16(at) + this.place[0],
-            this.file.s16(at + 2) + this.place[1],
-            this.file.s16(at + 4) + this.place[2],
-        ]);
+        const { at: stand, turned } = this.place;
+        const own = turn(turned, [this.file.s16(at), this.file.s16(at + 2), this.file.s16(at + 4)]);
+        const [x, y, z] = turn(pose, [own[0] + stand[0], own[1] + stand[1], own[2] + stand[2]]);
         const c = this.coloursAt + view.getUint8(at + 7);
         const a = view.getUint8(c + 3) / 255;
         const st = {
@@ -285,7 +322,7 @@ class ListReader {
             return { x, y, z, ...st, r: colour(0), g: colour(1), b: colour(2), a };
         }
         const raw: Axis = [view.getInt8(c), view.getInt8(c + 1), view.getInt8(c + 2)];
-        const normal = unit(turn(pose, raw));
+        const normal = unit(turn(pose, turn(turned, raw)));
         const light = Math.min(1, AMBIENT + Math.max(0, dot(normal, LIGHT)));
         if ((this.geometry & SHINE) !== 0) {
             /* a texture that stands still while the model turns: placed by where the face looks */
@@ -443,28 +480,40 @@ interface ModelView {
     pose: Rotation;
     hiddenParts: readonly number[];
     hasSmallerCopies: (texture: number) => boolean;
+    /** by joint number, how a character's joint is turned from the model's rest pose */
+    joints?: ReadonlyMap<number, Rotation>;
+    /** where the model stands: a head, at its body's neck */
+    base?: Placement;
 }
 
-/** The faces of a model in its rest pose, turned by `pose`, in the order the game draws them.
- * Parts numbered in `hiddenParts` are left out; `hasSmallerCopies` is asked by texture number. */
-export function readModelFaces(
+/** A model's faces in its rest pose but for `joints`, turned by `pose`, in the order the game draws them.
+ * Parts numbered in `hiddenParts` are left out, `headspot` is where a body's head goes; `hasSmallerCopies` is asked by texture number. */
+export function readModel(
     bytes: Uint8Array,
-    { pose, hiddenParts, hasSmallerCopies }: ModelView,
-): Face[] {
+    view: ModelView,
+): { faces: Face[]; headspot: Placement | null } {
     const file = new ModelFile(bytes);
     const parts = file.parts();
     const hidden = new Set<number>();
-    for (const part of hiddenParts) {
+    for (const part of view.hiddenParts) {
         const node = parts.get(part);
         if (node !== undefined) hidden.add(node);
     }
-    const { matrices, lists } = walk(file, hidden);
+    const { matrices, lists, headspot } = walk(file, {
+        hidden,
+        joints: view.joints ?? new Map(),
+        base: view.base ?? UNMOVED,
+    });
     const reader = new ListReader(file, {
         matrices,
         ownTextures: file.ownTextures(),
-        pose,
-        hasSmallerCopies,
+        pose: view.pose,
+        hasSmallerCopies: view.hasSmallerCopies,
     });
     for (const node of lists) reader.draw(node);
-    return reader.faces;
+    return { faces: reader.faces, headspot };
 }
+
+/** The faces alone, of a model that takes no other. */
+export const readModelFaces = (bytes: Uint8Array, view: ModelView): Face[] =>
+    readModel(bytes, view).faces;

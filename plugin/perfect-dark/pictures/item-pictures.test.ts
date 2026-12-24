@@ -12,6 +12,7 @@ import { MODEL_FILES } from '../synthetic-defection.js';
 import { zipRare } from '../synthetic-rom.js';
 import { ITEM_MODELS } from './item-models.js';
 import { itemPictures } from './item-pictures.js';
+import { ModelPainter } from './model-painter.js';
 
 /* one-texel textures, unpacked 32-bit colours: flags, then format 0, 1 x 1, method 1 */
 const packed = (r: number, g: number, b: number) => [0x00, 0x00, 0x10, 0x11, r, g, b, 255];
@@ -63,7 +64,7 @@ describe('itemPictures', () => {
             [60, 120, 250, 255],
             [150, 150, 150, 255],
         ];
-        for (const picture of itemPictures({ bytes: rom, layout }, files)) {
+        for (const picture of itemPictures(new ModelPainter({ bytes: rom, layout }, files))) {
             if (picture.kind !== 'image') throw new Error('no image');
             const { id, pixels } = picture;
             const solid = pixels.findIndex((v, i) => i % 4 === 3 && v === 255) - 3;
@@ -81,8 +82,10 @@ describe('itemPictures', () => {
             rom.set([flags, 0x00, 0x20, 0x11, ...texels], layout.textureData);
             const model = zipRare(textured([[0xc0000002 | (2 << 18), 0]]));
             const [first] = itemPictures(
-                { bytes: rom, layout },
-                new Map(MODEL_FILES.map(name => [name, model])),
+                new ModelPainter(
+                    { bytes: rom, layout },
+                    new Map(MODEL_FILES.map(name => [name, model])),
+                ),
             );
             if (first?.kind !== 'image') throw new Error('no image');
             return first.pixels.join();

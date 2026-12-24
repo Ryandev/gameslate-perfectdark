@@ -16,21 +16,24 @@ import { readStageSetup } from './map/setup.js';
 import { stageNavs } from './nav/graph.js';
 import { Ground } from './nav/ground.js';
 import type { StageObjectiveText } from './objective-text-types.js';
+import { characterPictures } from './pictures/character-pictures.js';
 import { itemPictures } from './pictures/item-pictures.js';
+import { ModelPainter } from './pictures/model-painter.js';
 import { PD_ROMS, readFileTable, readLangBank, unzipRare, type PdRomLayout } from './rom-files.js';
 
 /*
  * Each stage's map and objectives, built from the player's own NTSC 1.1 or PAL ROM on their PC: the
  * floor plans traced from its tiles, the pins placed on its pads by its setup file, the walk graphs
- * from the waypoints its characters use, and the objectives in the game's own text. One more asset
- * draws the Inventory's pictures. None of it is committed: the registry carries the stages with
+ * from the waypoints its characters use, and the objectives in the game's own text. Two more
+ * assets draw the Inventory's pictures and the characters'. None of it is committed: the registry carries the stages with
  * their objectives numbered ("Objective 1"), and this location replaces them (mergeLocalManifest).
  */
 
 /* Perfect Dark's game code in any region (NPDE US, NPDP Europe, NPDJ Japan) */
 const PD_CODE = /^NPD.\./;
-/** The asset that draws the Inventory's pictures; every other asset is a stage. */
+/** The assets that draw pictures; every other asset is a stage. */
 export const PICTURES_ASSET = 'item-pictures';
+export const CHARACTERS_ASSET = 'character-pictures';
 /* Python's str.strip() whitespace within Latin-1, as the registry builder trimmed the text */
 // eslint-disable-next-line no-control-regex -- U+001C-U+001F are separators str.strip() removes
 const EDGE_SPACE = /^[\s\x1c-\x1f\x85]+|[\s\x1c-\x1f\x85]+$/g;
@@ -90,6 +93,7 @@ export function perfectDarkExtractor(): AssetExtractor {
                     assets: [
                         ...STAGES.map(s => ({ id: s.locId, label: `${s.title} map` })),
                         { id: PICTURES_ASSET, label: 'Inventory pictures' },
+                        { id: CHARACTERS_ASSET, label: 'Character pictures' },
                     ],
                     notes: [],
                 };
@@ -105,9 +109,10 @@ export function perfectDarkExtractor(): AssetExtractor {
             };
         },
         buildAsset(id, inputs): AssetOutput[] {
-            if (id === PICTURES_ASSET) {
+            if (id === PICTURES_ASSET || id === CHARACTERS_ASSET) {
                 const { files, ...rom } = load(inputs);
-                return itemPictures(rom, files);
+                const painter = new ModelPainter(rom, files);
+                return id === PICTURES_ASSET ? itemPictures(painter) : characterPictures(painter);
             }
             const stage = STAGES.find(s => s.locId === id);
             if (!stage) throw new Error(`no stage ${id}`);

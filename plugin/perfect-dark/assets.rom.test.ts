@@ -6,6 +6,7 @@ import {
     mergeLocalManifest,
     selectMapLayer,
     signedTriangleArea2D,
+    actorLabelToSlug,
     worldToMapPoint,
     type AssetOutput,
     type GameManifest,
@@ -15,13 +16,14 @@ import {
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { findLocalEnv } from '../../tools/local-env.mjs';
-import { perfectDarkExtractor } from './assets.js';
+import { CHARACTERS_ASSET, perfectDarkExtractor } from './assets.js';
 import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
 import { gapAt, way } from './nav/find-way.js';
 import { Ground } from './nav/ground.js';
 import { readWalkTiles } from './map/level-files.js';
 import { STAGES } from './data/stages.js';
+import { ENEMY_MODELS, NAMED_ACTORS, PERSON_MODELS } from './pictures/character-models.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
 import { modelParts, readModelFaces } from './pictures/model.js';
 import { GUN_TABLE } from './gun-table.js';
@@ -52,6 +54,7 @@ interface Extracted {
     manifest: GameManifest;
     floorplans: Set<string>;
     pictures: Map<string, Image>;
+    characters: Map<string, Image>;
     navs: Record<string, NavGraph>;
     models: Map<string, Uint8Array>;
 }
@@ -69,12 +72,14 @@ function extracted(): Extracted {
     const locations: Record<string, unknown> = {};
     const floorplans = new Set<string>();
     const pictures = new Map<string, Image>();
+    const characters = new Map<string, Image>();
     const navs: Record<string, NavGraph> = {};
     for (const { id } of ex.listAssets([input], 'files').assets) {
         for (const out of ex.buildAsset(id, [input])) {
             if (out.kind === 'location') locations[out.id] = out.location;
             else if (out.kind === 'nav') navs[out.id] = out.graph;
-            else if (out.kind === 'image') pictures.set(out.id, out);
+            else if (out.kind === 'image')
+                (id === CHARACTERS_ASSET ? characters : pictures).set(out.id, out);
             else if (out.kind === 'floorplan') floorplans.add(`${LOCAL_BASE}/maps/${out.id}.svg`);
         }
     }
@@ -86,6 +91,7 @@ function extracted(): Extracted {
         manifest: mergeLocalManifest(registry, local, LOCAL_BASE),
         floorplans,
         pictures,
+        characters,
         navs,
         models: readFileTable(readRom(input)),
     };
@@ -469,6 +475,38 @@ describe.skipIf(!haveRom)('item pictures', () => {
                 expect(modelParts(file), `${id} part ${part}`).toContain(part);
             expect(count(model.hidden), id).toBeLessThan(count([]));
         }
+    });
+});
+
+describe.skipIf(!haveRom)('character pictures', () => {
+    it('CHARPICS-01: draws each person and enemy different, the people’s heads all one size', () => {
+        const { characters } = extracted();
+        const refs = [...characters].filter(([id]) => /^(person|enemy)_/.test(id));
+        expect(refs.map(([id]) => id)).toEqual([
+            ...Object.keys(PERSON_MODELS).map(id => `person_${id}`),
+            ...Object.keys(ENEMY_MODELS).map(id => `enemy_${id}`),
+        ]);
+        expect(new Set(refs.map(([, { pixels }]) => pixels.join())).size).toBe(refs.length);
+        for (const [id, { pixels, width }] of refs) {
+            const alpha = (x: number, y: number) => pixels[(y * width + x) * 4 + 3] ?? 0;
+            const columns = Array.from({ length: width }, (_, i) => i);
+            const covered = columns.flatMap(y => columns.filter(x => alpha(x, y) > 0)).length;
+            expect(covered / width ** 2, id).toBeGreaterThan(0.2);
+            const model = PERSON_MODELS[id.slice(7)];
+            if (!model) continue;
+            /* the crown just under the top edge, the body cut by the bottom one */
+            const rows = columns.filter(y => columns.some(x => alpha(x, y) > 0));
+            expect(rows[0], id).toBeLessThan(8);
+            expect(rows.at(-1), id).toBe(width - 1);
+        }
+    });
+
+    it('CHARPICS-02: gives a named person’s dot the picture Ref has of them', () => {
+        const { characters } = extracted();
+        for (const [label, id] of Object.entries(NAMED_ACTORS))
+            expect(characters.get(actorLabelToSlug(label))?.pixels, label).toEqual(
+                characters.get(`person_${id}`)?.pixels,
+            );
     });
 });
 

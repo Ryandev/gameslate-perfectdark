@@ -241,6 +241,15 @@ describe('perfect-dark pack ↔ decoder', () => {
         ]);
     });
 
+    it('CHARPICS-01: every person and enemy in Ref has a picture but Dr. Caroll, whose would tell', () => {
+        const entries = (id: string) =>
+            pack.catalogue.reference?.find(s => s.id === id)?.entries ?? [];
+        const met = [...entries('people'), ...entries('enemies')];
+        expect(met.length).toBeGreaterThan(10);
+        expect(met.filter(e => e.icon === undefined).map(e => e.id)).toEqual(['person_caroll']);
+        for (const e of met.filter(x => x.icon)) expect(e.icon).toBe(e.id);
+    });
+
     it('classifies live g_ChrSlots into enemies vs allies/civilians and drops dead, hidden, and cloaked chrs', () => {
         const state = decodePerfectDarkSnapshot({
             ...snapshot,
