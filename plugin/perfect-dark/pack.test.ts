@@ -44,7 +44,8 @@ describe('perfect-dark pack ↔ decoder', () => {
                 hands: [],
                 ticksPerSecond: 50,
             },
-            weaponNums: [0x31],
+            /* what is thrown is counted only while she has it */
+            weaponNums: Object.keys(PD_WEAPON_IDS).map(Number),
         });
         expect(state.counters).toMatchObject({ healthPct: 50, shieldPct: 25 });
         expect(Object.keys(state.counters ?? {}).sort()).toEqual(
@@ -202,8 +203,9 @@ describe('perfect-dark pack ↔ decoder', () => {
         const { 20: _time, ...rounds } = LABELS;
         for (const [type, label] of Object.entries(rounds)) {
             const held = noAmmo.map((_, t) => (t === Number(type) ? 7 : 0));
-            /* the unarmed "weapon" uses none, so only the type with rounds shows */
-            expect(ammoCards(0x01, held).cards).toEqual([{ label, count: 7 }]);
+            const weapon = Object.entries(WEAPON_AMMO).find(([, t]) => t.includes(Number(type)));
+            const { cards } = ammoCards(Number(weapon?.[0]), held);
+            expect(cards.filter(c => c.count !== 0)).toEqual([{ label, count: 7 }]);
         }
     });
 

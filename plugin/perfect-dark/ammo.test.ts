@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ammoCount, ammoCounters, type PdRawAmmo } from './ammo.js';
+import { readCounterView } from '@gameslate/sdk';
+import { ammoCount, ammoCounters, PD_AMMO_COUNTERS, type PdRawAmmo } from './ammo.js';
 import { PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 
@@ -76,6 +77,57 @@ describe('VALUES-02: the rounds Joanna carries', () => {
         expect(ammoCounters(inHand, new Set(['cloaking_device'])).cloak_seconds).toBe(10);
         expect(seconds(1800, 60, 'falcon2')).toBeUndefined();
         expect(seconds(1800, null)).toBeUndefined();
+    });
+});
+
+/* AMMOTYPE_* of what is thrown or used up, and the item each is (constants.h, invitems.c) */
+const THROWN = [
+    ['grenade', 0x07, 'ammo_grenade'],
+    ['combat_knife', 0x09, 'ammo_knife'],
+    ['remote_mine', 0x0c, 'ammo_remote_mine'],
+    ['proximity_mine', 0x0d, 'ammo_proximity_mine'],
+    ['timed_mine', 0x0e, 'ammo_timed_mine'],
+    ['nbomb', 0x12, 'ammo_nbomb'],
+    ['combat_boost', 0x15, 'ammo_boost'],
+] as const;
+
+describe('VALUES-06: grenades, mines and the like, as the game lists and counts them', () => {
+    const NONE = held.map(() => 0);
+    const withLeft = (type: number, reserve: number, inHand: number | null): PdRawAmmo => ({
+        held: NONE.map((n, t) => (t === type ? reserve : n)),
+        currentTypes: [inHand === null ? PISTOL : type, -1],
+        hands: [{ inUse: true, loaded: [inHand ?? 0, 0] }],
+        ticksPerSecond: 60,
+    });
+    const shown = (ammo: PdRawAmmo, items: string[], counter: string) => {
+        const counters = ammoCounters(ammo, new Set(items));
+        const declared = PD_AMMO_COUNTERS.find(c => c.id === counter);
+        if (!declared) throw new Error(`no counter ${counter}`);
+        const state = decodePerfectDarkSnapshot(inStage);
+        const reading = readCounterView(declared, { ...state, counters });
+        return reading.kind === 'shown' ? reading.view.text : reading.kind;
+    };
+
+    it.each(THROWN)('counts the %s in hand with the rest', (item, type, counter) => {
+        expect(shown(withLeft(type, 2, 1), [item], counter)).toBe('3');
+        expect(shown(withLeft(type, 2, null), [item], counter)).toBe('2');
+    });
+
+    it.each(THROWN)('shows no %s before Joanna has it, whatever the count', (_, type, counter) => {
+        expect(shown(withLeft(type, 2, null), ['falcon2'], counter)).toBe('unread');
+    });
+
+    it.each(['remote_mine', 'proximity_mine', 'timed_mine'] as const)(
+        'says every %s is used once they are, for the game keeps it listed',
+        mine => {
+            const [, type, counter] = THROWN.find(([item]) => item === mine) ?? THROWN[0];
+            expect(shown(withLeft(type, 0, 0), [mine], counter)).toBe('All used');
+            expect(shown(withLeft(type, 0, 0), ['falcon2'], counter)).toBe('unread');
+        },
+    );
+
+    it('still counts an empty gun as 0', () => {
+        expect(shown(withLeft(PISTOL, 0, 0), ['falcon2'], 'ammo_pistol')).toBe('0');
     });
 });
 

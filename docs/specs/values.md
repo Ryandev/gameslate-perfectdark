@@ -10,7 +10,7 @@
   game memory data as we can, if they have stats above 999 show it")_
 - **VALUES-02** In a mission, the Items page counts Joanna's ammo by type, the rounds loaded in
   her hands included, for each type she has rounds of or carries a weapon for (an empty gun reads
-  0), and the seconds the cloaking device has left. Anywhere her weapons aren't read, no ammo is shown, never a 0.
+  0; what is thrown: VALUES-06), and the seconds the cloaking device has left. Anywhere her weapons aren't read, no ammo is shown, never a 0.
   _(the lead session, 2026-12-23: the inventory said nothing about ammo)_
 - **VALUES-03** Each item has one name wherever the app writes it, and it's the game's own: a key
   card reads as its mission calls it ("Medlab 2 Key Card", "Door Key"), not a number or a letter;
@@ -25,3 +25,8 @@
   she holds one, and none of what the menu leaves out, such as a grenade she has thrown. The All Guns
   cheat's guns aren't listed. _(the lead session, 2026-12-23: Mr. Blonde's
   Revenge's menu listed the Skedar bomb, the app didn't until it was in hand)_
+- **VALUES-06** What is thrown or used up (grenades, mines, knives, boosts) is counted as the game
+  counts it, the one in Joanna's hand included, and only while she has it, as the game's own list
+  does. Once every mine is laid the game keeps them listed, the detonator in her hand, so the Items
+  page says "All used", not a bare 0. _(the maintainer, 2026-12-24: "ammo counters work, but mine
+  lists 0 remote mines")_

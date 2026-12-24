@@ -24,7 +24,18 @@ interface AmmoType {
     label: string;
     /** the items that fire or are this ammo on either function (invitems.c) */
     usedBy: readonly string[];
+    /** thrown or used up, not fired: the ammo is the item itself. The game hands over the item with
+     * the ammo (`propPickupByPlayer`, propobj.c), so with no item it lists none, whatever count a
+     * mission starts with (Escape's two mines, before Joanna finds them) */
+    isItem?: true;
+    /** what the count says at nought, for an item the game keeps in the list once all are used */
+    whenUsedUp?: string;
 }
+
+/* The game drops an empty grenade, N-Bomb, knife or boost from the list, but no mine (bondgun.c,
+ * "Remove throwable items from inventory if there's no more left"): the detonator of the remote
+ * ones stays in Joanna's hand, and the screen counts 0. */
+const MINES_USED_UP = 'All used';
 
 /*
  * The ammo the page counts, in the weapons' order. Left out: the types no weapon uses, and the
@@ -99,17 +110,39 @@ export const PD_AMMO_TYPES: readonly AmmoType[] = [
     { type: 0x03, counter: 'ammo_crossbow', label: 'Crossbow Bolts', usedBy: ['crossbow'] },
     { type: 0x13, counter: 'ammo_sedative', label: 'Tranquilizer Ammo', usedBy: ['tranquilizer'] },
     { type: 0x16, counter: 'ammo_psychosis', label: 'Psychosis Ammo', usedBy: ['psychosis_gun'] },
-    { type: 0x09, counter: 'ammo_knife', label: 'Combat Knives', usedBy: ['combat_knife'] },
-    { type: 0x07, counter: 'ammo_grenade', label: 'Grenades', usedBy: ['grenade'] },
-    { type: 0x12, counter: 'ammo_nbomb', label: 'N-Bombs', usedBy: ['nbomb'] },
-    { type: 0x0e, counter: 'ammo_timed_mine', label: 'Timed Mines', usedBy: ['timed_mine'] },
+    {
+        type: 0x09,
+        counter: 'ammo_knife',
+        label: 'Combat Knives',
+        usedBy: ['combat_knife'],
+        isItem: true,
+    },
+    { type: 0x07, counter: 'ammo_grenade', label: 'Grenades', usedBy: ['grenade'], isItem: true },
+    { type: 0x12, counter: 'ammo_nbomb', label: 'N-Bombs', usedBy: ['nbomb'], isItem: true },
+    {
+        type: 0x0e,
+        counter: 'ammo_timed_mine',
+        label: 'Timed Mines',
+        usedBy: ['timed_mine'],
+        isItem: true,
+        whenUsedUp: MINES_USED_UP,
+    },
     {
         type: 0x0d,
         counter: 'ammo_proximity_mine',
         label: 'Proximity Mines',
         usedBy: ['proximity_mine'],
+        isItem: true,
+        whenUsedUp: MINES_USED_UP,
     },
-    { type: 0x0c, counter: 'ammo_remote_mine', label: 'Remote Mines', usedBy: ['remote_mine'] },
+    {
+        type: 0x0c,
+        counter: 'ammo_remote_mine',
+        label: 'Remote Mines',
+        usedBy: ['remote_mine'],
+        isItem: true,
+        whenUsedUp: MINES_USED_UP,
+    },
     { type: 0x20, counter: 'ammo_ecm_mine', label: 'ECM Mines', usedBy: ['ecmmine'] },
     {
         /* one count for all three (AMMOTYPE_BUG); a mission gives only one of them */
@@ -118,7 +151,13 @@ export const PD_AMMO_TYPES: readonly AmmoType[] = [
         label: 'Gadgets to Place',
         usedBy: ['comms_rider', 'tracer_bug', 'target_amplifier'],
     },
-    { type: 0x15, counter: 'ammo_boost', label: 'Combat Boosts', usedBy: ['combat_boost'] },
+    {
+        type: 0x15,
+        counter: 'ammo_boost',
+        label: 'Combat Boosts',
+        usedBy: ['combat_boost'],
+        isItem: true,
+    },
 ];
 
 const AMMO_CLOAK = 0x14;
@@ -127,7 +166,10 @@ const CLOAK_COUNTER = 'cloak_seconds';
 const amount = (id: string, label: string): CatalogueCounter => ({ id, label, amount: true });
 
 export const PD_AMMO_COUNTERS: readonly CatalogueCounter[] = [
-    ...PD_AMMO_TYPES.map(({ counter, label }) => amount(counter, label)),
+    ...PD_AMMO_TYPES.map(({ counter, label, whenUsedUp }) => ({
+        ...amount(counter, label),
+        ...(whenUsedUp === undefined ? {} : { display: { '0': whenUsedUp } }),
+    })),
     amount(CLOAK_COUNTER, 'Cloak Seconds'),
 ];
 
@@ -148,16 +190,17 @@ function cloakSeconds(ammo: PdRawAmmo, items: ReadonlySet<string>): Record<strin
     return { [CLOAK_COUNTER]: Math.ceil(ammoCount(ammo, AMMO_CLOAK) / ammo.ticksPerSecond) };
 }
 
-/** The ammo types Joanna has rounds of, or carries a weapon for (so an empty gun reads 0), and
- * the cloaking device's time. */
+/** The ammo types Joanna has rounds of, or carries a weapon for (so an empty gun reads 0), of what
+ * is thrown only what she carries, and the cloaking device's time. */
 export function ammoCounters(ammo: PdRawAmmo, items: ReadonlySet<string>): Record<string, number> {
     const counts = Object.fromEntries(
-        PD_AMMO_TYPES.map(({ type, counter, usedBy }) => ({
+        PD_AMMO_TYPES.map(({ type, counter, usedBy, isItem }) => ({
             counter,
+            isItem,
             count: ammoCount(ammo, type),
             carried: usedBy.some(id => items.has(id)),
         }))
-            .filter(({ count, carried }) => count !== 0 || carried)
+            .filter(({ count, carried, isItem }) => carried || (count !== 0 && !isItem))
             .map(({ counter, count }) => [counter, count]),
     );
     return { ...counts, ...cloakSeconds(ammo, items) };
