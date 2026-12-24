@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+    decodeHeights,
     GameManifestSchema,
+    isValidAssetOutput,
     LocalManifestSchema,
     mergeLocalManifest,
     selectMapLayer,
@@ -9,6 +11,7 @@ import {
     worldToMapPoint,
     type AssetOutput,
     type GameManifest,
+    type HeightsData,
     type InputFile,
     type NavGraph,
     navGraphProblems,
@@ -20,7 +23,7 @@ import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
 import { gapAt, way } from './nav/find-way.js';
 import { Ground } from './nav/ground.js';
-import { readWalkTiles } from './map/level-files.js';
+import { readWalkTiles, readWaypoints } from './map/level-files.js';
 import { STAGES } from './data/stages.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
 import { modelParts, readModelFaces } from './pictures/model.js';
@@ -54,6 +57,7 @@ interface Extracted {
     pictures: Map<string, Image>;
     navs: Record<string, NavGraph>;
     models: Map<string, Uint8Array>;
+    heights: Map<string, HeightsData>;
 }
 let cache: Extracted | undefined;
 function extracted(): Extracted {
@@ -70,12 +74,18 @@ function extracted(): Extracted {
     const floorplans = new Set<string>();
     const pictures = new Map<string, Image>();
     const navs: Record<string, NavGraph> = {};
+    const heights = new Map<string, HeightsData>();
     for (const { id } of ex.listAssets([input], 'files').assets) {
         for (const out of ex.buildAsset(id, [input])) {
             if (out.kind === 'location') locations[out.id] = out.location;
             else if (out.kind === 'nav') navs[out.id] = out.graph;
             else if (out.kind === 'image') pictures.set(out.id, out);
-            else if (out.kind === 'floorplan') floorplans.add(`${LOCAL_BASE}/maps/${out.id}.svg`);
+            else if (out.kind === 'floorplan') {
+                const svg = `${LOCAL_BASE}/maps/${out.id}.svg`;
+                floorplans.add(svg);
+                expect(isValidAssetOutput(out), out.id).toBe(true);
+                if (out.drawing.heights) heights.set(svg, decodeHeights(out.drawing.heights.data));
+            }
         }
     }
     const registry = GameManifestSchema.parse(
@@ -87,6 +97,7 @@ function extracted(): Extracted {
         floorplans,
         pictures,
         navs,
+        heights,
         models: readFileTable(readRom(input)),
     };
     return cache;
@@ -432,6 +443,59 @@ describe.skipIf(!haveRom)('routes', () => {
     }, 120_000);
 });
 
+/* The heights of a shaded floor at a spot of its map. */
+function heightsAt({ triangles: t }: HeightsData, u: number, v: number): number[] {
+    const found: number[] = [];
+    for (let i = 0; i < t.length; i += 9) {
+        const [ax = 0, ay = 0, a = 0, bx = 0, by = 0, b = 0, cx = 0, cy = 0, c = 0] = t.subarray(
+            i,
+            i + 9,
+        );
+        const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+        const wb = ((u - ax) * (cy - ay) - (cx - ax) * (v - ay)) / area;
+        const wc = ((bx - ax) * (v - ay) - (u - ax) * (by - ay)) / area;
+        /* a little room: the map's numbers are kept in 32 bits */
+        if (wb >= -1e-3 && wc >= -1e-3 && wb + wc <= 1 + 1e-3)
+            found.push(a + wb * (b - a) + wc * (c - a));
+    }
+    return found;
+}
+
+describe.skipIf(!haveRom)('the shaded floors', () => {
+    it("HEIGHTS-01: has ground at Joanna's height wherever the game's characters walk, on the floor they'd be on", () => {
+        const { manifest, models, heights } = extracted();
+        const file = (name: string) => unzipRare(models.get(name) ?? new Uint8Array());
+        for (const { locId, bg, padCode } of STAGES) {
+            const layers = manifest.locations[locId]?.map?.layers ?? [];
+            const ground = new Ground(readWalkTiles(file(`bgdata/bg_${bg}_tilesZ`)));
+            const missing = readWaypoints(file(`bgdata/bg_${padCode}_padsZ`)).flatMap(({ at }) => {
+                const floor = ground.underPad(at);
+                if (!floor) return [];
+                const eyes = floor.height + 159;
+                return layers
+                    .filter(l => l.rooms?.includes(floor.tile.room))
+                    .filter(layer => {
+                        const position = { x: at[0], y: eyes, z: at[2], headingDeg: 0 };
+                        const { u, v } = worldToMapPoint(layer, position);
+                        const shown = heights.get(layer.svg);
+                        if (!shown) return true;
+                        const off = heightsAt(shown, u, v).map(h => Math.abs(h - eyes));
+                        /* a few tiles of four corners aren't quite flat: under a kerb's height off */
+                        return !off.some(n => n < 25);
+                    })
+                    .map(l => `${l.id} ${at.join()}`);
+            });
+            expect(missing, locId).toEqual([]);
+        }
+    }, 120_000);
+
+    it('HEIGHTS-04: draws walls on every floor', () => {
+        const { heights, floorplans } = extracted();
+        expect([...heights.keys()].sort()).toEqual([...floorplans].sort());
+        for (const [svg, { walls }] of heights) expect(walls.length, svg).toBeGreaterThan(0);
+    });
+});
+
 describe.skipIf(!haveRom)('item pictures', () => {
     it('INVPICS-01: draws every item, each different from every item of another model', () => {
         const { pictures } = extracted();
@@ -447,6 +511,7 @@ describe.skipIf(!haveRom)('item pictures', () => {
         /* what the game shows one model for */
         expect([...byPixels.values()].filter(ids => ids.length > 1)).toEqual([
             ['tranquilizer', 'psychosis_gun'],
+            ['eyespy', 'drugspy', 'bombspy'],
             ['rtracker', 'president_scanner'],
             ['comms_rider', 'tracer_bug'],
             [1, 2, 3, 4, 5, 6, 7, 8].map(n => `keycard_${n}`),

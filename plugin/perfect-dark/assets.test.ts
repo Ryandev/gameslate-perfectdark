@@ -1,5 +1,5 @@
 import type { InputFile } from '@gameslate/sdk';
-import { AssetOutputSchema } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { toBigEndian } from '../rom.js';
 import { objectiveLabel, perfectDarkExtractor, PICTURES_ASSET } from './assets.js';
@@ -78,7 +78,7 @@ describe('perfectDarkExtractor', () => {
 
     it("builds a stage's floorplans and its location: objectives in the ROM's text, the map numbered", () => {
         const outputs = perfectDarkExtractor().buildAsset('defection', [file('pd.z64', rom)]);
-        for (const o of outputs) expect(AssetOutputSchema.parse(o)).toEqual(o);
+        for (const o of outputs) expect(isValidAssetOutput(o), o.id).toBe(true);
         expect(outputs.map(o => [o.kind, o.id])).toEqual([
             ['floorplan', 'ame-main'],
             ['nav', 'defection-ame-main'],

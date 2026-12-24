@@ -6,6 +6,7 @@ import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { CHICAGO_STREET_LANDMARKS, CHICAGO_STREET_LAYER } from './data/chicago-landmarks.js';
 import { STAGES, type Stage } from './data/stages.js';
 import { extractBackground, type Background } from './map/background.js';
+import { layerDrawings, type LayerDrawing } from './map/drawing.js';
 import { readPads, readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
 import { stageMap } from './map/location.js';
 import { pickupPins } from './map/pickup-pins.js';
@@ -49,6 +50,19 @@ function stageObjectives(stage: StageObjectiveText, banks: (bank: string) => Arr
     });
 }
 
+/** A background as the stages that share it use it. */
+interface DrawnBackground {
+    bgi: Background;
+    ground: Ground;
+    drawings: LayerDrawing[];
+}
+
+function drawBackground(bg: string, tiles: Uint8Array): DrawnBackground {
+    const bgi = extractBackground(bg, readTiles(tiles));
+    const ground = new Ground(readWalkTiles(tiles));
+    return { bgi, ground, drawings: layerDrawings(bgi, ground) };
+}
+
 /** One extractor per run: it keeps the ROM's file table, and the banks and backgrounds it read. */
 export function perfectDarkExtractor(): AssetExtractor {
     let cached: {
@@ -58,7 +72,7 @@ export function perfectDarkExtractor(): AssetExtractor {
         files: Map<string, Uint8Array>;
     } | null = null;
     const banks = new Map<string, Array<string | null>>();
-    const backgrounds = new Map<string, Background>();
+    const backgrounds = new Map<string, DrawnBackground>();
     const load = (inputs: readonly InputFile[]) => {
         const [found] = inputs.flatMap(file => {
             const layout = PD_ROMS.get(peekBuildId(file) ?? '');
@@ -117,22 +131,19 @@ export function perfectDarkExtractor(): AssetExtractor {
                 }
                 return entries;
             };
-            let bgi = backgrounds.get(stage.bg);
-            if (!bgi) {
-                bgi = extractBackground(
-                    stage.bg,
-                    readTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`)),
-                );
-                backgrounds.set(stage.bg, bgi);
+            let background = backgrounds.get(stage.bg);
+            if (!background) {
+                background = drawBackground(stage.bg, unpacked(`bgdata/bg_${stage.bg}_tilesZ`));
+                backgrounds.set(stage.bg, background);
             }
-            return buildStage(stage, bgi, unpacked, bankOf);
+            return buildStage(stage, background, unpacked, bankOf);
         },
     };
 }
 
 function buildStage(
     stage: Stage,
-    bgi: Background,
+    { bgi, ground, drawings }: DrawnBackground,
     unpacked: (name: string) => Uint8Array,
     bankOf: (bank: string) => Array<string | null>,
 ): AssetOutput[] {
@@ -151,7 +162,6 @@ function buildStage(
             ? [[CHICAGO_STREET_LAYER, placeLandmarks(CHICAGO_STREET_LANDMARKS, setup, pads)]]
             : [],
     );
-    const ground = new Ground(readWalkTiles(unpacked(`bgdata/bg_${stage.bg}_tilesZ`)));
     const map = stageMap(stage, {
         bgi,
         spawn: spawnPad && toWorld(spawnPad),
@@ -176,11 +186,7 @@ function buildStage(
     };
     /* every layer of the background is a layer of the stage: maps/<id>.svg */
     return [
-        ...bgi.drawings.map((d): AssetOutput => ({
-            kind: 'floorplan',
-            id: d.id,
-            drawing: d.drawing,
-        })),
+        ...drawings.map((d): AssetOutput => ({ kind: 'floorplan', ...d })),
         ...[...navs].map(([layer, graph]): AssetOutput => ({ kind: 'nav', id: layer, graph })),
         { kind: 'location', id: stage.locId, location },
     ];

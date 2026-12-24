@@ -30,7 +30,6 @@ describe('pickLandmarks', () => {
                 ],
             ]),
             clusters: [],
-            drawings: [],
         };
         const landmarks = pickLandmarks(bgi, [0], undefined);
         expect(landmarks.map(l => l.world.map(num))).toEqual([

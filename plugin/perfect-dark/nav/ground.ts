@@ -17,7 +17,8 @@ export interface FloorTile {
     /** its plane: height = a·x + b·z + c */
     plane: Vec3;
 }
-interface Wall {
+/** An upright tile: seen from above, a line. */
+export interface Wall {
     from: Vertex;
     to: Vertex;
     low: number;
@@ -187,14 +188,17 @@ class Cubes<T> {
 export class Ground {
     readonly tiles: FloorTile[] = [];
     private readonly floors = new Cubes<FloorTile>();
-    private readonly walls = new Cubes<Wall>();
+    readonly walls: Wall[] = [];
+    private readonly wallsNear = new Cubes<Wall>();
 
     constructor(rooms: ReadonlyArray<readonly WalkTile[]>) {
         rooms.forEach((tiles, room) => {
             for (const { vertices, kind } of tiles) {
                 if (kind === 'floor') this.addFloor(room, vertices);
                 const wall = kind === 'wall' ? wallOf(vertices) : null;
-                if (wall) this.walls.add(wall, widened(reachOf([wall.from, wall.to])), () => FLAT);
+                if (!wall) continue;
+                this.walls.push(wall);
+                this.wallsNear.add(wall, widened(reachOf([wall.from, wall.to])), () => FLAT);
             }
         });
     }
@@ -274,7 +278,7 @@ export class Ground {
         const looked = new Set<Wall>();
         let last: readonly Wall[] | null = null;
         for (let i = 0; i <= strides; i++) {
-            const near = this.walls.at(
+            const near = this.wallsNear.at(
                 cellOf(x0 + ((x1 - x0) * i) / strides),
                 0,
                 cellOf(z0 + ((z1 - z0) * i) / strides),

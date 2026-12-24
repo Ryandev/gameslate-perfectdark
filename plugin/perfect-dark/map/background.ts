@@ -1,5 +1,4 @@
-/* One background's map data: outlines, transform, floor layers and their drawings. */
-import type { FloorplanDrawing } from '@gameslate/sdk';
+/* One background's map data: outlines, transform and floor layers. */
 import { pyFloat, pyRound, type PyFloat } from '../../py.js';
 import { clusterFloors, type Cluster } from './clusters.js';
 import {
@@ -11,7 +10,6 @@ import {
     type Transform,
 } from './geometry.js';
 import type { Vertex } from './level-files.js';
-import { layerDrawing } from './drawing.js';
 
 export interface Background {
     /** rooms in the tiles file, floor or not: room numbers run below it */
@@ -21,8 +19,6 @@ export interface Background {
     affine: PyFloat[];
     outlines: Map<number, RoomOutline>;
     clusters: Cluster[];
-    /** one per cluster, by the cluster's floorplan id */
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
 }
 
 /** `rooms`: each room's floor tiles, by room number. */
@@ -51,9 +47,5 @@ export function extractBackground(bg: string, rooms: Vertex[][][]): Background {
         affine: [scale, pyFloat(0), tx, pyFloat(0), scale, ty],
         outlines,
         clusters,
-        drawings: clusters.map(c => ({
-            id: c.slug,
-            drawing: layerDrawing(c, outlines, transform),
-        })),
     };
 }
