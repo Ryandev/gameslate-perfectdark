@@ -3,10 +3,11 @@ import { append, type Condition } from '@gameslate/sdk';
 import { num, pyFloat, type PyNum } from '../../py.js';
 import type { AiListRefs } from './ai-list.js';
 import type { Background } from './background.js';
+import { isFriend, TEAM_ALLY } from '../friends.js';
 import { ENEMY_LABELS } from './body-labels.js';
 import { roundWorld, type LandmarkKind, type Vec3 } from './landmarks.js';
 import type { Vec3 as PadPos } from './level-files.js';
-import type { StageSetup } from './setup.js';
+import type { ChrPlacement, StageSetup } from './setup.js';
 
 export interface Pin {
     id: string;
@@ -44,7 +45,7 @@ const EXIT_RE = /^(escape|exit|evacuate|rendezvous|enter|gain entrance)/i;
 /* chr ids from here up are the engine's (CHR_BOND, CHR_SELF, CHR_TARGET…), not the setup's */
 const FIRST_SPECIAL_CHR = 0xf0;
 const SPAWNFLAG_DONTSHOOTME = 0x0800;
-const TEAM_ALLY = 0x10;
+const SPAWNFLAG_BLUESIGHT = 0x00010000;
 const TEAM_NONCOMBAT = 0x80;
 
 /* A float pad keeps its float position: roundWorld rounds it to one decimal, an int it keeps. */
@@ -177,16 +178,25 @@ function objectivePins(ctx: PinContext, labels: ReadonlyMap<string, string>): Pi
     });
 }
 
+/* Someone Joanna fights from the start: no friend of hers (friends.ts), nobody she must not shoot,
+ * and no non-combatant: a script turns some of those on her later, and shows it live. */
+function isHostile({ body, head, team, spawnflags }: ChrPlacement): boolean {
+    if ((spawnflags & SPAWNFLAG_DONTSHOOTME) !== 0 || (team & TEAM_NONCOMBAT) !== 0) return false;
+    const blueSight = (spawnflags & SPAWNFLAG_BLUESIGHT) !== 0;
+    return !isFriend(
+        { body, head, team, blueSight },
+        /* the Institute, where her team is another, has nobody with an enemy pin's label */
+        { joannaTeam: TEAM_ALLY, inDuel: false },
+    );
+}
+
 /** Hostile characters, at most one per 160 units and 24 per stage. */
 function enemyPins(ctx: PinContext): Pin[] {
     const enemies: Pin[] = [];
     for (const chr of ctx.setup.chrs) {
-        const friendly =
-            (chr.spawnflags & SPAWNFLAG_DONTSHOOTME) !== 0 ||
-            (chr.team & (TEAM_ALLY | TEAM_NONCOMBAT)) !== 0;
         const pos = ctx.pads[chr.pad];
         const label = ENEMY_LABELS[chr.body];
-        if (friendly || !pos || label === undefined) continue;
+        if (!isHostile(chr) || !pos || label === undefined) continue;
         const world = toWorld(pos);
         if (enemies.some(p => planarDistance(world, p.world) < SAME_ENEMY_SPOT)) continue;
         if (enemies.length + 1 > MAX_ENEMIES) break;

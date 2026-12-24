@@ -24,7 +24,7 @@ describe('readStageSetup', () => {
         tag(0x11, 2),
         tag(0x12, 2),
         placedObject(0, OBJFLAG_ASSIGNEDTOCHR),
-        chr({ chrnum: 3, pad: 44, body: 0x0a, spawnflags: 0x0800, team: 0x10 }),
+        chr({ chrnum: 3, pad: 44, body: 0x0a, head: 0x28, spawnflags: 0x0800, team: 0x10 }),
         placedObject(-1),
         tag(0x13, -1),
         beginObjective(0),
@@ -92,7 +92,7 @@ describe('readStageSetup', () => {
 
     it('reads characters', () => {
         expect(readStageSetup(setupFile({ props })).chrs).toEqual([
-            { chrnum: 3, pad: 44, body: 0x0a, spawnflags: 0x0800, team: 0x10 },
+            { chrnum: 3, pad: 44, body: 0x0a, head: 0x28, spawnflags: 0x0800, team: 0x10 },
         ]);
     });
 

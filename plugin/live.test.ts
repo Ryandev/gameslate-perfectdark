@@ -18,6 +18,7 @@ import {
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fakePdProcess } from './perfect-dark/fake-pd.js';
 import { PD_COMMAND_BYTES, PD_STRUCT_OFFSETS_514BF7A as O } from './perfect-dark/offsets.js';
+import { PROPFLAG_ENABLED } from './perfect-dark/pickups.js';
 import perfectDarkPack from './perfect-dark/pack.js';
 import { perfectDarkPlugin } from './perfect-dark/source.js';
 
@@ -108,6 +109,7 @@ function chicago(
     p.ptr(SLOTS + BigInt(O.chrdata.prop), GUARD_PROP);
     p.ptr(SLOTS + BigInt(O.chrdata.model), 0x200000n);
     p.u8(GUARD_PROP + BigInt(O.prop.type), 3);
+    p.u8(GUARD_PROP + BigInt(O.prop.flags), PROPFLAG_ENABLED);
     p.f32(GUARD_PROP + BigInt(O.prop.pos), -1300);
     p.i16(GUARD_PROP + BigInt(O.prop.rooms), 78);
     /* the save: Defection on Agent, Investigation on Special Agent and Extraction on Perfect

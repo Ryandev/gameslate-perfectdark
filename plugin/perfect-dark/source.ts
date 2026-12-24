@@ -8,6 +8,7 @@ import { decodePerfectDarkSnapshot } from './decode.js';
 import { MIN_HEAP_POINTER, readInventoryList } from './inventory-list.js';
 import { PD_SOLO_STAGE_IDS, PD_STAGE_IDS } from './ids.js';
 import { createPickupReader } from './pickup-reader.js';
+import { PROPFLAG_ENABLED } from './pickups.js';
 import {
     PD_AMMO_TYPE_COUNT,
     PD_SAVED_DIFFICULTIES,
@@ -169,13 +170,12 @@ function readOneChrSlot(
     reader: GameMemory,
     slots: NonNullable<ReturnType<GameMemory['read']>>,
     at: number,
-    playerPropPtr: bigint,
 ): PdRawChr | null {
     const chrnum = slots.readInt16LE(at + O.chrdata.chrnum);
     const propPtr = slots.readBigUInt64LE(at + O.chrdata.prop);
     const modelPtr = slots.readBigUInt64LE(at + O.chrdata.model);
     if (chrnum < 0 || modelPtr <= MIN_HEAP_POINTER || propPtr <= MIN_HEAP_POINTER) return null;
-    if (propPtr === playerPropPtr || !reader.isValidRange(propPtr, PROP_BYTES)) return null;
+    if (!reader.isValidRange(propPtr, PROP_BYTES)) return null;
     const prop = reader.read(propPtr, PROP_BYTES);
     if (!prop) return null;
     const propRoom = prop.readInt16LE(O.prop.rooms);
@@ -191,6 +191,7 @@ function readOneChrSlot(
         chrflags: slots.readUInt32LE(at + O.chrdata.chrflags),
         team: slots.readUInt8(at + O.chrdata.team),
         propType: prop.readUInt8(O.prop.type),
+        enabled: (prop.readUInt8(O.prop.flags) & PROPFLAG_ENABLED) !== 0,
         pos: {
             x: prop.readFloatLE(O.prop.pos + 0),
             y: prop.readFloatLE(O.prop.pos + 4),
@@ -200,27 +201,42 @@ function readOneChrSlot(
     };
 }
 
-/** Reads `g_ChrSlots[0..g_NumChrSlots)` (`chr.c`), skipping Joanna's own prop. */
+/** `g_ChrSlots` (`chr.c`): everyone but Joanna, and the teams she is on. */
+export interface ChrSlots {
+    /** undefined when no slot is hers (yet) */
+    joannaTeam: number | undefined;
+    chrs: PdRawChr[];
+}
+
+const NO_CHRS: ChrSlots = { joannaTeam: undefined, chrs: [] };
+
+/** Reads `g_ChrSlots[0..g_NumChrSlots)`. */
 export function readChrSlots(
     reader: GameMemory,
     chrSlotsSym: bigint | null,
     numChrSlotsSym: bigint | null,
     playerPropPtr = 0n,
-): PdRawChr[] | undefined {
+): ChrSlots | undefined {
     if (!chrSlotsSym || !numChrSlotsSym) return undefined;
     const count = readI32(reader, numChrSlotsSym) ?? 0;
     const slotsPtr = reader.read(chrSlotsSym, 8)?.readBigUInt64LE(0) ?? 0n;
     const totalBytes = count * O.chrdata.size;
-    if (count <= 0 || count > MAX_CHR_SLOTS || slotsPtr <= MIN_HEAP_POINTER) return [];
-    if (!reader.isValidRange(slotsPtr, totalBytes)) return [];
+    if (count <= 0 || count > MAX_CHR_SLOTS || slotsPtr <= MIN_HEAP_POINTER) return NO_CHRS;
+    if (!reader.isValidRange(slotsPtr, totalBytes)) return NO_CHRS;
     const slots = reader.read(slotsPtr, totalBytes);
-    if (!slots) return [];
-    const out: PdRawChr[] = [];
+    if (!slots) return NO_CHRS;
+    const chrs: PdRawChr[] = [];
+    let joannaTeam: number | undefined;
     for (let i = 0; i < count; i++) {
-        const chr = readOneChrSlot(reader, slots, i * O.chrdata.size, playerPropPtr);
-        if (chr) out.push(chr);
+        const at = i * O.chrdata.size;
+        if (playerPropPtr !== 0n && slots.readBigUInt64LE(at + O.chrdata.prop) === playerPropPtr) {
+            joannaTeam = slots.readUInt8(at + O.chrdata.team);
+            continue;
+        }
+        const chr = readOneChrSlot(reader, slots, at);
+        if (chr) chrs.push(chr);
     }
-    return out;
+    return { joannaTeam, chrs };
 }
 
 /* FILESTATE_SELECTED, MENUROOT_FILEMGR, MENUROOT_4MBFILEMGR (the file select of the game's 4 MB
@@ -291,7 +307,7 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             stageStable && reader.isValidRange(playerPtr, PLAYER_BYTES)
                 ? (reader.read(playerPtr, PLAYER_BYTES)?.readBigUInt64LE(O.player.prop) ?? 0n)
                 : 0n;
-        const chrs = stageStable
+        const people = stageStable
             ? readChrSlots(reader, syms.chrSlots, syms.numChrSlots, playerPropPtr)
             : undefined;
         /* only the missions' stages have pickup pins (map/pickup-pins.ts) */
@@ -311,7 +327,7 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             ...(stageStable
                 ? readPlayer(reader, playerPtr, gvars.readBigUInt64LE(O.g_vars.textoverrides))
                 : NO_PLAYER),
-            ...(chrs !== undefined ? { chrs } : {}),
+            ...people,
             ...(pickups ? { pickups } : {}),
             objectiveStatuses: readObjectives(reader, syms),
         };

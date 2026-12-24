@@ -1,4 +1,5 @@
 import type { EnemyActor, NpcActor } from '@gameslate/sdk';
+import { BODY_MAIAN, HEAD_JONATHAN, TEAM_ALLY, isElvis, isFriend } from './friends.js';
 
 /*
  * Live character classification for Perfect Dark (`g_ChrSlots[g_NumChrSlots]`, `chr.c` / `radar.c`).
@@ -12,9 +13,6 @@ const CHRHFLAG_CLOAKED = 0x20000000;
 const CHRH2FLAG_BLUESIGHT = 0x0008;
 const CHRCFLAG_HIDDEN = 0x00000400;
 const CHRCFLAG_UNPLAYABLE = 0x00800000;
-const HEAD_JONATHAN = 0x28;
-const TEAM_ALLY = 0x10;
-const TEAM_NONCOMBAT = 0x80;
 const MAX_ABS_XZ = 40000;
 const MAX_ABS_Y = 20000;
 
@@ -28,12 +26,14 @@ export interface PdRawChr {
     chrflags: number;
     team: number;
     propType: number;
+    /** false while a mission's script has them switched off (`propDisable`, prop.c): they are not
+     * in the level, though they keep their place */
+    enabled: boolean;
     pos: { x: number; y: number; z: number };
     roomId?: number;
 }
 
 const NAMED_BODIES: Readonly<Record<number, string>> = {
-    0x57: 'Elvis',
     0x58: 'Area 51 Guard',
     0x59: 'Technician',
     0x5a: 'Carrington',
@@ -58,7 +58,7 @@ const NAMED_BODIES: Readonly<Record<number, string>> = {
     0x73: 'CIA Agent',
     0x74: 'Area 51 Trooper',
     0x75: 'Area 51 Airman',
-    0x76: 'Hoverbike Patrol',
+    0x76: 'Security Robot',
     0x77: 'Flight Attendant',
     0x78: 'Flight Attendant',
     0x79: 'The President',
@@ -100,33 +100,30 @@ function validChrPos(p: { x: number; y: number; z: number }): boolean {
 }
 
 function isVisibleChr(c: PdRawChr): boolean {
-    if (c.chrnum < 0 || c.propType !== PROPTYPE_CHR) return false;
+    if (c.chrnum < 0 || c.propType !== PROPTYPE_CHR || !c.enabled) return false;
     if (c.actionType === ACT_DIE || c.actionType === ACT_DEAD) return false;
     if ((c.chrflags & (CHRCFLAG_HIDDEN | CHRCFLAG_UNPLAYABLE)) !== 0) return false;
     if ((c.hidden & CHRHFLAG_CLOAKED) !== 0) return false;
     return validChrPos(c.pos);
 }
 
-/* `sightIsPropFriendly` (`sight.c:98-127`) & `chrCompareTeams` (`chraction.c:14835`):
- * `CHRH2FLAG_BLUESIGHT` marks friendly/innocent chrs placed on enemy teams (Villa Carrington,
- * Chicago CIA, AF1 attendants, Lab Techs), `HEAD_JONATHAN` marks disguised Jonathan in Area 51,
- * and `team` is an 8-bit bitmask (`TEAM_ALLY` | `TEAM_NONCOMBAT`). */
-function isFriendlyChr(c: PdRawChr): boolean {
-    if (((c.hidden2 ?? 0) & CHRH2FLAG_BLUESIGHT) !== 0) return true;
-    if ((c.team & (TEAM_ALLY | TEAM_NONCOMBAT)) !== 0) return true;
-    return c.headnum === HEAD_JONATHAN;
-}
-
 function chrLabel(c: PdRawChr, friendly: boolean): string {
     if (c.headnum === HEAD_JONATHAN) return 'Jonathan';
+    if (c.bodynum === BODY_MAIAN) {
+        return isElvis({ body: c.bodynum, head: c.headnum }) ? 'Elvis' : 'Maian Soldier';
+    }
     const named = NAMED_BODIES[c.bodynum];
     if (named) return named;
     if ((c.team & TEAM_ALLY) !== 0) return 'Ally';
     return friendly ? 'Civilian' : 'Guard';
 }
 
-/** Splits active, visible `g_ChrSlots` entries into hostile `enemies` and friendly/neutral `npcs`. */
-export function classifyPdChrs(chrs: readonly PdRawChr[]): {
+/** Splits active, visible `g_ChrSlots` entries into Joanna's `enemies` and her friends, the `npcs`. */
+export function classifyPdChrs(
+    chrs: readonly PdRawChr[],
+    /** TEAM_ALLY is the team she has before a mission's script changes it (playerreset.c) */
+    { joannaTeam = TEAM_ALLY, inDuel }: { joannaTeam?: number | undefined; inDuel: boolean },
+): {
     enemies: EnemyActor[];
     npcs: NpcActor[];
 } {
@@ -134,7 +131,15 @@ export function classifyPdChrs(chrs: readonly PdRawChr[]): {
     const npcs: NpcActor[] = [];
     for (const c of chrs) {
         if (!isVisibleChr(c)) continue;
-        const friendly = isFriendlyChr(c);
+        const friendly = isFriend(
+            {
+                body: c.bodynum,
+                head: c.headnum,
+                team: c.team,
+                blueSight: ((c.hidden2 ?? 0) & CHRH2FLAG_BLUESIGHT) !== 0,
+            },
+            { joannaTeam, inDuel },
+        );
         const base = {
             id: `chr_${c.chrnum}`,
             label: chrLabel(c, friendly),

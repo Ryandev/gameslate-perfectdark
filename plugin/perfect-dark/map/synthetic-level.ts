@@ -181,10 +181,16 @@ export const chr = (c: {
     chrnum: number;
     pad: number;
     body: number;
+    head?: number;
     spawnflags?: number;
     team?: number;
 }) => {
-    const cmd = prop(0x09, c.spawnflags ?? 0, (c.chrnum << 16) | c.pad, c.body << 24);
+    const cmd = prop(
+        0x09,
+        c.spawnflags ?? 0,
+        (c.chrnum << 16) | c.pad,
+        (c.body << 24) | ((c.head ?? 0) << 16),
+    );
     cmd[8] = (c.team ?? 0) << 24;
     return cmd;
 };

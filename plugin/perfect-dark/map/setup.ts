@@ -127,6 +127,7 @@ export interface ChrPlacement {
     chrnum: number;
     pad: number;
     body: number;
+    head: number;
     spawnflags: number;
     team: number;
 }
@@ -269,6 +270,7 @@ function readChrs(b: Uint8Array, cmds: Command[]): ChrPlacement[] {
                 chrnum: s16(ids >>> 16),
                 pad: lo16(ids),
                 body: u32(b, at + 12) >>> 24,
+                head: (u32(b, at + 12) >>> 16) & 0xff,
                 spawnflags: u32(b, at + 4),
                 team: u32(b, at + 32) >>> 24,
             };

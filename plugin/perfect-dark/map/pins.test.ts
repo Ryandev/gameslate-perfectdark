@@ -45,6 +45,7 @@ const guard = (chrnum: number, pad: number, c: Partial<ChrPlacement> = {}): ChrP
     chrnum,
     pad,
     body: GUARD,
+    head: 0x0d,
     spawnflags: 0,
     team: 2,
     ...c,
@@ -176,6 +177,15 @@ describe('extractStagePins', () => {
             },
             expect.objectContaining({ id: 'enemy_2', world: [900.3, 10.5, 100] }),
         ]);
+    });
+
+    it('PEOPLE-01: pins nobody the game marks as a friend as an enemy', () => {
+        const SPAWNFLAG_BLUESIGHT = 0x00010000;
+        const setup = setupOf({
+            chrs: [guard(0, 0, { spawnflags: SPAWNFLAG_BLUESIGHT }), guard(1, 2, { head: 0x28 })],
+        });
+        expect(pinsOf(setup, pads)).toEqual([]);
+        expect(pinsOf(setupOf({ chrs: [guard(0, 0)] }), pads)).toHaveLength(1);
     });
 
     it('pins at most 24 enemies', () => {

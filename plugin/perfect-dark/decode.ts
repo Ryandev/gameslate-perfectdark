@@ -41,10 +41,14 @@ export interface PerfectDarkRawSnapshot {
     ammo: PdRawAmmo | null;
     objectiveStatuses: number[];
     chrs?: PdRawChr[];
+    /** the TEAM_* bits of Joanna's own character; absent while it isn't read */
+    joannaTeam?: number | undefined;
     /** the stage's placed pickups; absent while its list isn't read */
     pickups?: PdPickup[];
 }
 
+/* the bonus mission whose opponent can be Jonathan */
+const DUEL_STAGE = 'duel';
 /* g_StageNum values for the front-end menus. */
 const MENU_STAGES = new Set([0x5a, 0x5b, 0x5d]);
 /* g_Vars.tickmode values. */
@@ -168,7 +172,10 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
     const phase = phaseFor(snap);
     const actors =
         snap.chrs !== undefined && POSITIONED_PHASES.has(phase)
-            ? classifyPdChrs(snap.chrs)
+            ? classifyPdChrs(snap.chrs, {
+                  joannaTeam: snap.joannaTeam,
+                  inDuel: locationId === DUEL_STAGE,
+              })
             : undefined;
     const held = heldItems(snap, phase);
     const counters = { ...meters(snap, phase), ...ammoFor(snap, held.inventory) };

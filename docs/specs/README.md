@@ -26,6 +26,7 @@ when)`. The prefix is capital letters only: the trace reads no `PD-01`, and find
 | ------------- | -------------------------------------------------- |
 | `manual.md`   | the Ref page's manual (PDREF)                      |
 | `values.md`   | what the game holds, shown as it holds it (VALUES) |
+| `people.md`   | who is on the Map, and as what (PEOPLE)            |
 | `skins.md`    | Perfect Dark's look                                |
 | `pickups.md`  | what lies in a mission to pick up (PICKUPS)        |
 | `pictures.md` | the Inventory's pictures (INVPICS)                 |

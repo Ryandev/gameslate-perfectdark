@@ -447,6 +447,7 @@ describe.skipIf(!haveRom)('item pictures', () => {
         /* what the game shows one model for */
         expect([...byPixels.values()].filter(ids => ids.length > 1)).toEqual([
             ['tranquilizer', 'psychosis_gun'],
+            ['eyespy', 'drugspy', 'bombspy'],
             ['rtracker', 'president_scanner'],
             ['comms_rider', 'tracer_bug'],
             [1, 2, 3, 4, 5, 6, 7, 8].map(n => `keycard_${n}`),
