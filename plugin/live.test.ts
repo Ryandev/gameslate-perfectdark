@@ -328,6 +328,46 @@ describe('in the sandbox', () => {
         expect(pickupFlagsAfter(chicago())).toEqual([]);
     });
 
+    const peopleIn = (tweak: (p: ReturnType<typeof fakePdProcess>) => void) => {
+        const session = plugin.live.sources[0]?.createSession(chicago(tweak));
+        const last = [1, 2, 3].map(() => session?.poll()).at(-1);
+        return { enemies: last?.enemies, npcs: last?.npcs };
+    };
+
+    it("PEOPLE-01: takes Joanna's team from her own character, as the Institute's script sets it", () => {
+        const HERS = SLOTS + BigInt(O.chrdata.size);
+        const institute = (joannaTeam: number) =>
+            peopleIn(p => {
+                p.i32(SYMBOLS.g_StageNum, 0x26);
+                p.i32(SYMBOLS.g_NumChrSlots, 2);
+                p.u8(SLOTS + BigInt(O.chrdata.team), 0x20);
+                p.ptr(HERS + BigInt(O.chrdata.prop), PLAYER_PROP);
+                p.u8(HERS + BigInt(O.chrdata.team), joannaTeam);
+            });
+        expect(institute(0x32)).toMatchObject({ enemies: [], npcs: [{ id: 'chr_7' }] });
+        expect(institute(0x10)).toMatchObject({ enemies: [{ id: 'chr_7' }], npcs: [] });
+    });
+
+    it("PEOPLE-03: has Escape's Elvis on the bed, not where his character waits", () => {
+        const LIST = BASE + 0x3900n;
+        const BED_PROP = BASE + 0x3b00n;
+        const people = peopleIn(p => {
+            p.i32(SYMBOLS.g_StageNum, 0x19);
+            p.i16(SLOTS + BigInt(O.chrdata.chrnum), 0x22);
+            p.u8(SLOTS + BigInt(O.chrdata.team), 0x10);
+            p.ptr(SYMBOLS.g_StageSetup + BigInt(O.stagesetup.props), LIST);
+            p.u8(LIST + BigInt(O.defaultobj.type), 0x35);
+            p.i16(LIST + BigInt(O.defaultobj.modelnum), 0x33);
+            p.i16(LIST + BigInt(O.defaultobj.pad), 0x3bd);
+            p.ptr(LIST + BigInt(O.defaultobj.prop), BED_PROP);
+            p.u8(LIST + BigInt((PD_COMMAND_BYTES[0x35] ?? 0) + O.defaultobj.type), 0x34);
+            p.u8(BED_PROP + BigInt(O.prop.flags), PROPFLAG_ENABLED);
+            p.f32(BED_PROP + BigInt(O.prop.pos), 777);
+            p.i16(BED_PROP + BigInt(O.prop.rooms), 77);
+        });
+        expect(people.npcs).toMatchObject([{ id: 'chr_34', x: 777, roomId: 77 }]);
+    });
+
     /* a failed read of one address the state's statuses hang on aborts the sample */
     const thirdPollBlocking = (blocked: bigint) => {
         const memory = chicago();

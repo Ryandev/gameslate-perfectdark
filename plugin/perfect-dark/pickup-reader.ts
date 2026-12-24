@@ -1,6 +1,6 @@
 import type { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
-import { PD_COMMAND_BYTES, PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
+import { PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
 import {
     PICKUP_TYPES,
     PROPFLAG_ENABLED,
@@ -9,6 +9,7 @@ import {
     type PickupRecord,
     type PickupState,
 } from './pickups.js';
+import { readPropsList, type PropsCommand } from './props-list.js';
 
 /*
  * The live side of pickups.ts: walks the stage's props list once per visit, then reads only the
@@ -18,11 +19,7 @@ import {
 /* doors, plain objects and autoguns: every mission has several, and the game never frees them all
  * in play (one door can go: Skedar Ruins' blown-open entrance) */
 const FIXTURE_TYPES: ReadonlySet<number> = new Set([0x01, 0x03, 0x0d]);
-const OBJTYPE_END = 0x34;
-/* no stage has more commands: a sanity bound on a list read while a stage loads */
-const MAX_COMMANDS = 10_000;
-/* the bytes that cover every field read from a command's head, an object and a prop */
-const HEAD_BYTES = 0x08;
+/* the bytes that cover every field read from an object and a prop */
 const OBJ_BYTES = 0x50;
 const PROP_BYTES = 0x28;
 const PARENT_BYTES = 0x01;
@@ -30,12 +27,7 @@ const PARENT_BYTES = 0x01;
 const MAX_SPAN_BYTES = 0x100000n;
 
 /** A pickup as this visit first saw its record. */
-interface PickupSlot {
-    index: number;
-    at: bigint;
-    pad: number;
-    modelnum: number;
-}
+type PickupSlot = PropsCommand;
 
 interface Visit {
     stageNum: number;
@@ -45,39 +37,6 @@ interface Visit {
     fixtures: bigint[];
     /** by index: what each was at the last poll */
     last: Map<number, PickupState>;
-}
-
-/* `null`: a read failed. `not loaded`: a command the game has no size for, so no list yet. */
-function walkList(
-    reader: GameMemory,
-    list: bigint,
-): Pick<Visit, 'slots' | 'fixtures'> | 'not loaded' | null {
-    const slots: PickupSlot[] = [];
-    const fixtures: bigint[] = [];
-    let at = list;
-    for (let index = 0; index < MAX_COMMANDS; index++) {
-        const head = reader.read(at, HEAD_BYTES);
-        if (!head) return null;
-        const type = head.readUInt8(O.defaultobj.type);
-        if (type === OBJTYPE_END) return { slots, fixtures };
-        const bytes = PD_COMMAND_BYTES[type];
-        if (bytes === undefined) {
-            reader.log?.(`pickups unread: command ${index} has type 0x${type.toString(16)}`);
-            return 'not loaded';
-        }
-        if (FIXTURE_TYPES.has(type)) fixtures.push(at);
-        if (PICKUP_TYPES.has(type)) {
-            slots.push({
-                index,
-                at,
-                pad: head.readInt16LE(O.defaultobj.pad),
-                modelnum: head.readInt16LE(O.defaultobj.modelnum),
-            });
-        }
-        at += BigInt(bytes);
-    }
-    reader.log?.(`pickups unread: no end to the props list in ${MAX_COMMANDS} commands`);
-    return 'not loaded';
 }
 
 /* Reads `size` bytes at each address, in one read from the first to the last: the commands lie in
@@ -175,14 +134,15 @@ export function createPickupReader(reader: GameMemory, stageSetup: bigint) {
     let visit: Visit | undefined;
 
     const startVisit = (stageNum: number, frame: number): Visit | undefined | null => {
-        const list = reader.read(stageSetup + BigInt(O.stagesetup.props), 8)?.readBigUInt64LE(0);
-        if (list === undefined) return null;
-        if (list === 0n) return undefined;
-        const walked = walkList(reader, list);
-        if (walked === null) return null;
-        return walked === 'not loaded'
-            ? undefined
-            : { stageNum, frame, ...walked, last: new Map() };
+        const commands = readPropsList(reader, stageSetup);
+        if (!commands) return commands;
+        return {
+            stageNum,
+            frame,
+            slots: commands.filter(({ type }) => PICKUP_TYPES.has(type)),
+            fixtures: commands.filter(({ type }) => FIXTURE_TYPES.has(type)).map(({ at }) => at),
+            last: new Map(),
+        };
     };
 
     return {

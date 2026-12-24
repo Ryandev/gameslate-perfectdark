@@ -3,6 +3,7 @@ import type { GamePlugin, GameMemory, PluginSession } from '@gameslate/sdk/plugi
 import { seqlockSample } from '@gameslate/sdk/plugin';
 import type { PdRawChr } from './actors.js';
 import type { PdRawAmmo } from './ammo.js';
+import { createCarriedReader, placeCarried } from './carried.js';
 import type { PerfectDarkRawSnapshot } from './decode.js';
 import { decodePerfectDarkSnapshot } from './decode.js';
 import { MIN_HEAP_POINTER, readInventoryList } from './inventory-list.js';
@@ -275,6 +276,9 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
     let lastStage = -1;
     let stableStageTicks = 0;
     const pickupReader = syms.stageSetup ? createPickupReader(reader, syms.stageSetup) : undefined;
+    const carriedReader = syms.stageSetup
+        ? createCarriedReader(reader, syms.stageSetup)
+        : undefined;
 
     const readFrame = (): number | null =>
         reader.read(syms.gVars + BigInt(O.g_vars.lvframenum), 4)?.readInt32LE(0) ?? null;
@@ -310,6 +314,10 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
         const people = stageStable
             ? readChrSlots(reader, syms.chrSlots, syms.numChrSlots, playerPropPtr)
             : undefined;
+        const carried = stageStable
+            ? carriedReader?.read(stageNum, gvars.readInt32LE(O.g_vars.lvframenum))
+            : undefined;
+        if (carried === null) return null;
         /* only the missions' stages have pickup pins (map/pickup-pins.ts) */
         const inMission = stageStable && PD_SOLO_STAGE_IDS.includes(PD_STAGE_IDS[stageNum] ?? '');
         const pickups = inMission
@@ -327,7 +335,7 @@ function createPdSession(reader: GameMemory, syms: Symbols): PluginSession {
             ...(stageStable
                 ? readPlayer(reader, playerPtr, gvars.readBigUInt64LE(O.g_vars.textoverrides))
                 : NO_PLAYER),
-            ...people,
+            ...(people ? { ...people, chrs: placeCarried(people.chrs, carried) } : {}),
             ...(pickups ? { pickups } : {}),
             objectiveStatuses: readObjectives(reader, syms),
         };
