@@ -12,8 +12,10 @@ the notices below to go with that code, including in the built plugin.
   layout written by `tools/assetmgr/mklang`.
 - `plugin/perfect-dark/map/level-files.ts`: the tiles and pads files' layout, following
   `tools/assetmgr/mktiles` and `mkpads` and the port's `preprocess/filetiles.c` and `filepads.c`.
-- `plugin/perfect-dark/map/room-faces.ts`: the background file's rooms and the commands that
-  draw them, following `src/game/bg.c` and `src/include/types.h`.
+- `plugin/perfect-dark/map/rooms.ts`: the background file's rooms and the commands that draw
+  them, following `src/game/bg.c`, `src/game/dlights.c`, `src/game/tex.c` and
+  `src/include/types.h`, and the port's `port/fast3d/gfx_pc.cpp` (fast3d, MIT, Copyright (c) 2020
+  Emill, MaikelChan, under the same terms as below).
 - `plugin/perfect-dark/map/setup.ts`: the setup file's props and intro commands and their sizes,
   following `src/include/props.h`, `src/include/intro.h`, `src/game/setuputils.c`,
   `src/game/setup.c` (how a tag finds its prop) and `src/game/player.c` (the intro's walk).

@@ -7,7 +7,13 @@ export interface Cluster {
     name: string;
     rooms: number[];
     yRange: [number, number];
+    /** the heights of its own ground, where the floors were cut by storey (storeys.ts) */
+    storey?: Storey;
 }
+
+/** A floor's ground by its height: at the first or over it, and under the second. */
+export type Storey = readonly [from: number, below: number];
+export const isInStorey = ([from, below]: Storey, y: number): boolean => y >= from && y < below;
 
 const MIN_SPLIT_SPAN = 420;
 const MIN_SPLIT_ROOMS = 8;
@@ -41,9 +47,8 @@ function chicagoClusters(outlines: Map<number, RoomOutline>): Cluster[] {
     ];
 }
 
-/** Indices (into rooms sorted by height) where a new layer starts: the two largest height gaps,
- * or the median when the rooms rise continuously. */
-function chooseSplits(ys: number[]): number[] {
+/** Indices (into rooms sorted by height) where a new layer starts after the two largest height gaps. */
+function gapSplits(ys: readonly number[]): number[] {
     const gaps: Array<{ diff: number; i: number }> = [];
     for (let i = ROOMS_EACH_SIDE; i < ys.length - ROOMS_EACH_SIDE; i++) {
         const diff = at(ys, i) - at(ys, i - 1);
@@ -51,11 +56,22 @@ function chooseSplits(ys: number[]): number[] {
     }
     /* Python sorted (diff, i) tuples in reverse: larger gap first, then the higher index. */
     gaps.sort((a, b) => b.diff - a.diff || b.i - a.i);
-    const splits = gaps
+    return gaps
         .slice(0, MAX_SPLITS)
         .map(g => g.i)
         .sort((a, b) => a - b);
+}
+
+/** Where a new layer starts: after a gap, or at the median when the rooms rise continuously. */
+function chooseSplits(ys: number[]): number[] {
+    const splits = gapSplits(ys);
     return splits.length > 0 ? splits : [Math.floor(ys.length / 2)];
+}
+
+/** The heights of the lowest rooms over a background's largest gaps in height, lowest first. */
+export function heightsOverGaps(outlines: ReadonlyMap<number, RoomOutline>): number[] {
+    const ys = [...outlines.values()].map(o => o.medY).sort((a, b) => a - b);
+    return gapSplits(ys).map(i => at(ys, i));
 }
 
 function layeredClusters(bg: string, sorted: Array<[number, RoomOutline]>): Cluster[] {

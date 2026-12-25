@@ -12,8 +12,8 @@ import type { Vertex } from './level-files.js';
 import { looseSides, surfaceOf, type Segment, type Surface } from './surface.js';
 import type { Ground } from '../nav/ground.js';
 
-const WIDTH = 1000;
-const HEIGHT = 950;
+export const PAGE_WIDTH = 1000;
+export const PAGE_HEIGHT = 950;
 const GRID_START = 50;
 const GRID_STEP = 75;
 /*
@@ -44,8 +44,10 @@ const ROOM_STROKE_WIDTH = 1.5;
 
 function gridPaths(): string[] {
     const paths: string[] = [];
-    for (let g = GRID_START; g < WIDTH; g += GRID_STEP) paths.push(`M${g},0 L${g},${HEIGHT}`);
-    for (let g = GRID_START; g < HEIGHT; g += GRID_STEP) paths.push(`M0,${g} L${WIDTH},${g}`);
+    for (let g = GRID_START; g < PAGE_WIDTH; g += GRID_STEP)
+        paths.push(`M${g},0 L${g},${PAGE_HEIGHT}`);
+    for (let g = GRID_START; g < PAGE_HEIGHT; g += GRID_STEP)
+        paths.push(`M0,${g} L${PAGE_WIDTH},${g}`);
     return paths;
 }
 
@@ -111,8 +113,8 @@ function layerDrawing(
     /* the sides inside the ground are under it */
     const edges = looseSides(shown.tiles.map(({ tile }) => tile));
     return {
-        width: WIDTH,
-        height: HEIGHT,
+        width: PAGE_WIDTH,
+        height: PAGE_HEIGHT,
         background: COLOURS.background,
         layers: [
             { stroke: COLOURS.grid, strokeWidth: 1, paths: gridPaths() },

@@ -6,11 +6,16 @@
  */
 import type { NavArea, NavGraph, NavLink } from '@gameslate/sdk';
 import type { Vec3, Vertex, Waypoint } from '../map/level-files.js';
+import { isInStorey, type Storey } from '../map/clusters.js';
 import { isOver, type FloorTile, type Ground } from './ground.js';
 
 export interface NavLayer {
     id: string;
     rooms: readonly number[];
+    /** the heights the app takes for the layer's, of Joanna's eyes */
+    yRange?: readonly [from: number, to: number] | undefined;
+    /** the heights of its ground, where the map's floors were cut by storey */
+    storey?: Storey | undefined;
 }
 
 /** A place routes lead to. */
@@ -60,6 +65,7 @@ const round = (n: number) => Math.round(n);
  * and a pin's lies on the ground, so an area's height is given half-way: given the ground's, she
  * was taken for standing on the floor above at 6 places in 100, and now at about 1. */
 const HALF_BODY = 80;
+const EYES = 159;
 const heightOf = ([, y]: Vec3) => round(y + HALF_BODY);
 const flat = ([x, , z]: Vec3): XZ => [round(x), round(z)];
 const edgeXZ = (a: Vertex, b: Vertex): readonly [XZ, XZ] => [
@@ -79,8 +85,9 @@ interface Stand {
 function standAll(waypoints: readonly Waypoint[], { ground, layersOf, graphs }: Parts): Stand[] {
     const found = waypoints.map(({ at, room }) => {
         const floor = ground.underPad(at);
-        const layer = (floor ? layersOf(floor.tile.room) : [])[0] ?? layersOf(room)[0];
-        return { at: [at[0], floor?.height ?? at[1], at[2]] satisfies Vec3, layer };
+        const y = floor?.height ?? at[1];
+        const layer = (floor ? layersOf(floor.tile.room, y) : [])[0] ?? layersOf(room, y)[0];
+        return { at: [at[0], y, at[2]] satisfies Vec3, layer };
     });
     const drawn = found.flatMap(({ at, layer }) => (layer === undefined ? [] : [{ at, layer }]));
     const nearestLayer = ([, y]: Vec3): string => {
@@ -205,10 +212,13 @@ class Pieces {
     }
 }
 
+type Reach = Readonly<Record<'min' | 'max', number>>;
+
 interface Parts {
     ground: Ground;
     graphs: Graphs;
-    layersOf: (room: number) => readonly string[];
+    /** the layers someone on a room's ground at a height is shown on, its own first */
+    layersOf: (room: number, y: number, reach?: Reach) => readonly string[];
 }
 
 /* All the ground, each piece joined to the waypoints it sees. Ground that sees none is an area
@@ -218,7 +228,7 @@ function joinGround(stands: readonly Stand[], parts: Parts): Pieces {
     const pieces = new Pieces(parts);
     const isOpen = openBetween(ground);
     for (const tile of ground.tiles) {
-        const layers = layersOf(tile.room);
+        const layers = layersOf(tile.room, tile.middle[1], tile.reach.y);
         const reached = layers.length > 0 ? inReach(tile, stands, ground, isOpen) : [];
         const key = reached.map(s => `${s.place.layer}:${s.place.area}`).join();
         for (const layer of layers) {
@@ -307,7 +317,20 @@ export function stageNavs(
     pins: readonly NavPin[],
 ): Map<string, NavGraph> {
     const graphs = new Graphs(layers);
-    const layersOf = (room: number) => layers.filter(l => l.rooms.includes(room)).map(l => l.id);
+    const layersOf = (room: number, y: number, reach: Reach = { min: y, max: y }): string[] => {
+        const listing = layers.filter(l => l.rooms.includes(room));
+        const own = listing.filter(({ storey }) => !storey || isInStorey(storey, y));
+        /* wherever she is on it: at the top of a flight her eyes are on the floor it leads to */
+        const seen = listing.filter(
+            l =>
+                l.storey &&
+                l.yRange &&
+                !own.includes(l) &&
+                reach.max + EYES >= l.yRange[0] &&
+                reach.min + EYES < l.yRange[1],
+        );
+        return [...own, ...seen].map(l => l.id);
+    };
     const parts: Parts = { ground, graphs, layersOf };
     const stands = standAll(waypoints, parts);
     linkWaypoints(waypoints, stands, graphs);

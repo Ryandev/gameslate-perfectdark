@@ -16,3 +16,8 @@ mid grey, higher lighter, lower darker), built on the player's PC from their own
   kerbs, and no lintels over doors.
 - **HEIGHTS-05** A device that can't shade draws the flat map of before: the floor's rooms bright over
   the others, dimmed.
+- **HEIGHTS-06** No floor of a map hides much of its own ground under itself: a level with a floor a quarter
+  of which does is cut into its storeys, by the heights of its ground, "Level 1" the lowest. Joanna and
+  every pin are on the storey of the ground they're on. A storey with most of a floor there was keeps
+  its id, for the notes a player put on it. _(the lead session's brief for the maintainer,
+  2026-12-25: dataDyne's tower had six storeys on one floor)_

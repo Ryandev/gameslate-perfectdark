@@ -185,6 +185,12 @@ class Cubes<T> {
     }
 }
 
+/** What a place stands on: the floor's room, and its height there. */
+export interface Standing {
+    room: number;
+    height: number;
+}
+
 export class Ground {
     readonly tiles: FloorTile[] = [];
     private readonly floors = new Cubes<FloorTile>();
@@ -267,9 +273,30 @@ export class Ground {
         );
     }
 
-    /** The room of the floor a place stands on or beside; undefined with none near it. */
-    roomAt = (at: Vec3): number | undefined =>
-        (this.underPad(at) ?? this.beside(at, () => true))?.tile.room;
+    /** The floor a place stands on or beside: its room and height there; undefined with none near it. */
+    standsAt = (at: Vec3): Standing | undefined => this.standsUnder(at) ?? this.standsBeside(at);
+
+    /**
+     * The same for a level cut into storeys, where the floor far under a place just off a ledge is the
+     * storey below: a floor beside it goes before one so far down.
+     */
+    standsOnStorey = (at: Vec3): Standing | undefined => {
+        const under = this.standsUnder(at);
+        const isNear = under !== undefined && at[1] - under.height <= BESIDE_BELOW;
+        return isNear ? under : (this.standsBeside(at) ?? under);
+    };
+
+    private standsUnder(at: Vec3): Standing | undefined {
+        const under = this.underPad(at);
+        return under ? { room: under.tile.room, height: under.height } : undefined;
+    }
+
+    private standsBeside(at: Vec3): Standing | undefined {
+        const beside = this.beside(at, () => true);
+        if (!beside) return undefined;
+        const [byX, byZ, over] = beside.tile.plane;
+        return { room: beside.tile.room, height: byX * beside.at[0] + byZ * beside.at[2] + over };
+    }
 
     /* The walls the line between two points crosses, and how far along it (0 to 1). Found for the
      * whole walk at once: asked at every stride, it was most of a stage's build in the sandbox. */

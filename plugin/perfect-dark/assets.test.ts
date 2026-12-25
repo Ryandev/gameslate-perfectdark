@@ -7,6 +7,7 @@ import {
     CHARACTERS_ASSET,
     objectiveLabel,
     perfectDarkExtractor,
+    PICTURE_PARTS,
     PICTURES_ASSET,
 } from './assets.js';
 import { numberObjectives } from './objective-numbers.js';
@@ -82,6 +83,9 @@ describe('the ROM file table', () => {
     });
 });
 
+/* the parts the Map's pictures are dealt out over */
+const PICTURES = new Set(STAGES.map(s => s.bg)).size * PICTURE_PARTS;
+
 describe('perfectDarkExtractor', () => {
     const rom = romWithMadeUpText();
 
@@ -89,7 +93,7 @@ describe('perfectDarkExtractor', () => {
         for (const bytes of [rom, toBigEndian(rom, 'v64')]) {
             const list = perfectDarkExtractor().listAssets([file('pd.v64', bytes)], 'files');
             expect(list.notes).toEqual([]);
-            expect(list.assets).toHaveLength(STAGES.length + 2);
+            expect(list.assets).toHaveLength(STAGES.length + PICTURES + 2);
             expect(list.assets.slice(-2)).toEqual([
                 { id: PICTURES_ASSET, label: 'Inventory pictures' },
                 { id: CHARACTERS_ASSET, label: 'Character pictures' },
@@ -207,11 +211,49 @@ describe('perfectDarkExtractor', () => {
         expect(trianglesOf(rooms.map((r, i) => (i === 1 ? [...r, shelf] : r)))).toBe(8);
     });
 
+    it('DRAWN-03: lists the pictures of every level after every outline, each part with the missions that show them', () => {
+        const { assets } = perfectDarkExtractor().listAssets([file('pd.z64', rom)], 'files');
+        const outlines = assets.slice(0, STAGES.length).map(a => a.id);
+        expect(outlines).toEqual(STAGES.map(s => s.locId));
+        const tower = assets.filter(a => a.id.startsWith('map-picture.ame.'));
+        expect(tower.map(a => a.id)).toEqual(
+            Array.from({ length: PICTURE_PARTS }, (_, i) => `map-picture.ame.${i}`),
+        );
+        for (const { locations } of tower)
+            expect(locations).toEqual(['defection', 'extraction', 'mbr']);
+    });
+
+    it('DRAWN-03: gives every mission on a level the same picture, by the id of its own floor', () => {
+        /* the Skedar Ruins, made up: two missions, two floors of four rooms */
+        const floors = [0, 420].flatMap(y => [0, 400, 800, 1200].map(x => ({ x, y })));
+        const level = defectionLevel(floors);
+        const tiles = level.get('bgdata/bg_ame_tilesZ');
+        if (!tiles) throw new Error('the made-up level has no tiles');
+        level.set('bgdata/bg_sho_tilesZ', tiles);
+        level.set('bgdata/bg_sho.seg', backgroundFile([{ faces: [] }], zipRare));
+        const input = [file('pd.z64', romWithMadeUpText('NPDE.1', level))];
+        const ex = perfectDarkExtractor();
+        const pictures = [0, 1].map(n => ex.buildAsset(`map-picture.sho.${n}`, input));
+        expect(pictures.map(outs => outs.map(o => o.id))).toEqual(
+            ['l2', 'l1'].map(l => [`skedar_ruins-sho-${l}`, `war-sho-${l}`]),
+        );
+        for (const outs of pictures) {
+            const [first, second] = outs;
+            if (first?.kind !== 'image' || second?.kind !== 'image') throw new Error('no picture');
+            expect(isValidAssetOutput(first)).toBe(true);
+            expect(first.purpose).toBe('map');
+            expect(second.pixels).toBe(first.pixels);
+        }
+        /* no third floor: nothing to draw, and nothing wrong */
+        expect(ex.buildAsset('map-picture.sho.2', input)).toEqual([]);
+        expect(() => ex.buildAsset('map-picture.none.0', input)).toThrow('no stage');
+    });
+
     it('ROM-01: builds the same from a PAL ROM, its English text in files of its own', () => {
         const built = (bytes: Uint8Array) => {
             const input = [file('pd.z64', bytes)];
             const ex = perfectDarkExtractor();
-            expect(ex.listAssets(input, 'files').assets).toHaveLength(STAGES.length + 2);
+            expect(ex.listAssets(input, 'files').assets).toHaveLength(STAGES.length + PICTURES + 2);
             return ex.buildAsset('defection', input);
         };
         const pal = built(romWithMadeUpText('NPDP.0'));

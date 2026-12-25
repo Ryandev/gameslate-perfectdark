@@ -1,0 +1,14 @@
+# Maps drawn with the game's own floors
+
+The picture under the core's Render and Hybrid views, built on the player's PC from their own ROM.
+
+- **DRAWN-01** Each floor's picture is the level's own floor seen from straight above, exactly where the
+  outline has it, so Joanna, the pins and any line the app draws over it are on the right spot. No line
+  is painted into it. It gives away nothing the outline doesn't: nothing more than 60 units (0.6 m)
+  past the outline's ground is in it. _(the lead session's brief for the maintainer, 2026-12-25)_
+- **DRAWN-02** The floor can be read: ceilings and whatever is over head height are cut away, and so is
+  what hangs on a wall past the ground; the floors under this one show, darker, and none over it; a dark
+  level is raised, by one number for all its floors, and what is bright already is held back; there is no
+  hole in the ground. _(the same)_
+- **DRAWN-03** A build of the maps makes every outline first, then the pictures, a few floors at a time, and
+  every mission on the same level gets them. _(the same)_

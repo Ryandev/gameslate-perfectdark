@@ -61,13 +61,16 @@ describe('Ground', () => {
         const lintel = wall([225, -50], [225, 250], [200, 300]);
         expect(at(ground(behind, lintel, floor(0, 0, 200)))).toBeGreaterThan(240);
         expect(ground(behind).beside([900, 100, 100], any)).toBeNull();
-        expect(ground(behind).roomAt([222, 100, 100])).toBe(0);
-        expect(ground(behind).roomAt([900, 100, 100])).toBeUndefined();
+        expect(ground(behind).standsAt([222, 100, 100])).toEqual({
+            room: 0,
+            height: expect.any(Number),
+        });
+        expect(ground(behind).standsAt([900, 100, 100])).toBeUndefined();
     });
 
     it('takes a place to be in the room far under it before one beside it', () => {
         const rooms = [[floor(0, 0, 200, -300)], [floor(210, 0, 200)]];
-        expect(new Ground(readWalkTiles(tilesFile(rooms))).roomAt([195, 0, 100])).toBe(0);
+        expect(new Ground(readWalkTiles(tilesFile(rooms))).standsAt([195, 0, 100])?.room).toBe(0);
     });
 
     it('walks over floors that meet, a crack, a stair and a ramp', () => {

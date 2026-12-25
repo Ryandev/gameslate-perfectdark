@@ -15,15 +15,16 @@ import {
     type HeightsData,
     type InputFile,
     type NavGraph,
+    type Position3D,
     navGraphProblems,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { findLocalEnv } from '../../tools/local-env.mjs';
-import { CHARACTERS_ASSET, perfectDarkExtractor } from './assets.js';
+import { CHARACTERS_ASSET, perfectDarkExtractor, PICTURE_PARTS, PICTURES_ASSET } from './assets.js';
 import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
 import { gapAt, way } from './nav/find-way.js';
-import { Ground } from './nav/ground.js';
+import { Ground, isOver, type FloorTile } from './nav/ground.js';
 import { readWalkTiles, readWaypoints } from './map/level-files.js';
 import { withoutCeilings } from './map/ceilings.js';
 import { STAGES } from './data/stages.js';
@@ -62,6 +63,8 @@ interface Extracted {
     navs: Record<string, NavGraph>;
     models: Map<string, Uint8Array>;
     heights: Map<string, HeightsData>;
+    /** the pictures of a part, by its id */
+    pictureOf: (part: string) => Image[];
 }
 let cache: Extracted | undefined;
 function extracted(): Extracted {
@@ -74,6 +77,8 @@ function extracted(): Extracted {
         read: (o, n) => bytes.subarray(o, o + n),
     };
     const ex = perfectDarkExtractor();
+    const pictureOf = (id: string): Image[] =>
+        ex.buildAsset(id, [input]).flatMap(o => (o.kind === 'image' ? [o] : []));
     const locations: Record<string, unknown> = {};
     const floorplans = new Set<string>();
     const pictures = new Map<string, Image>();
@@ -81,11 +86,14 @@ function extracted(): Extracted {
     const navs: Record<string, NavGraph> = {};
     const heights = new Map<string, HeightsData>();
     for (const { id } of ex.listAssets([input], 'files').assets) {
+        /* the Map's pictures are looked at one at a time: together they are most of a gigabyte */
+        if (id.startsWith('map-picture.')) continue;
         for (const out of ex.buildAsset(id, [input])) {
             if (out.kind === 'location') locations[out.id] = out.location;
             else if (out.kind === 'nav') navs[out.id] = out.graph;
-            else if (out.kind === 'image')
-                (id === CHARACTERS_ASSET ? characters : pictures).set(out.id, out);
+            else if (out.kind === 'image' && id === PICTURES_ASSET) pictures.set(out.id, out);
+            else if (out.kind === 'image' && id === CHARACTERS_ASSET) characters.set(out.id, out);
+            else if (out.kind === 'image') throw new Error(`${id}: ${out.id} is no one's picture`);
             else if (out.kind === 'floorplan') {
                 const svg = `${LOCAL_BASE}/maps/${out.id}.svg`;
                 floorplans.add(svg);
@@ -106,6 +114,7 @@ function extracted(): Extracted {
         navs,
         heights,
         models: readFileTable(readRom(input)),
+        pictureOf,
     };
     return cache;
 }
@@ -422,8 +431,10 @@ describe.skipIf(!haveRom)('routes', () => {
             /* a floor that draws the room of the ground a pin stands on */
             const bg = STAGES.find(s => s.locId === id)?.bg;
             const ground = groundOf(models, bg ?? '');
+            const isCut = layers.some(l => l.name.startsWith('Level '));
+            const standsAt = isCut ? ground.standsOnStorey : ground.standsAt;
             for (const { id: pin, kind, world, layer } of pins) {
-                const room = ground.roomAt([world[0], world[1], world[2]]);
+                const room = standsAt([world[0], world[1], world[2]])?.room;
                 const drawing = layers.filter(l => room !== undefined && l.rooms?.includes(room));
                 if (kind === 'calibration' || drawing.length === 0 || id === 'chicago') continue;
                 elsewhere.push(...(drawing.some(l => l.id === layer) ? [] : [`${id} ${pin}`]));
@@ -454,7 +465,7 @@ describe.skipIf(!haveRom)('routes', () => {
             escape: ['pin_obj_4'],
             air_force_one: ['pin_obj_0', 'pin_obj_1', 'enemy_2', 'enemy_3', 'enemy_22'],
             defense: ['pin_obj_0_2'],
-            attack_ship: ['pin_obj_1', 'pin_obj_1_2', 'pin_obj_3', 'pin_obj_3_2'],
+            attack_ship: ['pin_obj_3', 'pin_obj_3_2', 'pin_obj_1', 'pin_obj_1_2'],
             skedar_ruins: ['pin_obj_1', 'pin_obj_4', 'enemy_21', 'enemy_22'],
         });
     }, 120_000);
@@ -478,7 +489,168 @@ function heightsAt({ triangles: t }: HeightsData, u: number, v: number): number[
     return found;
 }
 
+/** Whether a pixel is the tint of ground nothing is painted on. */
+function isPlain({ pixels, width }: Image, x: number, y: number): boolean {
+    const o = (y * width + x) * 4;
+    return [0, 1, 2].every(part => pixels[o + part] === [38, 41, 54][part]);
+}
+
+/** How far a place is from a floor tile, by its corners' plane or its sides. */
+function farFrom({ vertices, plane }: FloorTile, [x, y, z]: readonly number[]): number {
+    const at = [x ?? 0, y ?? 0, z ?? 0] as const;
+    if (isOver(vertices, at[0], at[2]))
+        return Math.abs(plane[0] * at[0] + plane[1] * at[2] + plane[2] - at[1]);
+    const sides = vertices.map((a, i) => {
+        const b = vertices[(i + 1) % vertices.length] ?? a;
+        const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
+        const along = (at[0] - a.x) * dx + (at[1] - a.y) * dy + (at[2] - a.z) * dz;
+        const share = Math.max(0, Math.min(1, along / (dx * dx + dy * dy + dz * dz || 1)));
+        return Math.hypot(
+            a.x + share * dx - at[0],
+            a.y + share * dy - at[1],
+            a.z + share * dz - at[2],
+        );
+    });
+    return Math.min(...sides);
+}
+
+/** Whether a spot of the page is in a triangle, and not within a hair of its sides. */
+function isWellIn(us: readonly number[], vs: readonly number[], u: number, v: number): boolean {
+    const past = [0, 1, 2].map(i => {
+        const [au = 0, bu = 0] = [us[i], us[(i + 1) % 3]];
+        const [av = 0, bv = 0] = [vs[i], vs[(i + 1) % 3]];
+        return ((bu - au) * (v - av) - (bv - av) * (u - au)) / Math.hypot(bu - au, bv - av);
+    });
+    return past.every(far => far > 0.01) || past.every(far => far < -0.01);
+}
+
+type Layers = NonNullable<GameManifest['locations'][string]['map']>['layers'];
+
+/** The floor the app shows Joanna on, standing on some ground. */
+function shownOn(
+    layers: Layers,
+    [x, , z]: readonly [number, number, number],
+    { height, tile }: { height: number; tile: { room: number } },
+): string {
+    const at = { x, y: height + 159, z, headingDeg: 0, roomId: tile.room };
+    return selectMapLayer({ viewBox: [1000, 950], hysteresisMs: 0, layers }, at, null, 0).layerId;
+}
+
+/** Whether a floor shows ground at a height, and none more than a step over it. */
+function isOnTop(shown: HeightsData | undefined, layer: Layers[number], at: Position3D): boolean {
+    const { u, v } = worldToMapPoint(layer, at);
+    const found = shown ? heightsAt(shown, u, v) : [];
+    return found.some(h => Math.abs(h - at.y) < 25) && found.every(h => h < at.y + 100);
+}
+
 describe.skipIf(!haveRom)('the shaded floors', () => {
+    it("HEIGHTS-06: cuts the levels whose floors lie over themselves by storey, so that few of the characters' places are hidden, and puts every pin on its ground's storey", () => {
+        const { manifest, models, heights } = extracted();
+        const file = (name: string) => unzipRare(models.get(name) ?? new Uint8Array());
+        const cut = new Set<string>();
+        for (const { locId, bg, padCode } of STAGES) {
+            const layers = manifest.locations[locId]?.map?.layers ?? [];
+            if (!layers.some(l => l.name.startsWith('Level '))) continue;
+            cut.add(bg);
+            const ground = groundOf(models, bg);
+            const places = readWaypoints(file(`bgdata/bg_${padCode}_padsZ`)).flatMap(({ at }) => {
+                const floor = ground.underPad(at);
+                return floor ? [{ at, floor }] : [];
+            });
+            const hidden = places.filter(({ at, floor }) => {
+                const layer = layers.find(l => l.id === shownOn(layers, at, floor));
+                const position = { x: at[0], y: floor.height + 159, z: at[2], headingDeg: 0 };
+                return !layer || !isOnTop(heights.get(layer.svg), layer, position);
+            });
+            expect(hidden.length / places.length, locId).toBeLessThan(0.12);
+            /* by the ground nearest it that isn't over its head, however the pack looks for it */
+            const astray = layers.flatMap(layer =>
+                layer.landmarks
+                    .filter(l => l.kind !== 'calibration')
+                    .flatMap(({ id, world }) => {
+                        const near = ground.tiles
+                            .filter(t => t.reach.y.min <= world[1] + 50)
+                            .map(t => ({ y: t.middle[1], far: farFrom(t, world) }))
+                            .reduce((best, t) => (t.far < best.far ? t : best));
+                        /* a floor is told from 60 over its lowest ground */
+                        const own = layers.find(
+                            ({ yRange: [low, high] = [0, 0] }) =>
+                                near.y + 60 >= low && near.y + 60 < high,
+                        );
+                        return own === layer ? [] : [`${layer.id} ${id}`];
+                    }),
+            );
+            expect(astray, locId).toEqual([]);
+        }
+        expect([...cut].sort()).toEqual(['ame', 'dam', 'dish', 'lee', 'rit']);
+    }, 120_000);
+
+    it('DRAWN-01: draws the ground of every floor just where its outline has it, and little past it', () => {
+        const { manifest, heights, pictureOf } = extracted();
+        const [width, height] = [1000, 950];
+        const MIDDLE = 0.25;
+        for (const bg of new Set(STAGES.map(s => s.bg))) {
+            const stages = STAGES.filter(s => s.bg === bg);
+            const count = manifest.locations[stages[0]?.locId ?? '']?.map?.layers.length ?? 0;
+            expect(count, bg).toBeGreaterThan(0);
+            for (let n = 0; n < count; n++) {
+                /* a part draws every fourth floor, each under every mission's id for it */
+                const pictures = pictureOf(`map-picture.${bg}.${n % PICTURE_PARTS}`).slice(
+                    Math.floor(n / PICTURE_PARTS) * stages.length,
+                    (Math.floor(n / PICTURE_PARTS) + 1) * stages.length,
+                );
+                const layers = stages.map(s => manifest.locations[s.locId]?.map?.layers[n]);
+                expect(pictures.map(p => p.id)).toEqual(layers.map(l => l?.id));
+                const [picture] = pictures;
+                const outline = heights.get(layers[0]?.svg ?? '');
+                if (!picture || !outline) throw new Error(`${bg} ${n}: no picture or outline`);
+                expect([picture.width, picture.height]).toEqual([width * 2, height * 2]);
+                const alphaAt = (u: number, v: number) =>
+                    picture.pixels[(Math.floor(v * 2) * width * 2 + Math.floor(u * 2)) * 4 + 3];
+                /* the outline's ground at the middle of one pixel of the picture in each unit of the page */
+                const isGround = new Uint8Array(width * height);
+                const { triangles: t } = outline;
+                for (let i = 0; i < t.length; i += 9) {
+                    const us = [t[i] ?? 0, t[i + 3] ?? 0, t[i + 6] ?? 0];
+                    const vs = [t[i + 1] ?? 0, t[i + 4] ?? 0, t[i + 7] ?? 0];
+                    for (let v = Math.floor(Math.min(...vs)); v <= Math.max(...vs); v++)
+                        for (let u = Math.floor(Math.min(...us)); u <= Math.max(...us); u++)
+                            if (isWellIn(us, vs, u + MIDDLE, v + MIDDLE))
+                                isGround[v * width + u] = 1;
+                }
+                /* 60 units of the world past it, and a unit of the page for the rounding */
+                const past = Math.ceil(60 * (layers[0]?.affine[0] ?? 0)) + 1;
+                let bare = 0;
+                let [ground, plain] = [0, 0];
+                let astray = 0;
+                for (let v = 0; v < height; v++)
+                    for (let u = 0; u < width; u++) {
+                        const painted = alphaAt(u + MIDDLE, v + MIDDLE) === 255;
+                        if (isGround[v * width + u]) {
+                            bare += painted ? 0 : 1;
+                            ground++;
+                            plain += isPlain(picture, 2 * u, 2 * v) ? 1 : 0;
+                        } else if (painted) {
+                            let near = false;
+                            for (let y = Math.max(0, v - past); y <= v + past && !near; y++)
+                                near = isGround
+                                    .subarray(
+                                        y * width + Math.max(0, u - past),
+                                        y * width + u + past + 1,
+                                    )
+                                    .includes(1);
+                            astray += near ? 0 : 1;
+                        }
+                    }
+                expect([bare, astray], `${bg} ${n}`).toEqual([0, 0]);
+                /* painted by the rooms, not left the tint of bare ground */
+                /* the Skedar Ruins' lower floor is one ledge the rooms leave bare */
+                if (ground > 1000) expect(plain / ground, `${bg} ${n}`).toBeLessThan(0.1);
+            }
+        }
+        /* a slow synchronous test, not a budget: every picture drawn and looked over */
+    }, 600_000);
+
     it("HEIGHTS-01: has ground at Joanna's height wherever the game's characters walk, on the floor they'd be on", () => {
         const { manifest, models, heights } = extracted();
         const file = (name: string) => unzipRare(models.get(name) ?? new Uint8Array());
@@ -492,6 +664,7 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
                 const eyes = floor.height + 159;
                 return layers
                     .filter(l => l.rooms?.includes(floor.tile.room))
+                    .filter(l => l.id === shownOn(layers, at, floor))
                     .filter(layer => {
                         looked++;
                         const position = { x: at[0], y: eyes, z: at[2], headingDeg: 0 };

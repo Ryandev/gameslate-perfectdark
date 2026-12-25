@@ -4,7 +4,7 @@
  */
 import { extent } from '@gameslate/sdk';
 import type { FloorTile, Ground, Wall } from '../nav/ground.js';
-import type { Cluster } from './clusters.js';
+import { isInStorey, type Cluster } from './clusters.js';
 import { at, type RoomOutline } from './geometry.js';
 import type { Vertex } from './level-files.js';
 
@@ -117,7 +117,9 @@ export function surfaceOf(
     ground: Ground,
 ): Surface {
     const tops = topsOf(clusters, outlines);
-    const lowestFloor = ({ room, reach }: FloorTile): number => {
+    const lowestFloor = ({ room, reach, middle }: FloorTile): number => {
+        const cut = clusters.findIndex(({ storey }) => storey && isInStorey(storey, middle[1]));
+        if (cut >= 0) return cut;
         const shows = clusters.map(
             (c, i) => c.rooms.includes(room) || reach.y.min < at(tops, i) - STEP,
         );

@@ -92,6 +92,8 @@ export function square(x: number, z: number, size: number, y = 0): Corner[] {
 /** One drawn room: where it stands, and its faces of four corners. */
 export interface SyntheticRoom {
     at?: Corner;
+    /** how brightly it is lit, to 255 */
+    light?: number;
     faces: readonly SyntheticFace[];
 }
 export interface SyntheticFace {
@@ -102,16 +104,44 @@ export interface SyntheticFace {
     seeThrough?: boolean;
     /** drawn by the command for one triangle, not the one for four */
     singly?: boolean;
+    /** red, green, blue and alpha of its corners (black, unless said) */
+    colour?: readonly [number, number, number, number];
+    texture?: SyntheticTexture;
+}
+/** The texture of a face, and where its corners are on it (texels, of the whole size). */
+export interface SyntheticTexture {
+    id: number;
+    /** the game's numbers: 0 repeats, 1 is clamped, 2 mirrors; across, then down */
+    wraps?: readonly [number, number];
+    at: ReadonlyArray<readonly [s: number, t: number]>;
+    /** drawn over what is behind it by its alpha */
+    blends?: boolean;
 }
 const SEGMENT = 0x0f000000;
 const CULL_BACK = 0x2000;
 const ROOM_BYTES = 0x14;
 const BLOCK_BYTES = 0x14;
-const FACE_LIST_BYTES = 40;
+const FACE_LIST_BYTES = 72;
+const COLOUR_BYTES = 4;
+/* half a texel to a unit, as the console scales what a corner says */
+const HALF_SCALE = 0x80008000;
+const COORD_UNITS = 32 * 2;
 const FACE_BYTES = 4 * 12;
 
 /* The commands of one face, its corners loaded as the second to the fifth. */
-const faceCommands = ({ bothSides = false, singly = false }: SyntheticFace): number[] => [
+const faceCommands = (
+    { bothSides = false, singly = false, texture }: SyntheticFace,
+    index: number,
+): number[] => [
+    ...[0x07000000, index * COLOUR_BYTES],
+    ...(texture ? [0xbb000000, HALF_SCALE] : [0, 0]),
+    ...(texture
+        ? [
+              0xc0000000 | (((texture.wraps?.[0] ?? 0) << 22) | ((texture.wraps?.[1] ?? 0) << 20)),
+              texture.id,
+          ]
+        : [0, 0]),
+    ...[0xb900031d, texture?.blends ? 0x4000 : 0],
     ...(bothSides ? [0xb6000000, CULL_BACK] : [0xb7000000, CULL_BACK]),
     ...[0x04010000 | FACE_BYTES, 0],
     ...(singly
@@ -136,6 +166,15 @@ function roomData({ faces }: SyntheticRoom, base: number): Uint8Array {
             corner.forEach((n, axis) => v.setInt16(i * FACE_BYTES + k * 12 + axis * 2, n)),
         ),
     );
+    faces.forEach(({ texture }, i) =>
+        texture?.at.forEach((at, k) =>
+            at.forEach((n, axis) =>
+                v.setInt16(i * FACE_BYTES + k * 12 + 8 + axis * 2, n * COORD_UNITS),
+            ),
+        ),
+    );
+    const colours = new Uint8Array(faces.flatMap(({ colour }) => [...(colour ?? [0, 0, 0, 255])]));
+    const coloursAt = base + cornersAt + corners.length;
     return concat([
         words([base + cornersAt, 0, base + 16, base + 16 + BLOCK_BYTES]),
         words([1 << 24, 0, nextOf(0, false), 0, 0]),
@@ -143,11 +182,16 @@ function roomData({ faces }: SyntheticRoom, base: number): Uint8Array {
         ...faces.map(({ seeThrough = false }, i) =>
             words([
                 ...[0, nextOf(i + 1, seeThrough)],
-                ...[base + listsAt + i * FACE_LIST_BYTES, base + cornersAt + i * FACE_BYTES, 0],
+                ...[
+                    base + listsAt + i * FACE_LIST_BYTES,
+                    base + cornersAt + i * FACE_BYTES,
+                    coloursAt,
+                ],
             ]),
         ),
-        ...faces.map(face => words(faceCommands(face))),
+        ...faces.map((face, i) => words(faceCommands(face, i))),
         corners,
+        colours,
     ]);
 }
 
@@ -172,6 +216,7 @@ export function backgroundFile(
     [...bases, base].forEach((address, i) => {
         const at = 8 + (i + 1) * ROOM_BYTES;
         v.setUint32(at, address);
+        v.setUint8(at + 17, rooms[i]?.light ?? 255);
         (rooms[i]?.at ?? [0, 0, 0]).forEach((n, axis) => v.setFloat32(at + 4 + axis * 4, n));
     });
     const packedTable = zip(table);

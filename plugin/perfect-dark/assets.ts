@@ -10,7 +10,9 @@ import { extractBackground, type Background } from './map/background.js';
 import { withoutCeilings } from './map/ceilings.js';
 import { layerDrawings, type LayerDrawing } from './map/drawing.js';
 import { readPads, readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
-import { stageMap } from './map/location.js';
+import { layerId, stageMap } from './map/location.js';
+import { floorPicture, gainOfLevel } from './map/painted/pictures.js';
+import { floorsByStorey } from './map/storeys.js';
 import { pickupPins } from './map/pickup-pins.js';
 import { extractStagePins, toWorld } from './map/pins.js';
 import { placeLandmarks } from './map/placed-landmarks.js';
@@ -21,6 +23,7 @@ import type { StageObjectiveText } from './objective-text-types.js';
 import { characterPictures } from './pictures/character-pictures.js';
 import { itemPictures } from './pictures/item-pictures.js';
 import { ModelPainter } from './pictures/model-painter.js';
+import type { TextureRom } from './pictures/textures.js';
 import { PD_ROMS, readFileTable, readLangBank, unzipRare, type PdRomLayout } from './rom-files.js';
 
 /*
@@ -62,17 +65,69 @@ const numbered = (objectives: ReturnType<typeof stageObjectives>) =>
         label: `${number}. ${objective.label}`,
     }));
 
-/** A background as the stages that share it use it. */
-interface DrawnBackground {
-    bgi: Background;
-    ground: Ground;
-    drawings: LayerDrawing[];
+/** A background as the stages that share it use it, and their pictures. */
+class SharedBackground {
+    private drawn: LayerDrawing[] | null = null;
+    private raisedBy: number | null = null;
+    constructor(
+        readonly bgi: Background,
+        readonly ground: Ground,
+        /** the file its rooms are drawn from */
+        private readonly rooms: () => Uint8Array,
+    ) {}
+    get drawings(): LayerDrawing[] {
+        return (this.drawn ??= layerDrawings(this.bgi, this.ground));
+    }
+    /** The picture of one of its floors, by its place among them, upper first. */
+    picture(floor: number, rom: TextureRom) {
+        const level = { bgi: this.bgi, ground: this.ground, rooms: this.rooms(), rom };
+        return floorPicture(level, floor, (this.raisedBy ??= gainOfLevel(level)));
+    }
 }
 
-function drawBackground(bg: string, tiles: Uint8Array, rooms: () => Uint8Array): DrawnBackground {
-    const bgi = extractBackground(bg, readTiles(tiles));
+/*
+ * A picture takes tens of megabytes and the core builds several parts at once, so a background's
+ * pictures are dealt out over a few parts. The parts are listed before the ROM is read, so it isn't
+ * known yet how many floors a background has: with fewer floors than parts, the last draw nothing.
+ */
+export const PICTURE_PARTS = 4;
+const PICTURE_ASSET = /^map-picture\.([a-z]+)\.(\d+)$/;
+const sharing = (bg: string): Stage[] => STAGES.filter(s => s.bg === bg);
+
+const pictureAssets = (): AssetList['assets'] =>
+    [...new Set(STAGES.map(s => s.bg))].flatMap(bg => {
+        const stages = sharing(bg);
+        return Array.from({ length: PICTURE_PARTS }, (_, part) => ({
+            id: `map-picture.${bg}.${part}`,
+            label: `${stages[0]?.title ?? bg} pictures, part ${part + 1} of ${PICTURE_PARTS}`,
+            locations: stages.map(s => s.locId),
+        }));
+    });
+
+/* The app finds a picture by its layer, and each stage has its own: the same one under each id. */
+function buildPictures(
+    background: SharedBackground,
+    [bg, part]: readonly [string, number],
+    rom: TextureRom,
+): AssetOutput[] {
+    return background.bgi.clusters.flatMap((cluster, floor) => {
+        if (floor % PICTURE_PARTS !== part) return [];
+        const picture = background.picture(floor, rom);
+        return sharing(bg).map((stage): AssetOutput => ({
+            kind: 'image',
+            purpose: 'map',
+            id: layerId(stage, cluster),
+            encoding: { format: 'webp', quality: 85 },
+            ...picture,
+        }));
+    });
+}
+
+function shareBackground(bg: string, tiles: Uint8Array, rooms: () => Uint8Array): SharedBackground {
+    const traced = extractBackground(bg, readTiles(tiles));
     const ground = new Ground(withoutCeilings(readWalkTiles(tiles), rooms));
-    return { bgi, ground, drawings: layerDrawings(bgi, ground) };
+    const bgi = { ...traced, clusters: floorsByStorey(bg, traced, ground) };
+    return new SharedBackground(bgi, ground, rooms);
 }
 
 /** One extractor per run: it keeps the ROM's file table, and the banks and backgrounds it read. */
@@ -84,7 +139,7 @@ export function perfectDarkExtractor(): AssetExtractor {
         files: Map<string, Uint8Array>;
     } | null = null;
     const banks = new Map<string, Array<string | null>>();
-    const backgrounds = new Map<string, DrawnBackground>();
+    const backgrounds = new Map<string, SharedBackground>();
     const load = (inputs: readonly InputFile[]) => {
         const [found] = inputs.flatMap(file => {
             const layout = PD_ROMS.get(peekBuildId(file) ?? '');
@@ -107,6 +162,7 @@ export function perfectDarkExtractor(): AssetExtractor {
                 return {
                     assets: [
                         ...STAGES.map(s => ({ id: s.locId, label: `${s.title} map` })),
+                        ...pictureAssets(),
                         { id: PICTURES_ASSET, label: 'Inventory pictures' },
                         { id: CHARACTERS_ASSET, label: 'Character pictures' },
                     ],
@@ -129,9 +185,10 @@ export function perfectDarkExtractor(): AssetExtractor {
                 const painter = new ModelPainter(rom, files);
                 return id === PICTURES_ASSET ? itemPictures(painter) : characterPictures(painter);
             }
-            const stage = STAGES.find(s => s.locId === id);
+            const [, pictured, part] = PICTURE_ASSET.exec(id) ?? [];
+            const stage = STAGES.find(s => (pictured ? s.bg === pictured : s.locId === id));
             if (!stage) throw new Error(`no stage ${id}`);
-            const { files, layout } = load(inputs);
+            const { files, bytes, layout } = load(inputs);
             const stored = (name: string): Uint8Array => {
                 const file = files.get(name);
                 if (!file) throw new Error(`no ${name} in the ROM`);
@@ -146,15 +203,20 @@ export function perfectDarkExtractor(): AssetExtractor {
                 }
                 return entries;
             };
+            /* the pictures come last, a background at a time: the others' would only take up memory */
+            if (pictured)
+                for (const bg of backgrounds.keys()) if (bg !== pictured) backgrounds.delete(bg);
             let background = backgrounds.get(stage.bg);
             if (!background) {
-                background = drawBackground(
+                background = shareBackground(
                     stage.bg,
                     unpacked(`bgdata/bg_${stage.bg}_tilesZ`),
                     () => stored(`bgdata/bg_${stage.bg}.seg`),
                 );
                 backgrounds.set(stage.bg, background);
             }
+            if (pictured)
+                return buildPictures(background, [pictured, Number(part)], { bytes, layout });
             return buildStage(stage, background, unpacked, bankOf);
         },
     };
@@ -162,7 +224,7 @@ export function perfectDarkExtractor(): AssetExtractor {
 
 function buildStage(
     stage: Stage,
-    { bgi, ground, drawings }: DrawnBackground,
+    { bgi, ground, drawings }: SharedBackground,
     unpacked: (name: string) => Uint8Array,
     bankOf: (bank: string) => Array<string | null>,
 ): AssetOutput[] {
@@ -181,16 +243,18 @@ function buildStage(
             ? [[CHICAGO_STREET_LAYER, placeLandmarks(CHICAGO_STREET_LANDMARKS, setup, pads)]]
             : [],
     );
+    const isCut = bgi.clusters.some(c => c.storey);
+    const standsAt = isCut ? ground.standsOnStorey : ground.standsAt;
     const map = stageMap(stage, {
         bgi,
         spawn: spawnPad && toWorld(spawnPad),
         pins,
         pickups: pickupPins(stage, setup, pads),
         placed,
-        roomAt: ([x, y, z]) => ground.roomAt([num(x), num(y), num(z)]),
+        groundAt: ([x, y, z]) => standsAt([num(x), num(y), num(z)]),
     });
     const navs = stageNavs(
-        map.layers,
+        map.layers.map((layer, i) => ({ ...layer, storey: bgi.clusters[i]?.storey })),
         ground,
         readWaypoints(padFile),
         map.layers.flatMap(({ id, landmarks }) =>

@@ -2,8 +2,9 @@
 import type { MapLandmark, MapLayer } from '@gameslate/sdk';
 import { num } from '../../py.js';
 import type { Stage } from '../data/stages.js';
+import type { Standing } from '../nav/ground.js';
 import type { Background } from './background.js';
-import type { Cluster } from './clusters.js';
+import { isInStorey, type Cluster } from './clusters.js';
 import { PIN_MARGIN, inViewBox, pickLandmarks, type Landmark, type Vec3 } from './landmarks.js';
 import type { Pin } from './pins.js';
 
@@ -20,8 +21,8 @@ export interface StageMap {
     pickups: Pin[];
     /** layers (by floorplan id) that show these landmarks instead of generated ones */
     placed: ReadonlyMap<string, Landmark[]>;
-    /** the room of the ground a place stands on or beside; undefined with none near it */
-    roomAt: (at: Vec3) => number | undefined;
+    /** the ground a place stands on or beside: its room and height; undefined with none near it */
+    groundAt: (at: Vec3) => Standing | undefined;
 }
 
 const inRange = (y: number, [lo, hi]: [number, number]): boolean => lo <= y && y <= hi;
@@ -51,11 +52,13 @@ function pinToLandmark({ room: _room, ...landmark }: Pin): Landmark {
  * heights overlap, so they decide only for a place in a room no layer draws, or two (Chicago's
  * stairs), or near no ground:
  * the app routes to the first layer that lists a pin, and a pin on a second one is on a floor it
- * isn't on. */
+ * isn't on. Floors cut by storey go by the height of that ground alone. */
 function isOnLayer(at: Vec3, room: number | null, cluster: Cluster, m: StageMap): boolean {
     const { clusters } = m.bgi;
     if (clusters.length === 1) return true;
-    const stood = room ?? m.roomAt(at);
+    const ground = m.groundAt(at);
+    if (cluster.storey && ground) return isInStorey(cluster.storey, ground.height);
+    const stood = room ?? ground?.room;
     const byHeight = (among: readonly Cluster[]) => among.find(c => inRange(num(at[1]), c.yRange));
     const drawing = clusters.filter(c => stood !== undefined && c.rooms.includes(stood));
     return (byHeight(drawing) ?? drawing[0] ?? byHeight(clusters)) === cluster;
@@ -74,6 +77,10 @@ function layerLandmarks(cluster: Cluster, m: StageMap): Landmark[] {
     return [...landmarks, ...onLayer(m.pins), ...onLayer(m.pickups)];
 }
 
+/** A stage's own id for a floor of its background, which other stages may have too. */
+export const layerId = ({ locId }: Stage, { slug }: Cluster): string =>
+    slug.startsWith(`${locId}-`) ? slug : `${locId}-${slug}`;
+
 /** The floorplan id of each of a stage's layers is its cluster's slug (maps/<slug>.svg). */
 export function stageMap(
     stage: Stage,
@@ -85,9 +92,7 @@ export function stageMap(
         viewBox: VIEW_BOX,
         hysteresisMs: HYSTERESIS_MS,
         layers: m.bgi.clusters.map((cluster, i) => ({
-            id: cluster.slug.startsWith(`${stage.locId}-`)
-                ? cluster.slug
-                : `${stage.locId}-${cluster.slug}`,
+            id: layerId(stage, cluster),
             name: cluster.name,
             priority: i + 1,
             rooms: cluster.rooms,
