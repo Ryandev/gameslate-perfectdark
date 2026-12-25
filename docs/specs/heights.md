@@ -9,7 +9,9 @@ mid grey, higher lighter, lower darker), built on the player's PC from their own
   lead session, 2026-12-23)_
 - **HEIGHTS-02** A floor above is only a thin outline, where nothing lies under it, so it never hides her.
   _(the lead session, 2026-12-23)_
-- **HEIGHTS-03** Ceilings, and ground that kills whoever lands on it, are no ground on the shaded map.
+- **HEIGHTS-03** Ceilings, and ground that kills whoever lands on it, are no ground on the shaded map. The game marks
+  some ceilings as floor: those the room draws from below only. _(found by the drawn maps' trial,
+  2026-12-25: 26 in the Carrington Institute)_
 - **HEIGHTS-04** The shaded map draws as walls what stands at waist height over the ground beside it: no
   kerbs, and no lintels over doors.
 - **HEIGHTS-05** A device that can't shade draws the flat map of before: the floor's rooms bright over

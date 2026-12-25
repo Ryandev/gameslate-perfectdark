@@ -25,6 +25,7 @@ import pack from './pack.js';
 import { gapAt, way } from './nav/find-way.js';
 import { Ground } from './nav/ground.js';
 import { readWalkTiles, readWaypoints } from './map/level-files.js';
+import { withoutCeilings } from './map/ceilings.js';
 import { STAGES } from './data/stages.js';
 import { ENEMY_MODELS, NAMED_ACTORS, PERSON_MODELS } from './pictures/character-models.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
@@ -108,6 +109,17 @@ function extracted(): Extracted {
     };
     return cache;
 }
+
+const tilesOf = (files: ReadonlyMap<string, Uint8Array>, bg: string) =>
+    readWalkTiles(unzipRare(files.get(`bgdata/bg_${bg}_tilesZ`) ?? new Uint8Array()));
+/** A background's ground, as the maps are built on it. */
+const groundOf = (files: ReadonlyMap<string, Uint8Array>, bg: string) =>
+    new Ground(
+        withoutCeilings(
+            tilesOf(files, bg),
+            () => files.get(`bgdata/bg_${bg}.seg`) ?? new Uint8Array(),
+        ),
+    );
 
 /** A layer's first three landmarks (its calibration triangle); throws when it has fewer. */
 function firstThree<T>(items: readonly T[]): [T, T, T] {
@@ -409,8 +421,7 @@ describe.skipIf(!haveRom)('routes', () => {
             expect(listed, id).toEqual([...new Set(listed)]);
             /* a floor that draws the room of the ground a pin stands on */
             const bg = STAGES.find(s => s.locId === id)?.bg;
-            const tiles = models.get(`bgdata/bg_${bg}_tilesZ`) ?? new Uint8Array();
-            const ground = new Ground(readWalkTiles(unzipRare(tiles)));
+            const ground = groundOf(models, bg ?? '');
             for (const { id: pin, kind, world, layer } of pins) {
                 const room = ground.roomAt([world[0], world[1], world[2]]);
                 const drawing = layers.filter(l => room !== undefined && l.rooms?.includes(room));
@@ -473,7 +484,7 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
         const file = (name: string) => unzipRare(models.get(name) ?? new Uint8Array());
         for (const { locId, bg, padCode } of STAGES) {
             const layers = manifest.locations[locId]?.map?.layers ?? [];
-            const ground = new Ground(readWalkTiles(file(`bgdata/bg_${bg}_tilesZ`)));
+            const ground = groundOf(models, bg);
             let looked = 0;
             const missing = readWaypoints(file(`bgdata/bg_${padCode}_padsZ`)).flatMap(({ at }) => {
                 const floor = ground.underPad(at);
@@ -497,6 +508,25 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
             expect(looked, locId).toBeGreaterThan(0);
         }
     }, 120_000);
+
+    it('HEIGHTS-03: leaves ceilings out of every background that has them, and none of what the game’s characters walk on', () => {
+        const { models } = extracted();
+        const none: string[] = [];
+        for (const { bg, padCode } of STAGES) {
+            const all = new Ground(tilesOf(models, bg));
+            const ground = groundOf(models, bg);
+            if (ground.tiles.length === all.tiles.length) none.push(bg);
+            const pads = unzipRare(models.get(`bgdata/bg_${padCode}_padsZ`) ?? new Uint8Array());
+            for (const { at } of readWaypoints(pads))
+                expect(ground.underPad(at)?.height, `${bg} ${at.join()}`).toBe(
+                    all.underPad(at)?.height,
+                );
+        }
+        /* every background has some but dataDyne's tower */
+        expect([...new Set(none)]).toEqual(['ame']);
+        /* the Institute's hangar: a catwalk wound as a ceiling is, which people walk on */
+        expect(groundOf(models, 'dish').underPad([1507, -263, -411])?.height).toBe(-350);
+    }, 60_000);
 
     it('HEIGHTS-04: draws walls on every floor', () => {
         const { heights, floorplans } = extracted();

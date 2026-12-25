@@ -34,9 +34,9 @@ describe('readTiles', () => {
         expect(rooms[0]).toEqual([
             [
                 { x: 0, y: -5, z: 0 },
-                { x: 10, y: -5, z: 0 },
-                { x: 10, y: -5, z: 10 },
                 { x: 0, y: -5, z: 10 },
+                { x: 10, y: -5, z: 10 },
+                { x: 10, y: -5, z: 0 },
             ],
         ]);
         expect(rooms[1]).toEqual([]);

@@ -7,6 +7,7 @@ import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { CHICAGO_STREET_LANDMARKS, CHICAGO_STREET_LAYER } from './data/chicago-landmarks.js';
 import { STAGES, type Stage } from './data/stages.js';
 import { extractBackground, type Background } from './map/background.js';
+import { withoutCeilings } from './map/ceilings.js';
 import { layerDrawings, type LayerDrawing } from './map/drawing.js';
 import { readPads, readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
 import { stageMap } from './map/location.js';
@@ -68,9 +69,9 @@ interface DrawnBackground {
     drawings: LayerDrawing[];
 }
 
-function drawBackground(bg: string, tiles: Uint8Array): DrawnBackground {
+function drawBackground(bg: string, tiles: Uint8Array, rooms: () => Uint8Array): DrawnBackground {
     const bgi = extractBackground(bg, readTiles(tiles));
-    const ground = new Ground(readWalkTiles(tiles));
+    const ground = new Ground(withoutCeilings(readWalkTiles(tiles), rooms));
     return { bgi, ground, drawings: layerDrawings(bgi, ground) };
 }
 
@@ -131,11 +132,12 @@ export function perfectDarkExtractor(): AssetExtractor {
             const stage = STAGES.find(s => s.locId === id);
             if (!stage) throw new Error(`no stage ${id}`);
             const { files, layout } = load(inputs);
-            const unpacked = (name: string): Uint8Array => {
-                const packed = files.get(name);
-                if (!packed) throw new Error(`no ${name} in the ROM`);
-                return unzipRare(packed);
+            const stored = (name: string): Uint8Array => {
+                const file = files.get(name);
+                if (!file) throw new Error(`no ${name} in the ROM`);
+                return file;
             };
+            const unpacked = (name: string): Uint8Array => unzipRare(stored(name));
             const bankOf = (bank: string) => {
                 let entries = banks.get(bank);
                 if (!entries) {
@@ -146,7 +148,11 @@ export function perfectDarkExtractor(): AssetExtractor {
             };
             let background = backgrounds.get(stage.bg);
             if (!background) {
-                background = drawBackground(stage.bg, unpacked(`bgdata/bg_${stage.bg}_tilesZ`));
+                background = drawBackground(
+                    stage.bg,
+                    unpacked(`bgdata/bg_${stage.bg}_tilesZ`),
+                    () => stored(`bgdata/bg_${stage.bg}.seg`),
+                );
                 backgrounds.set(stage.bg, background);
             }
             return buildStage(stage, background, unpacked, bankOf);

@@ -131,8 +131,8 @@ describe('layerDrawings', () => {
         /* each floor tile two triangles, its corners at its own place */
         expect(triangles('tst-l1')).toHaveLength(8);
         expect(triangles('tst-l1').slice(0, 2)).toEqual([
-            [`0,0,${EYES}`, `200,0,${EYES}`, `200,200,${EYES}`],
-            [`0,0,${EYES}`, `200,200,${EYES}`, `0,200,${EYES}`],
+            [`0,0,${EYES}`, `0,200,${EYES}`, `200,200,${EYES}`],
+            [`0,0,${EYES}`, `200,200,${EYES}`, `200,0,${EYES}`],
         ]);
         expect(triangles('tst-l1').flat()).not.toContain(`0,0,${UPPER + EYES}`);
         expect(triangles('tst-l2')).toHaveLength(16);

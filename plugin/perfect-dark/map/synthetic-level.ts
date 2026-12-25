@@ -23,11 +23,15 @@ function concat(parts: readonly Uint8Array[]): Uint8Array {
 type Corner = readonly [x: number, y: number, z: number];
 
 /** A tile's corners, and its GEOFLAG_* bits when the game's own characters walk by them. */
-export type SyntheticTile = readonly Corner[] | { corners: readonly Corner[]; flags: number };
+export interface FlaggedTile {
+    corners: readonly Corner[];
+    flags: number;
+}
+export type SyntheticTile = readonly Corner[] | FlaggedTile;
 export const FLOOR = 0x0003;
 export const WALL = 0x0004;
 export const DEADLY = 0x4000;
-export const flagged = (corners: readonly Corner[], flags: number): SyntheticTile => ({
+export const flagged = (corners: readonly Corner[], flags: number): FlaggedTile => ({
     corners,
     flags,
 });
@@ -75,14 +79,108 @@ export function tilesFile(rooms: ReadonlyArray<readonly SyntheticTile[]>): Uint8
     return concat([words([rooms.length, ...offsets, at]), ...bodies]);
 }
 
-/** A flat square floor tile from (x, z) to (x + size, z + size) at height y. */
+/** A flat square floor tile from (x, z) to (x + size, z + size) at height y, its face up as the game winds ground. */
 export function square(x: number, z: number, size: number, y = 0): Corner[] {
     return [
         [x, y, z],
-        [x + size, y, z],
-        [x + size, y, z + size],
         [x, y, z + size],
+        [x + size, y, z + size],
+        [x + size, y, z],
     ];
+}
+
+/** One drawn room: where it stands, and its faces of four corners. */
+export interface SyntheticRoom {
+    at?: Corner;
+    faces: readonly SyntheticFace[];
+}
+export interface SyntheticFace {
+    corners: readonly Corner[];
+    /** seen from behind too */
+    bothSides?: boolean;
+    /** among the see-through blocks */
+    seeThrough?: boolean;
+    /** drawn by the command for one triangle, not the one for four */
+    singly?: boolean;
+}
+const SEGMENT = 0x0f000000;
+const CULL_BACK = 0x2000;
+const ROOM_BYTES = 0x14;
+const BLOCK_BYTES = 0x14;
+const FACE_LIST_BYTES = 40;
+const FACE_BYTES = 4 * 12;
+
+/* The commands of one face, its corners loaded as the second to the fifth. */
+const faceCommands = ({ bothSides = false, singly = false }: SyntheticFace): number[] => [
+    ...(bothSides ? [0xb6000000, CULL_BACK] : [0xb7000000, CULL_BACK]),
+    ...[0x04010000 | FACE_BYTES, 0],
+    ...(singly
+        ? [0xbf000000, (10 << 16) | (20 << 8) | 30, 0xbf000000, (10 << 16) | (30 << 8) | 40]
+        : [0xb1000043, 0x00003121, 0, 0]),
+    ...[0xb8000000, 0],
+];
+
+/* A room's data as the game keeps it: for its solid faces and its see-through ones a parent block
+ * over one block a face, each leading to the next; then their lists and corners. */
+function roomData({ faces }: SyntheticRoom, base: number): Uint8Array {
+    const leavesAt = 16 + 2 * BLOCK_BYTES;
+    const listsAt = leavesAt + faces.length * BLOCK_BYTES;
+    const cornersAt = listsAt + faces.length * FACE_LIST_BYTES;
+    const leafAt = (i: number): number => (i < 0 ? 0 : base + leavesAt + i * BLOCK_BYTES);
+    const nextOf = (from: number, seeThrough: boolean): number =>
+        leafAt(faces.findIndex((f, i) => i >= from && (f.seeThrough ?? false) === seeThrough));
+    const corners = new Uint8Array(faces.length * FACE_BYTES);
+    const v = new DataView(corners.buffer);
+    faces.forEach((face, i) =>
+        face.corners.forEach((corner, k) =>
+            corner.forEach((n, axis) => v.setInt16(i * FACE_BYTES + k * 12 + axis * 2, n)),
+        ),
+    );
+    return concat([
+        words([base + cornersAt, 0, base + 16, base + 16 + BLOCK_BYTES]),
+        words([1 << 24, 0, nextOf(0, false), 0, 0]),
+        words([1 << 24, 0, nextOf(0, true), 0, 0]),
+        ...faces.map(({ seeThrough = false }, i) =>
+            words([
+                ...[0, nextOf(i + 1, seeThrough)],
+                ...[base + listsAt + i * FACE_LIST_BYTES, base + cornersAt + i * FACE_BYTES, 0],
+            ]),
+        ),
+        ...faces.map(face => words(faceCommands(face))),
+        corners,
+    ]);
+}
+
+/** A background file; the rooms count from 1, as the game's do. `zip`: the ROM's packing. */
+export function backgroundFile(
+    rooms: readonly SyntheticRoom[],
+    zip: (data: Uint8Array) => Uint8Array,
+): Uint8Array {
+    /* room 0's empty row, one for each room, the end's address, then none */
+    const tableBytes = 8 + (rooms.length + 3) * ROOM_BYTES;
+    let base = SEGMENT + tableBytes;
+    const bases: number[] = [];
+    const packed = rooms.map(room => {
+        bases.push(base);
+        const data = zip(roomData(room, base));
+        base += data.length;
+        return data;
+    });
+    const table = new Uint8Array(tableBytes);
+    const v = new DataView(table.buffer);
+    v.setUint32(4, SEGMENT + 8);
+    [...bases, base].forEach((address, i) => {
+        const at = 8 + (i + 1) * ROOM_BYTES;
+        v.setUint32(at, address);
+        (rooms[i]?.at ?? [0, 0, 0]).forEach((n, axis) => v.setFloat32(at + 4 + axis * 4, n));
+    });
+    const packedTable = zip(table);
+    return concat([
+        words([tableBytes, 0, packedTable.length]),
+        packedTable,
+        ...packed,
+        new Uint8Array(8),
+    ]);
 }
 
 /** A waypoint: its pad's number and room, the neighbours' words, and its pad's other flags. */

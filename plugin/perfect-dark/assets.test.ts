@@ -1,5 +1,5 @@
 import type { InputFile } from '@gameslate/sdk';
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { toBigEndian } from '../rom.js';
 import { classifyPdChrs } from './actors.js';
@@ -14,6 +14,14 @@ import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { STAGES } from './data/stages.js';
 import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
 import { PD_MANUAL } from './manual.js';
+import {
+    backgroundFile,
+    flagged,
+    FLOOR,
+    square,
+    tilesFile,
+    type SyntheticTile,
+} from './map/synthetic-level.js';
 import { way } from './nav/find-way.js';
 import { NAMED_ACTORS } from './pictures/character-models.js';
 import { ITEM_MODELS } from './pictures/item-models.js';
@@ -173,6 +181,30 @@ describe('perfectDarkExtractor', () => {
         expect(upper?.yRange?.[0]).toBeLessThan(350);
         expect(upper?.landmarks.map(l => l.id)).not.toContain('pin_obj_0');
         expect(lower?.landmarks.map(l => l.id)).toContain('pin_obj_0');
+    });
+
+    it('HEIGHTS-03: draws no ceiling the game marks as floor', () => {
+        const ceiling = flagged(square(400, 0, 200, 300).reverse(), FLOOR);
+        const rooms = [0, 400, 800].map(x => [flagged(square(x, 0, 200), FLOOR)]);
+        const trianglesOf = (tiles: SyntheticTile[][]): number => {
+            const level = defectionLevel();
+            level.set('bgdata/bg_ame_tilesZ', zipRare(tilesFile(tiles)));
+            const seg = backgroundFile([{ faces: [{ corners: ceiling.corners }] }], zipRare);
+            level.set('bgdata/bg_ame.seg', seg);
+            const rom = file('pd.z64', romWithMadeUpText('NPDE.1', level));
+            const plans = perfectDarkExtractor()
+                .buildAsset('defection', [rom])
+                .flatMap(o => (o.kind === 'floorplan' ? [o.drawing.heights] : []));
+            return plans.reduce(
+                (n, h) => n + (h ? decodeHeights(h.data).triangles.length / 9 : 0),
+                0,
+            );
+        };
+        expect(trianglesOf(rooms)).toBe(6);
+        expect(trianglesOf(rooms.map((r, i) => (i === 1 ? [...r, ceiling] : r)))).toBe(6);
+        /* the same tile with its face up is ground */
+        const shelf = flagged(square(400, 0, 200, 300), FLOOR);
+        expect(trianglesOf(rooms.map((r, i) => (i === 1 ? [...r, shelf] : r)))).toBe(8);
     });
 
     it('ROM-01: builds the same from a PAL ROM, its English text in files of its own', () => {
