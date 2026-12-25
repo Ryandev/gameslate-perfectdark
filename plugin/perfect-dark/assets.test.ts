@@ -13,7 +13,7 @@ import {
 import { numberObjectives } from './objective-numbers.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { STAGES } from './data/stages.js';
-import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
+import { PD_ROMS, readFileTable, readLangBank, unzipRare } from './rom-files.js';
 import { PD_MANUAL } from './manual.js';
 import {
     backgroundFile,
@@ -33,7 +33,7 @@ import {
     modelColour,
     romWithMadeUpText,
 } from './synthetic-defection.js';
-import { langBank, syntheticPdRom, zipRare } from './synthetic-rom.js';
+import { langBank, syntheticPdRom, zipRare, type Release } from './synthetic-rom.js';
 import { readRom } from '../rom.js';
 
 const file = (name: string, bytes: Uint8Array): InputFile => ({
@@ -260,6 +260,56 @@ describe('perfectDarkExtractor', () => {
         expect(pal).toHaveLength(3);
         expect(pal).toEqual(built(rom));
     });
+
+    it("ROM-01, DRAWN-01: paints a level's picture in the textures of the ROM it is given, PAL's where PAL keeps them", () => {
+        const GREEN = [40, 200, 60];
+        const WRONG = [200, 40, 60];
+        const level = defectionLevel();
+        const faces = [0, 400, 800].map(x => ({
+            corners: square(x, 0, 200),
+            colour: [255, 255, 255, 255] as const,
+            texture: {
+                id: 1,
+                at: [
+                    [0, 0],
+                    [1, 0],
+                    [1, 1],
+                    [0, 1],
+                ] as const,
+            },
+        }));
+        level.set('bgdata/bg_ame.seg', backgroundFile([{ faces }], zipRare));
+        const romOf = (release: Release) => {
+            const small = romWithMadeUpText(release, level);
+            const bytes = new Uint8Array(0x2000000);
+            bytes.set(small);
+            /* one texel, in green where this release keeps its textures and lists them; in red, and in no list, where the other does */
+            for (const [id, { textureList, textureData }] of PD_ROMS) {
+                if (id === release) new DataView(bytes.buffer).setUint32(textureList + 16, 8);
+                const texel = id === release ? GREEN : WRONG;
+                bytes.set([0x00, 0x00, 0x10, 0x11, ...texel, 255], textureData);
+            }
+            return bytes;
+        };
+        const painted = (['NPDE.1', 'NPDP.0'] as const).map(release => {
+            const input = [file('pd.z64', romOf(release))];
+            const out = perfectDarkExtractor()
+                .buildAsset('map-picture.ame.0', input)
+                .find(o => o.id === 'defection-ame-main');
+            if (out?.kind !== 'image') throw new Error('no picture');
+            return out;
+        });
+        const [us, pal] = painted;
+        expect([pal?.width, pal?.height]).toEqual([us?.width, us?.height]);
+        const pixels = Buffer.from(pal?.pixels ?? []);
+        expect(pixels.equals(us?.pixels ?? new Uint8Array())).toBe(true);
+        const greens = Array.from({ length: pixels.length / 4 }, (_, i) =>
+            pixels.subarray(i * 4, i * 4 + 4),
+        ).filter(([, , , a]) => a === 255);
+        expect(greens.length).toBeGreaterThan(100);
+        expect(greens.every(([r = 0, g = 0]) => g > r)).toBe(true);
+        /* a slow synchronous test, not a budget: room for a loaded machine (testing.md) */
+    }, 60_000);
 
     it('INVPICS-01: draws a picture of each item from the model the game shows for it', () => {
         const outputs = perfectDarkExtractor().buildAsset(PICTURES_ASSET, [file('pd.z64', rom)]);
