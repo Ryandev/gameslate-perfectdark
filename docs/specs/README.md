@@ -34,3 +34,4 @@ when)`. The prefix is capital letters only: the trace reads no `PD-01`, and find
 | `routes.md`     | the Map's walkable routes (ROUTES)                              |
 | `rom.md`        | the ROMs the maps are built from (ROM)                          |
 | `heights.md`    | the Map's ground shaded by height (HEIGHTS)                     |
+| `pads.md`       | which of the pad's buttons each How to Play row is for (PAD)    |

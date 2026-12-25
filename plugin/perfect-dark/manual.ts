@@ -110,6 +110,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: 'how_to_play',
             title: 'How to Play',
+            pad: 'n64',
             intro: 'The Nintendo 64 controller in its default layout, and the game’s rules, all from the start.',
             entries: PD_HOW_TO_PLAY.map(h => ({
                 id: `how_${h.id}`,

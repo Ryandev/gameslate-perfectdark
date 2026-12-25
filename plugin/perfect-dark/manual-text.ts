@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref page's manual text for Perfect Dark (the 2000 Nintendo 64 release the PC port is built
  * from; not the 2010 Xbox Live Arcade remaster, whose controls differ), in our own words from
@@ -54,7 +56,7 @@ export interface PdHowTo {
     readonly id: string;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -281,48 +283,124 @@ export const PD_HOW_TO_PLAY: readonly PdHowTo[] = [
         rows: [
             {
                 label: 'Control Stick',
-                detail: 'Walk forward and back, and turn. While aiming, it moves the crosshair instead.',
+                detail: 'Walk forward and back, and turn.',
+                buttons: ['stick'],
+                short: 'Walk and turn',
             },
-            { label: 'Z Button', detail: 'Fire the weapon in your hands, or throw a punch.' },
-            { label: 'L or R Button', detail: 'Hold to aim. You stand still while you do.' },
-            { label: 'A Button', detail: 'Switch to the next weapon or item you carry.' },
+            {
+                label: 'Control Stick, while aiming',
+                detail: 'Move the crosshair.',
+                buttons: ['stick'],
+                when: ['aiming'],
+                short: 'Move the crosshair',
+            },
+            {
+                label: 'Z Button',
+                detail: 'Fire the weapon in your hands, or throw a punch.',
+                buttons: ['Z'],
+                short: 'Fire or punch',
+            },
+            {
+                label: 'L or R Button',
+                detail: 'Hold to aim. You stand still while you do.',
+                buttons: ['L', 'R'],
+                when: ['held'],
+                short: 'Aim',
+            },
+            {
+                label: 'A Button',
+                detail: 'Switch to the next weapon or item you carry.',
+                buttons: ['A'],
+                short: 'Next weapon or item',
+            },
             {
                 label: 'A Button, held',
                 detail: 'Open the inventory, and pick from it with the Control Stick.',
+                buttons: ['A'],
+                when: ['held'],
+                short: 'Open the inventory',
             },
             {
                 label: 'B Button',
-                detail: 'Use things: doors, lifts and computers. It also reloads your weapon.',
+                detail: 'Use things: doors, lifts and computers.',
+                buttons: ['B'],
+                short: 'Use doors, lifts, computers',
+            },
+            {
+                label: 'B Button, to reload',
+                detail: 'Reload your weapon.',
+                buttons: ['B'],
+                short: 'Reload',
             },
             {
                 label: 'B Button, held',
                 detail: 'Switch the weapon to its other function, and back again.',
+                buttons: ['B'],
+                when: ['held'],
+                short: 'Switch weapon function',
             },
             {
                 label: 'A and B Buttons together',
                 detail: 'Set off the remote mines you have planted.',
+                buttons: ['B'],
+                with: ['A'],
+                short: 'Set off remote mines',
             },
-            { label: 'C Buttons up and down', detail: 'Look up and down.' },
-            { label: 'C Buttons left and right', detail: 'Sidestep.' },
-            { label: 'Start', detail: 'Pause the game and look at your objectives.' },
+            {
+                label: 'C Buttons up and down',
+                detail: 'Look up and down.',
+                buttons: ['cup', 'cdown'],
+                short: 'Look up and down',
+            },
+            {
+                label: 'C Buttons left and right',
+                detail: 'Sidestep.',
+                buttons: ['cleft', 'cright'],
+                short: 'Sidestep',
+            },
+            {
+                label: 'Start',
+                detail: 'Pause the game and look at your objectives.',
+                buttons: ['start'],
+                short: 'Pause, see objectives',
+            },
         ],
     },
     {
         id: 'aiming',
         title: 'Aiming and peeking',
         summary: 'Hold L or R to stop and aim.',
+        rows: [
+            {
+                label: 'Look round a corner',
+                detail: 'Hold R and tap a sideways C Button. If someone is there you are already aiming, and letting go of the C Button steps you back.',
+                buttons: ['cleft', 'cright'],
+                with: ['R'],
+            },
+        ],
         notes: [
             'With a gun in hand, holding L or R puts you in aim mode: the Control Stick now moves the crosshair and you stand in place.',
-            'To look round a corner, hold R and tap a sideways C Button. If someone is there you are already aiming, and letting go of the C Button steps you back.',
         ],
     },
     {
         id: 'crouching',
         title: 'Crouching',
-        summary: 'Hold R and tap the down C Button.',
+        rows: [
+            {
+                label: 'Crouch',
+                detail: 'Hold R and tap the down C Button.',
+                buttons: ['cdown'],
+                with: ['R'],
+            },
+            {
+                label: 'Stand again',
+                detail: 'Hold R and tap the up C Button.',
+                buttons: ['cup'],
+                with: ['R'],
+            },
+        ],
         notes: [
             'One tap crouches. Tap again to sink lower still: low gaps open up, and some guns hold steadier.',
-            'To stand again, hold R and tap the up C Button.',
         ],
     },
     {
