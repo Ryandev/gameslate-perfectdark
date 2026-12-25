@@ -54,6 +54,8 @@ const chr = (chrnum: number): PdRawChr => ({
     hidden: 0,
     chrflags: 0,
     team: 0x10,
+    damage: 0,
+    maxDamage: 4,
     propType: 3,
     enabled: true,
     pos: { x: 1000, y: 0, z: 2000 },

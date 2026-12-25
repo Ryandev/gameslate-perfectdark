@@ -50,6 +50,8 @@ int main(void) {
     printf("chrdata.chrflags  = 0x%zx\n", offsetof(struct chrdata, chrflags));
     printf("chrdata.prop      = 0x%zx\n", offsetof(struct chrdata, prop));
     printf("chrdata.model     = 0x%zx\n", offsetof(struct chrdata, model));
+    printf("chrdata.damage    = 0x%zx\n", offsetof(struct chrdata, damage));
+    printf("chrdata.maxdamage = 0x%zx\n", offsetof(struct chrdata, maxdamage));
     printf("chrdata.team      = 0x%zx\n", offsetof(struct chrdata, team));
     printf("chrdata.hidden2   = 0x%zx\n", offsetof(struct chrdata, hidden2));
     printf("chrdata.floorroom = 0x%zx\n", offsetof(struct chrdata, floorroom));

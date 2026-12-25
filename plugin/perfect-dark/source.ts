@@ -192,6 +192,8 @@ function readOneChrSlot(
         hidden2: slots.readUInt16LE(at + O.chrdata.hidden2),
         chrflags: slots.readUInt32LE(at + O.chrdata.chrflags),
         team: slots.readUInt8(at + O.chrdata.team),
+        damage: slots.readFloatLE(at + O.chrdata.damage),
+        maxDamage: slots.readFloatLE(at + O.chrdata.maxdamage),
         propType: prop.readUInt8(O.prop.type),
         enabled: (prop.readUInt8(O.prop.flags) & PROPFLAG_ENABLED) !== 0,
         pos: {

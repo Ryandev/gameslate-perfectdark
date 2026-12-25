@@ -70,6 +70,9 @@ export const PD_STRUCT_OFFSETS_514BF7A = {
         chrflags: 0x18,
         prop: 0x20,
         model: 0x28,
+        /* f32s, probed with probe-pd.c on 2026-12-25, PAL and NTSC alike */
+        damage: 0x134,
+        maxdamage: 0x138,
         team: 0x161,
         hidden2: 0x1de,
         floorroom: 0x2fe,

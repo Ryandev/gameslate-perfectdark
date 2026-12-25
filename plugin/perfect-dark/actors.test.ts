@@ -18,14 +18,16 @@ const person = (c: Partial<PdRawChr>): PdRawChr => ({
     hidden2: 0,
     chrflags: 0,
     team: ENEMY,
+    damage: 0,
+    maxDamage: 4,
     propType: 3,
     enabled: true,
     pos: { x: 0, y: 0, z: 0 },
     ...c,
 });
 
-function shown(c: Partial<PdRawChr>, joannaTeam: number | undefined = ALLY, inDuel = false) {
-    const { enemies, npcs } = classifyPdChrs([person(c)], { joannaTeam, inDuel });
+function shown(c: Partial<PdRawChr>, joannaTeam: number | undefined = ALLY, stageId = 'chicago') {
+    const { enemies, npcs } = classifyPdChrs([person(c)], { joannaTeam, stageId });
     return [...enemies.map(e => `enemy ${e.label}`), ...npcs.map(n => `friend ${n.label}`)];
 }
 
@@ -70,7 +72,7 @@ describe('PEOPLE-01: friend and foe as the game’s own sight has them', () => {
     });
 
     it('shows Jonathan as the enemy when he is the duel’s opponent', () => {
-        expect(shown({ bodynum: 0x92, headnum: 0x28, team: ENEMY }, ALLY, true)).toEqual([
+        expect(shown({ bodynum: 0x92, headnum: 0x28, team: ENEMY }, ALLY, 'duel')).toEqual([
             'enemy Jonathan',
         ]);
     });

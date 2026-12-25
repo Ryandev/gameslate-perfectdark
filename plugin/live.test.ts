@@ -368,6 +368,21 @@ describe('in the sandbox', () => {
         expect(people.npcs).toMatchObject([{ id: 'chr_34', x: 777, roomId: 77 }]);
     });
 
+    it('PEOPLE-04, PEOPLE-05: reads each enemy’s damage from their own slot, in the sandbox', () => {
+        const hurt = (stage: number, body: number) =>
+            peopleIn(p => {
+                p.i32(SYMBOLS.g_StageNum, stage);
+                p.i16(SLOTS + BigInt(O.chrdata.bodynum), body);
+                p.f32(SLOTS + BigInt(O.chrdata.damage), 3);
+                p.f32(SLOTS + BigInt(O.chrdata.maxdamage), 4);
+            }).enemies;
+        const health = { left: 13, full: 50 };
+        expect(hurt(0x1d, 0x6e)).toMatchObject([{ id: 'chr_7', health }]);
+        expect(hurt(0x1d, 0x6e)?.[0]).not.toHaveProperty('boss');
+        expect(hurt(0x16, 0x93)).toMatchObject([{ label: 'Skedar Leader', health, boss: true }]);
+        expect(hurt(0x2a, 0x93)?.[0]).not.toHaveProperty('health');
+    });
+
     /* a failed read of one address the state's statuses hang on aborts the sample */
     const thirdPollBlocking = (blocked: bigint) => {
         const memory = chicago();

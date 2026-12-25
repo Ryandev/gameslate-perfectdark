@@ -230,11 +230,13 @@ describe('perfectDarkExtractor', () => {
                 hidden: 0,
                 chrflags: 0,
                 team: 0,
+                damage: 0,
+                maxDamage: 4,
                 propType: 3,
                 enabled: true,
                 pos: { x: 0, y: 0, z: 0 },
             })),
-            { inDuel: false },
+            { stageId: 'defection' },
         );
         expect([...npcs, ...enemies].map(a => a.label).sort()).toEqual(
             Object.keys(NAMED_ACTORS).sort(),

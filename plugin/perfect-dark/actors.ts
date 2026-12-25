@@ -1,4 +1,5 @@
 import type { EnemyActor, NpcActor } from '@gameslate/sdk';
+import { enemyFight, type PdFighter } from './enemy-health.js';
 import { BODY_MAIAN, HEAD_JONATHAN, TEAM_ALLY, isElvis, isFriend } from './friends.js';
 
 /*
@@ -16,11 +17,12 @@ const CHRCFLAG_UNPLAYABLE = 0x00800000;
 const MAX_ABS_XZ = 40000;
 const MAX_ABS_Y = 20000;
 
-export interface PdRawChr {
+/* the bonus mission whose opponent can be Jonathan */
+const DUEL_STAGE = 'duel';
+
+export interface PdRawChr extends PdFighter {
     chrnum: number;
     headnum?: number;
-    actionType: number;
-    bodynum: number;
     hidden: number;
     hidden2?: number;
     chrflags: number;
@@ -122,7 +124,7 @@ function chrLabel(c: PdRawChr, friendly: boolean): string {
 export function classifyPdChrs(
     chrs: readonly PdRawChr[],
     /** TEAM_ALLY is the team she has before a mission's script changes it (playerreset.c) */
-    { joannaTeam = TEAM_ALLY, inDuel }: { joannaTeam?: number | undefined; inDuel: boolean },
+    { joannaTeam = TEAM_ALLY, stageId }: { joannaTeam?: number | undefined; stageId: string },
 ): {
     enemies: EnemyActor[];
     npcs: NpcActor[];
@@ -138,7 +140,7 @@ export function classifyPdChrs(
                 team: c.team,
                 blueSight: ((c.hidden2 ?? 0) & CHRH2FLAG_BLUESIGHT) !== 0,
             },
-            { joannaTeam, inDuel },
+            { joannaTeam, inDuel: stageId === DUEL_STAGE },
         );
         const base = {
             id: `chr_${c.chrnum}`,
@@ -149,7 +151,7 @@ export function classifyPdChrs(
             ...(c.roomId !== undefined && c.roomId >= 0 ? { roomId: c.roomId } : {}),
         };
         if (friendly) npcs.push(base);
-        else enemies.push(base);
+        else enemies.push({ ...base, ...enemyFight(c, stageId) });
     }
     return { enemies, npcs };
 }

@@ -47,8 +47,6 @@ export interface PerfectDarkRawSnapshot {
     pickups?: PdPickup[];
 }
 
-/* the bonus mission whose opponent can be Jonathan */
-const DUEL_STAGE = 'duel';
 /* g_StageNum values for the front-end menus. */
 const MENU_STAGES = new Set([0x5a, 0x5b, 0x5d]);
 /* g_Vars.tickmode values. */
@@ -174,7 +172,7 @@ export function decodePerfectDarkSnapshot(snap: PerfectDarkRawSnapshot): GameSta
         snap.chrs !== undefined && POSITIONED_PHASES.has(phase)
             ? classifyPdChrs(snap.chrs, {
                   joannaTeam: snap.joannaTeam,
-                  inDuel: locationId === DUEL_STAGE,
+                  stageId: locationId,
               })
             : undefined;
     const held = heldItems(snap, phase);

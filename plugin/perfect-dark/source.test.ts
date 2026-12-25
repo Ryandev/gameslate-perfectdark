@@ -26,6 +26,8 @@ describe('readChrSlots', () => {
         p.ptr(s0 + BigInt(O.chrdata.prop), prop0);
         p.ptr(s0 + BigInt(O.chrdata.model), 0x200000n);
         p.u8(s0 + BigInt(O.chrdata.team), 0x02);
+        p.f32(s0 + BigInt(O.chrdata.damage), 1.5);
+        p.f32(s0 + BigInt(O.chrdata.maxdamage), 4);
         p.i16(s0 + BigInt(O.chrdata.floorroom), 5);
 
         const p0 = prop0;
@@ -60,6 +62,8 @@ describe('readChrSlots', () => {
                     hidden2: 0,
                     chrflags: 0,
                     team: 0x02,
+                    damage: 1.5,
+                    maxDamage: 4,
                     propType: 3,
                     enabled: true,
                     pos: { x: 120, y: 10, z: -40 },
