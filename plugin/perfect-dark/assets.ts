@@ -11,7 +11,7 @@ import { withoutCeilings } from './map/ceilings.js';
 import { layerDrawings, type LayerDrawing } from './map/drawing.js';
 import { readPads, readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
 import { layerId, stageMap } from './map/location.js';
-import { floorPicture, gainOfLevel } from './map/painted/pictures.js';
+import { floorPicture, gainOfLevel, readLevel, type PaintedLevel } from './map/painted/pictures.js';
 import { floorsByStorey } from './map/storeys.js';
 import { pickupPins } from './map/pickup-pins.js';
 import { extractStagePins, toWorld } from './map/pins.js';
@@ -68,7 +68,7 @@ const numbered = (objectives: ReturnType<typeof stageObjectives>) =>
 /** A background as the stages that share it use it, and their pictures. */
 class SharedBackground {
     private drawn: LayerDrawing[] | null = null;
-    private raisedBy: number | null = null;
+    private painted: { level: PaintedLevel; gain: number } | null = null;
     constructor(
         readonly bgi: Background,
         readonly ground: Ground,
@@ -80,8 +80,11 @@ class SharedBackground {
     }
     /** The picture of one of its floors, by its place among them, upper first. */
     picture(floor: number, rom: TextureRom) {
-        const level = { bgi: this.bgi, ground: this.ground, rooms: this.rooms(), rom };
-        return floorPicture(level, floor, (this.raisedBy ??= gainOfLevel(level)));
+        if (!this.painted) {
+            const level = readLevel(this, this.rooms(), rom);
+            this.painted = { level, gain: gainOfLevel(level) };
+        }
+        return floorPicture(this.painted.level, floor, this.painted.gain);
     }
 }
 

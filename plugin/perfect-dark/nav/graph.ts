@@ -138,23 +138,28 @@ function openBetween(ground: Ground): (a: Stand, b: Stand) => boolean {
  * each other: a route may pass from one to another by way of the tile, and it's drawn straight. */
 function inReach(
     { middle }: FloorTile,
-    stands: readonly Stand[],
+    { stands, across }: { stands: readonly Stand[]; across: Float64Array },
     ground: Ground,
     isOpen: ReturnType<typeof openBetween>,
 ): Stand[] {
     const nearest: Array<{ stand: Stand; far: number }> = [];
-    /* over a million pairs on the largest stage: by index, as the sandbox's interpreter takes many
-     * times as long to unpack an array */
-    for (const stand of stands) {
-        const dx = stand.at[0] - middle[0];
-        const dy = stand.at[1] - middle[1];
-        const dz = stand.at[2] - middle[2];
+    const [x, y, z] = middle;
+    let farthest = Infinity;
+    /* over a million pairs on the largest stage: by index, and east to west alone tells most of
+     * them, as the sandbox's interpreter takes many times as long to unpack an array */
+    for (let i = 0; i < stands.length; i++) {
+        const dx = (across[i] ?? 0) - x;
+        if (dx * dx >= farthest) continue;
+        const stand = stands[i];
+        if (!stand) continue;
+        const dy = stand.at[1] - y;
+        const dz = stand.at[2] - z;
         const far = dx * dx + dy * dy + dz * dz;
-        const last = nearest[TRIED - 1];
-        if (last && far >= last.far) continue;
+        if (far >= farthest) continue;
         const at = nearest.findIndex(n => far < n.far);
         nearest.splice(at < 0 ? nearest.length : at, 0, { stand, far });
         nearest.length = Math.min(nearest.length, TRIED);
+        farthest = nearest[TRIED - 1]?.far ?? Infinity;
     }
     const reached: Stand[] = [];
     for (const { stand } of nearest) {
@@ -227,9 +232,10 @@ function joinGround(stands: readonly Stand[], parts: Parts): Pieces {
     const { ground, graphs, layersOf } = parts;
     const pieces = new Pieces(parts);
     const isOpen = openBetween(ground);
+    const across = Float64Array.from(stands, ({ at }) => at[0]);
     for (const tile of ground.tiles) {
         const layers = layersOf(tile.room, tile.middle[1], tile.reach.y);
-        const reached = layers.length > 0 ? inReach(tile, stands, ground, isOpen) : [];
+        const reached = layers.length > 0 ? inReach(tile, { stands, across }, ground, isOpen) : [];
         const key = reached.map(s => `${s.place.layer}:${s.place.area}`).join();
         for (const layer of layers) {
             const { piece, made } = pieces.add(tile, layer, key);

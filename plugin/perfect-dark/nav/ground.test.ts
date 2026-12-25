@@ -87,6 +87,22 @@ describe('Ground', () => {
         expect(across(ground(floor(0, 0, 800)), 700, 200)).toBe(false);
     });
 
+    it('climbs steps of a few hundred units within one square of ground', () => {
+        const steps = [0, 1, 2, 3, 4, 5].map(i => floor(i * 16, 42, 16, i * 30));
+        expect(ground(...steps).canWalk([4, 0, 50], [92, 150, 50])).toBe(true);
+    });
+
+    it('judges a wall by the height of the ground right before it', () => {
+        /* the stride that meets it starts at 97 and ends at 103; a wall counts from 50 over that */
+        const up = (high: number) =>
+            ground(ramp(400, 200), wall([200, 0], [200, 200], [0, high])).canWalk(
+                [50, 25, 100],
+                [350, 175, 100],
+            );
+        expect(up(150)).toBe(false);
+        expect(up(146)).toBe(true);
+    });
+
     it('stops at a wall in the way, not at a kerb, a lintel or a wall it passes beside', () => {
         const withWall = (w: SyntheticTile) => across(ground(floor(0, 0, 800), w));
         expect(withWall(wall([400, 0], [400, 200]))).toBe(false);

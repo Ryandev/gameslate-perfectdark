@@ -35,15 +35,14 @@ export interface Floor {
 /** The map's floors, upper first, each with the tiles that are its own. */
 export type Tiles = ReadonlyArray<ReadonlyArray<Pick<FloorTile, 'room' | 'vertices'>>>;
 
-/** The pixels beside one, up, down and across; none off the page. */
-export function besides({ width, height }: Page, i: number): number[] {
-    const across = i % width;
-    return [
-        ...(across > 0 ? [i - 1] : []),
-        ...(across < width - 1 ? [i + 1] : []),
-        ...(i >= width ? [i - width] : []),
-        ...(i < width * (height - 1) ? [i + width] : []),
-    ];
+/** What to add to a pixel's number for the one on its left, right, upper and lower side. */
+export const sidesOf = ({ width }: Page): readonly number[] => [-1, 1, -width, width];
+
+/* Fills the page's outermost pixels. */
+function edge(of: Float32Array, width: number, value: number): void {
+    of.fill(value, 0, width);
+    of.fill(value, of.length - width);
+    for (let i = width; i < of.length; i += width) of[i] = of[i - 1] = value;
 }
 
 /** The highest ground of a floor and of those under it, which show where it has none of its own. */
@@ -60,14 +59,16 @@ export function floorOf(page: Page, floors: Tiles, shown: number): Floor {
             rest.forEach((c, q) => {
                 const b = rest[q - 1];
                 if (!a || !b) return;
-                eachRow(page, [a, b, c], (from, to, [atB, atC, byB, byC]) => {
+                const up = b.y - a.y;
+                const along = c.y - a.y;
+                eachRow(page, [a, b, c], (from, to, { second, third, bySecond, byThird }) => {
                     for (let i = from; i <= to; i++) {
                         const n = i - from;
                         const y =
-                            a.y + (b.y - a.y) * (atB + n * byB) + (c.y - a.y) * (atC + n * byC);
-                        const was = ground[i] ?? NaN;
+                            a.y + up * (second + n * bySecond) + along * (third + n * byThird);
+                        const was = ground[i] ?? 0;
                         if (y <= was) continue;
-                        if (Number.isNaN(was)) cells[count++] = i;
+                        if (was !== was) cells[count++] = i;
                         ground[i] = y;
                         under[i] = depth;
                         rooms[i] = room;
@@ -76,25 +77,39 @@ export function floorOf(page: Page, floors: Tiles, shown: number): Floor {
             });
         }
     });
+    /* The page's outermost pixels are no ground, so all that is has a pixel on each of its sides, which
+     * nobody has to check. Nothing spreads to them, over the page's edge, nor is painted there: it would
+     * be endlessly far under the ground. The outlines leave a margin many times as wide. */
+    edge(ground, page.width, NaN);
     const near = Float32Array.from(ground);
+    edge(near, page.width, Infinity);
+    const inside = cells.subarray(0, count).filter(i => !Number.isNaN(ground[i]));
+    cells.set(inside);
+    count = inside.length;
     const walkable = count;
-    let edge: number[] = [];
-    for (let c = 0; c < walkable; c++) {
-        const i = cells[c] ?? 0;
-        if (besides(page, i).some(j => Number.isNaN(near[j]))) edge.push(i);
-    }
+    const sides = sidesOf(page);
+    /* Ring by ring past the edge: each ring is the stretch of `cells` the one before it added. Of the
+     * ground itself, most has ground all round, which one sum tells. */
+    let first = 0;
     for (let step = Math.max(1, Math.round(REACH * page.scale)); step > 0; step--) {
-        const next: number[] = [];
-        for (const i of edge)
-            for (const j of besides(page, i)) {
+        const end = count;
+        for (; first < end; first++) {
+            const i = cells[first] ?? 0;
+            const round =
+                (near[i - 1] ?? 0) +
+                (near[i + 1] ?? 0) +
+                (near[i - page.width] ?? 0) +
+                (near[i + page.width] ?? 0);
+            if (!Number.isNaN(round)) continue;
+            for (const side of sides) {
+                const j = i + side;
                 if (!Number.isNaN(near[j])) continue;
-                near[j] = near[i] ?? NaN;
+                near[j] = near[i] ?? 0;
                 under[j] = under[i] ?? 0;
                 rooms[j] = rooms[i] ?? 0;
                 cells[count++] = j;
-                next.push(j);
             }
-        edge = next;
+        }
     }
     return {
         cells: cells.slice(0, count),
@@ -113,10 +128,11 @@ function reachBySquare({ width, height }: Page, near: Float32Array, cells: Int32
     const across = Math.ceil(width / SQUARE);
     const highest = new Float32Array(across * Math.ceil(height / SQUARE)).fill(-Infinity);
     const lowest = new Float32Array(highest.length).fill(Infinity);
-    for (const i of cells) {
-        const y = near[i] ?? NaN;
-        const square =
-            Math.floor(Math.floor(i / width) / SQUARE) * across + Math.floor((i % width) / SQUARE);
+    for (let c = 0; c < cells.length; c++) {
+        const i = cells[c] ?? 0;
+        const y = near[i] ?? 0;
+        const row = (i / width) | 0;
+        const square = ((row / SQUARE) | 0) * across + (((i - row * width) / SQUARE) | 0);
         if (y > (highest[square] ?? 0)) highest[square] = y;
         if (y < (lowest[square] ?? 0)) lowest[square] = y;
     }

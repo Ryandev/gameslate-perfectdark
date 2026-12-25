@@ -83,16 +83,14 @@ function middleOf(vertices: readonly Vertex[], [a, b, c]: Vec3): Vec3 {
     return [x, a * x + b * z + c, z];
 }
 
-/** Whether a point is in a tile, seen from above. */
+/** Whether a point is in a tile, seen from above. By index: asked most of all in the sandbox. */
 export function isOver(vertices: readonly Vertex[], x: number, z: number): boolean {
     let inside = false;
-    let before = vertices.at(-1);
-    for (const v of vertices) {
-        if (
-            before &&
-            v.z > z !== before.z > z &&
-            x < ((before.x - v.x) * (z - v.z)) / (before.z - v.z) + v.x
-        )
+    let before = vertices[vertices.length - 1];
+    for (let i = 0; i < vertices.length; i++) {
+        const v = vertices[i];
+        if (!v || !before) continue;
+        if (v.z > z !== before.z > z && x < ((before.x - v.x) * (z - v.z)) / (before.z - v.z) + v.x)
             inside = !inside;
         before = v;
     }
@@ -226,17 +224,27 @@ export class Ground {
         const k = cellOf(z);
         let best: FloorTile | null = null;
         let bestHeight = low;
-        for (let j = cellOf(low); j <= cellOf(high); j++)
-            for (const tile of this.floors.at(i, j, k) ?? []) {
-                /* asked at every stride of every walk: by index, not unpacked, for the sandbox */
-                const { plane } = tile;
+        const top = cellOf(high);
+        for (let j = cellOf(low); j <= top; j++) {
+            const here = this.floors.at(i, j, k);
+            if (!here) continue;
+            /* asked at every stride of every walk: by index, not unpacked, for the sandbox */
+            for (let n = 0; n < here.length; n++) {
+                const tile = here[n];
+                if (!tile) continue;
+                const plane = tile.plane;
                 const height = plane[0] * x + plane[1] * z + plane[2];
                 if (height > high || height < bestHeight || tile === best) continue;
                 if (best && height === bestHeight) continue;
-                const { x: across, z: along } = tile.reach;
-                if (x < across.min || x > across.max || z < along.min || z > along.max) continue;
-                if (isOver(tile.vertices, x, z)) [best, bestHeight] = [tile, height];
+                const across = tile.reach.x;
+                if (x < across.min || x > across.max) continue;
+                const along = tile.reach.z;
+                if (z < along.min || z > along.max) continue;
+                if (!isOver(tile.vertices, x, z)) continue;
+                best = tile;
+                bestHeight = height;
             }
+        }
         return best && { tile: best, height: bestHeight };
     }
 
@@ -303,23 +311,26 @@ export class Ground {
     private crossed([x0, , z0]: Vec3, [x1, , z1]: Vec3, strides: number) {
         const hits: Array<{ wall: Wall; along: number }> = [];
         const looked = new Set<Wall>();
-        let last: readonly Wall[] | null = null;
+        let atX = NaN;
+        let atZ = NaN;
         for (let i = 0; i <= strides; i++) {
-            const near = this.wallsNear.at(
-                cellOf(x0 + ((x1 - x0) * i) / strides),
-                0,
-                cellOf(z0 + ((z1 - z0) * i) / strides),
-            );
-            if (!near || near === last) continue;
-            last = near;
+            const cellX = Math.floor((x0 + ((x1 - x0) * i) / strides) / CELL);
+            const cellZ = Math.floor((z0 + ((z1 - z0) * i) / strides) / CELL);
+            if (cellX === atX && cellZ === atZ) continue;
+            atX = cellX;
+            atZ = cellZ;
+            const near = this.wallsNear.at(cellX, 0, cellZ);
+            if (!near) continue;
             for (const wall of near) {
                 if (looked.has(wall)) continue;
                 looked.add(wall);
                 const { from: f, to: t } = wall;
                 /* a point just on a line counts as on its one side, so a stride that ends on a wall
                  * doesn't slip through it, nor a walk between two walls that meet */
-                const here = cross(f.x, f.z, t.x, t.z, x0, z0);
-                const there = cross(f.x, f.z, t.x, t.z, x1, z1);
+                const acrossX = t.x - f.x;
+                const acrossZ = t.z - f.z;
+                const here = acrossX * (z0 - f.z) - acrossZ * (x0 - f.x);
+                const there = acrossX * (z1 - f.z) - acrossZ * (x1 - f.x);
                 if (here > 0 === there > 0) continue;
                 if (cross(x0, z0, x1, z1, f.x, f.z) > 0 === cross(x0, z0, x1, z1, t.x, t.z) > 0)
                     continue;
@@ -329,29 +340,89 @@ export class Ground {
         return hits;
     }
 
+    /** The floors someone at a height may step to in one square of ground, by cell numbers. */
+    private stepsIn(i: number, k: number, low: number, high: number): readonly FloorTile[] {
+        const lowest = this.floors.at(i, low, k) ?? [];
+        let all = lowest;
+        for (let j = low + 1; j <= high; j++) {
+            const more = this.floors.at(i, j, k);
+            if (more) all = all.length > 0 ? all.concat(more) : more;
+        }
+        return all;
+    }
+
+    /**
+     * The ground's height at every stride of a straight walk that stays on it, the start's first; null
+     * when it doesn't. What `under` finds for each, but most strides are in the same cubes as the one
+     * before, and this is most of a stage's build in the sandbox: nothing is unpacked or made anew.
+     */
+    private heightsAlong(from: Vec3, to: Vec3, strides: number): number[] | null {
+        const x0 = from[0];
+        const z0 = from[2];
+        const dx = to[0] - x0;
+        const dz = to[2] - z0;
+        let y = from[1];
+        const heights = [y];
+        let crack = 0;
+        let near: readonly FloorTile[] = [];
+        let [atX, atZ, atLow, atHigh] = [NaN, NaN, NaN, NaN];
+        for (let i = 1; i <= strides; i++) {
+            const x = x0 + (dx * i) / strides;
+            const z = z0 + (dz * i) / strides;
+            const cellX = Math.floor(x / CELL);
+            const cellZ = Math.floor(z / CELL);
+            const low = Math.floor((y - MOST_STEP) / CELL);
+            const high = Math.floor((y + MOST_STEP) / CELL);
+            if (cellX !== atX || cellZ !== atZ || low !== atLow || high !== atHigh) {
+                atX = cellX;
+                atZ = cellZ;
+                atLow = low;
+                atHigh = high;
+                near = this.stepsIn(cellX, cellZ, low, high);
+            }
+            const height = stepAt(near, x, z, y);
+            if (Number.isNaN(height)) {
+                crack += STRIDE;
+                if (crack > WIDEST_CRACK) return null;
+            } else {
+                crack = 0;
+                y = height;
+            }
+            heights.push(y);
+        }
+        return heights;
+    }
+
     /** Whether a straight walk between two points on the ground stays on it and meets no wall. */
     canWalk(from: Vec3, to: Vec3): boolean {
-        const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
-        const strides = Math.max(1, Math.ceil(Math.hypot(dx, dz) / STRIDE));
-        const hits = this.crossed(from, to, strides);
-        let y = from[1];
-        let crack = 0;
-        for (let i = 1; i <= strides; i++) {
-            const at: Vec3 = [from[0] + (dx * i) / strides, y, from[2] + (dz * i) / strides];
-            const floor = this.under(at, MOST_STEP, MOST_STEP);
-            crack = floor ? 0 : crack + STRIDE;
-            const isWalledOff =
-                hits.length > 0 &&
-                hits.some(
-                    ({ wall, along }) =>
-                        (i === 1 || along * strides > i - 1) &&
-                        along * strides <= i &&
-                        wall.high >= y + KNEE &&
-                        wall.low <= y + CHEST,
-                );
-            if (crack > WIDEST_CRACK || isWalledOff) return false;
-            y = floor?.height ?? y;
-        }
-        return Math.abs(y - to[1]) < SAME_LEVEL;
+        const length = Math.hypot(to[0] - from[0], to[2] - from[2]);
+        const strides = Math.max(1, Math.ceil(length / STRIDE));
+        const heights = this.heightsAlong(from, to, strides);
+        if (!heights || Math.abs((heights[strides] ?? NaN) - to[1]) >= SAME_LEVEL) return false;
+        return this.crossed(from, to, strides).every(({ wall, along }) => {
+            /* the height at the start of the stride that meets the wall */
+            const y = heights[Math.max(1, Math.ceil(along * strides)) - 1] ?? NaN;
+            return wall.high < y + KNEE || wall.low > y + CHEST;
+        });
     }
+}
+
+/* The highest of some floors at a spot that one stride from height `y` reaches; NaN with none. */
+function stepAt(tiles: readonly FloorTile[], x: number, z: number, y: number): number {
+    const low = y - MOST_STEP;
+    const high = y + MOST_STEP;
+    let best = NaN;
+    for (let n = 0; n < tiles.length; n++) {
+        const tile = tiles[n];
+        if (!tile) continue;
+        const across = tile.reach.x;
+        if (x < across.min || x > across.max) continue;
+        const along = tile.reach.z;
+        if (z < along.min || z > along.max) continue;
+        const plane = tile.plane;
+        const height = plane[0] * x + plane[1] * z + plane[2];
+        if (height > high || height < low || height <= best) continue;
+        if (isOver(tile.vertices, x, z)) best = height;
+    }
+    return best;
 }

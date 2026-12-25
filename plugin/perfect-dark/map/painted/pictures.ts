@@ -19,13 +19,12 @@ import { finish, gainOf, lightOf } from './light.js';
 import { cropTo, type Page } from './page.js';
 import { TextureSizes } from './texture-sizes.js';
 
-/** What a background's pictures are made of. */
+/** What a background's pictures are made of: all of its floors and rooms, read once. */
 export interface PaintedLevel {
     bgi: Background;
-    ground: Ground;
-    /** the file its rooms are drawn from */
-    rooms: Uint8Array;
-    rom: TextureRom;
+    tiles: Tiles;
+    /** the solid surfaces, then those seen through */
+    drawn: readonly Drawn[];
 }
 
 /** pixels to a unit of the outline's page: sharp on an iPad at the zoom the Map opens at */
@@ -43,39 +42,49 @@ export function pageOf({ transform: { scale, tx, ty } }: Background, size: numbe
     };
 }
 
-function tilesOf({ bgi, ground }: PaintedLevel): Tiles {
+function tilesOf(bgi: Background, ground: Ground): Tiles {
     const { tiles } = surfaceOf(bgi.clusters, bgi.outlines, ground);
     return bgi.clusters.map((_, i) =>
         tiles.flatMap(({ tile, floor }) => (floor === i ? [tile] : [])),
     );
 }
 
-/** Paints every room onto some floors of a level, before the light is evened out. */
-function paintRooms({ rooms, rom }: PaintedLevel, page: Page, floors: readonly Floor[]): void {
+/** Reads a level for its pictures. `rooms`: the file its rooms are drawn from. */
+export function readLevel(
+    { bgi, ground }: { bgi: Background; ground: Ground },
+    rooms: Uint8Array,
+    rom: TextureRom,
+): PaintedLevel {
     const textures = new Map<number, TextureSizes>();
     const textureOf = (id: number): TextureSizes => {
         const known = textures.get(id) ?? new TextureSizes(decodeTexture(packedTexture(rom, id)));
         textures.set(id, known);
         return known;
     };
+    const solid: Drawn[] = [];
     const seenThrough: Drawn[] = [];
-    const paintAll = (drawn: Drawn): void => floors.forEach(floor => paint(page, floor, drawn));
     for (const { number, surfaces } of readRooms(rooms, id =>
         hasSmallerCopies(packedTexture(rom, id)),
     ))
-        for (const surface of surfaces) {
-            const drawn = { room: number, surface, texture: textureOf(surface.texture) };
-            if (surface.blend) seenThrough.push(drawn);
-            else paintAll(drawn);
-        }
-    seenThrough.forEach(paintAll);
+        for (const { corners, ...surface } of surfaces)
+            (surface.blend ? seenThrough : solid).push({
+                room: number,
+                /* a list of numbers takes twice the memory */
+                surface: { ...surface, corners: Float64Array.from(corners) },
+                texture: textureOf(surface.texture),
+            });
+    return { bgi, tiles: tilesOf(bgi, ground), drawn: [...solid, ...seenThrough] };
+}
+
+/** Paints every room onto some floors of a level, before the light is evened out. */
+function paintRooms({ drawn }: PaintedLevel, page: Page, floors: readonly Floor[]): void {
+    for (const surface of drawn) for (const floor of floors) paint(page, floor, surface);
 }
 
 /** How much a level's pictures are raised. */
 export function gainOfLevel(level: PaintedLevel): number {
     const page = pageOf(level.bgi, MEASURED_SCALE);
-    const tiles = tilesOf(level);
-    const floors = tiles.map((_, i) => floorOf(page, tiles, i));
+    const floors = level.tiles.map((_, i) => floorOf(page, level.tiles, i));
     paintRooms(level, page, floors);
     return gainOf(floors.map(lightOf));
 }
@@ -90,7 +99,7 @@ export interface Picture {
 /** The picture of one floor of a level, by its place among them, upper first. */
 export function floorPicture(level: PaintedLevel, floor: number, gain: number): Picture {
     const { width, height, ...frame } = pageOf(level.bgi, PICTURE_SCALE);
-    const tiles = tilesOf(level);
+    const { tiles } = level;
     /* worked on no larger than its ground: a level often fills a fifth of its page */
     const shownTiles = tiles.slice(floor).flat();
     const crop = cropTo(

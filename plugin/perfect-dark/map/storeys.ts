@@ -71,7 +71,7 @@ interface Pile {
 }
 
 /** How the ground within a range of heights lies over itself. */
-function pileOf(columns: readonly (readonly number[])[], range: Storey): Pile {
+export function pileOf(columns: readonly (readonly number[])[], range: Storey): Pile {
     const pile = { spots: 0, stacked: 0, over: 0 };
     for (const column of columns) {
         let storey: number | null = null;
@@ -92,6 +92,74 @@ function pileOf(columns: readonly (readonly number[])[], range: Storey): Pile {
     return pile;
 }
 
+/** The place of the first of some sorted cuts that is more than `by` over a height. */
+function firstOver(cuts: readonly number[], height: number, by = 0): number {
+    let from = 0;
+    let to = cuts.length;
+    while (from < to) {
+        const middle = (from + to) >> 1;
+        if (at(cuts, middle) - by > height) to = middle;
+        else from = middle + 1;
+    }
+    return from;
+}
+
+/** What each cut of a range is worth, by its place among the sorted cuts. */
+interface Worth {
+    /** storeys that would no longer lie over another of their own floor, over all the spots */
+    gain: number[];
+    /** spots with ground right under the cut, where Joanna's eyes would be over it */
+    stairs: number[];
+}
+
+/**
+ * Column by column, for all the cuts between two of its heights at once: what is under them and over
+ * them is the same. A pile counted anew for every cut was most of a map's build in the sandbox.
+ */
+export function worthOf(
+    range: Storey,
+    columns: readonly (readonly number[])[],
+    cuts: readonly number[],
+): Worth {
+    const worth: Worth = { gain: cuts.map(() => 0), stairs: cuts.map(() => 0) };
+    /* what a stretch of cuts gets is noted at its ends, and summed up along the cuts at the end */
+    const give = (to: number[], first: number, end: number, value: number): void => {
+        if (first < to.length) to[first] = at(to, first) + value;
+        if (end < to.length) to[end] = at(to, end) - value;
+    };
+    for (const column of columns) {
+        const heights = column.filter(y => isInStorey(range, y));
+        /* the storeys over each height, counted from it up */
+        const over = heights.map(() => 0);
+        for (let k = heights.length - 1, next = heights.length; k >= 0; k--) {
+            while (next > k + 1 && at(heights, next - 1) - at(heights, k) > STOREY) next--;
+            if (next < heights.length) over[k] = at(over, next) + 1;
+        }
+        /* the storeys under the cut, counted from the lowest height up */
+        let under = 0;
+        let storey = heights[0] ?? 0;
+        let given = 0;
+        heights.forEach((y, k) => {
+            const cut = firstOver(cuts, y);
+            if (k > 0) {
+                const gain = at(over, 0) - at(over, k) - under;
+                if (gain !== 0) give(worth.gain, firstOver(cuts, at(heights, k - 1)), cut, gain);
+                if (y - storey > STOREY) {
+                    under++;
+                    storey = y;
+                }
+            }
+            const end = firstOver(cuts, y, EYES);
+            const first = Math.max(given, cut);
+            if (first < end) give(worth.stairs, first, end, 1);
+            given = Math.max(given, end);
+        });
+    }
+    for (const sums of [worth.gain, worth.stairs])
+        for (let i = 1; i < sums.length; i++) sums[i] = at(sums, i) + at(sums, i - 1);
+    return worth;
+}
+
 /** The heights to cut a range at, so that no part hides much of itself. `rooms`: each room's height. */
 function cutsWithin(
     range: Storey,
@@ -103,18 +171,15 @@ function cutsWithin(
     const [from, below] = range;
     const roomsIn = (part: Storey): number => rooms.filter(y => isInStorey(part, y)).length;
     const steps = new Set(columns.flat().map(y => Math.round(y / STEP) * STEP - UNDER_GROUND));
+    const cuts = [...steps].filter(cut => cut > from && cut < below).sort((a, b) => a - b);
+    const worth = worthOf(range, columns, cuts);
     let best = { cut: 0, gain: 0, score: -Infinity };
-    for (const cut of [...steps].sort((a, b) => a - b)) {
-        if (cut <= from || cut >= below) continue;
-        const [upper, lower]: [Storey, Storey] = [
-            [cut, below],
-            [from, cut],
-        ];
-        if (roomsIn(upper) < LEAST_ROOMS || roomsIn(lower) < LEAST_ROOMS) continue;
-        const gain = whole.over - pileOf(columns, upper).over - pileOf(columns, lower).over;
-        const score = gain - pileOf(columns, [Math.max(from, cut - EYES), cut]).spots;
+    cuts.forEach((cut, i) => {
+        if (roomsIn([cut, below]) < LEAST_ROOMS || roomsIn([from, cut]) < LEAST_ROOMS) return;
+        const gain = at(worth.gain, i);
+        const score = gain - at(worth.stairs, i);
         if (score > best.score) best = { cut, gain, score };
-    }
+    });
     if (best.gain < whole.spots * LEAST_GAIN) return [];
     return [
         ...cutsWithin([from, best.cut], columns, rooms),

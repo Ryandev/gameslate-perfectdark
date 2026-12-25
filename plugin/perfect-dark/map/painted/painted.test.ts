@@ -56,6 +56,15 @@ describe('a map floor seen from straight above', () => {
         expect(red(floor, 220, 150)).toBeLessThan(red(floor, 150, 150) / 2);
     });
 
+    it('DRAWN-01: keeps the ground at one edge of the page off the other', () => {
+        const floor = floorOf(PAGE, tilesOf([square([0, 100, 50, 200], 0)]), 0);
+        draw(floor, faces(RED, square(WHOLE, 0)));
+        finish(PAGE, floor, 1);
+        expect(at(floor, 1, 150)[3]).toBe(255);
+        for (const x of [0, N - 2, N - 1])
+            for (const z of [149, 150, 151]) expect(at(floor, x, z)).toEqual([0, 0, 0, 0]);
+    });
+
     it('DRAWN-02: cuts away what is over head height, and a ceiling by its back', () => {
         const floor = oneFloor();
         draw(floor, faces(RED, square(BOX, 0)));
@@ -111,7 +120,7 @@ describe('a map floor seen from straight above', () => {
         const lamp: Box = [205, 140, 215, 160];
         draw(floor, faces(GREEN, square(lamp, 90)));
         expect(at(floor, 210, 150)[3]).toBe(0);
-        draw(floor, faces(GREEN, square(BOX, 30)), ROOM + 1);
+        draw(floor, faces(GREEN, square(BOX, 6)), ROOM + 1);
         expect(at(floor, 150, 150)[3]).toBe(0);
         /* its doorstep does show */
         draw(floor, faces(GREEN, square(BOX, 5)), ROOM + 1);

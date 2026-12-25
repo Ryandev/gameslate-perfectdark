@@ -7,7 +7,7 @@ import { extractBackground, type Background } from './background.js';
 import { readTiles, readWalkTiles } from './level-files.js';
 import { stageMap } from './location.js';
 import type { Pin } from './pins.js';
-import { floorsByStorey } from './storeys.js';
+import { floorsByStorey, pileOf, worthOf } from './storeys.js';
 import { surfaceOf } from './surface.js';
 import { flagged, FLOOR, square, tilesFile, type SyntheticTile } from './synthetic-level.js';
 
@@ -61,6 +61,26 @@ describe('floorsByStorey', () => {
         /* a floor shows its own ground and the lower ones', never what lies over it */
         const { tiles } = surfaceOf(bgi.clusters, bgi.outlines, cut(tower).ground);
         for (const { tile, floor } of tiles) expect(floor).toBe(4 - tile.middle[1] / HIGH);
+    });
+
+    it('HEIGHTS-06: weighs every cut at once as the piles over and under each say', () => {
+        /* up to six heights a spot, some a storey apart and some a step, and some right on a cut */
+        const columns = Array.from({ length: 200 }, (_, i) =>
+            Array.from({ length: i % 7 }, (_, k) => ((i * 37 + k * k * 53) % 48) * 25 - 20).sort(
+                (a, b) => a - b,
+            ),
+        );
+        const range = [55, 1105] as const;
+        const cuts = Array.from({ length: 40 }, (_, i) => 80 + i * 25);
+        const { gain, stairs } = worthOf(range, columns, cuts);
+        const over = (from: number, below: number) => pileOf(columns, [from, below]).over;
+        expect(gain).toEqual(
+            cuts.map(cut => over(...range) - over(cut, range[1]) - over(range[0], cut)),
+        );
+        expect(new Set(gain).size).toBeGreaterThan(10);
+        expect(stairs).toEqual(
+            cuts.map(cut => pileOf(columns, [Math.max(range[0], cut - EYES), cut]).spots),
+        );
     });
 
     it('HEIGHTS-06: leaves a level whose floors hide little of their own ground as it was', () => {

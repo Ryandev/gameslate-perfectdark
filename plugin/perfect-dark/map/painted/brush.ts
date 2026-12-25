@@ -66,7 +66,7 @@ function texelsAPixel(triangle: Triangle, s: Three, t: Three): number {
 /** A surface, the room that draws it and its texture. */
 export interface Drawn {
     room: number;
-    surface: Surface;
+    surface: Omit<Surface, 'corners'> & { corners: ArrayLike<number> };
     texture: TextureSizes;
 }
 
@@ -74,6 +74,8 @@ export interface Drawn {
 export function paint(page: Page, floor: Floor, { room, surface, texture }: Drawn): void {
     const { corners, wrapS, wrapT, blend, cull } = surface;
     const { near, ground, rooms, painted, pixels } = floor;
+    /* what is seen through may lie right on what is under it */
+    const behind = blend ? 1 : 0;
     const spotAt = (at: number): Spot =>
         spotOf(page, { x: corners[at] ?? 0, y: corners[at + 1] ?? 0, z: corners[at + 2] ?? 0 });
     for (let at = 0; at < corners.length; at += 3 * PER_CORNER) {
@@ -98,17 +100,23 @@ export function paint(page: Page, floor: Floor, { room, surface, texture }: Draw
         const { width, height, rgba } = texture.forTexelsAPixel(texelsAPixel(spots, s, t));
         const shrunkS = width / texture.whole.width;
         const shrunkT = height / texture.whole.height;
-        eachRow(page, spots, (from, to, [atB, atC, byB, byC]) => {
-            let second = atB - byB;
-            let third = atC - byC;
+        eachRow(page, spots, (from, to, shares) => {
+            const byB = shares.bySecond;
+            const byC = shares.byThird;
+            let second = shares.second - byB;
+            let third = shares.third - byC;
             for (let i = from; i <= to; i++) {
                 second += byB;
                 third += byC;
                 const y = y0 + y1 * second + y2 * third;
-                const stands = near[i] ?? NaN;
-                const over = Number.isNaN(ground[i]) ? KERB : rooms[i] !== room ? FLUSH : HEAD;
-                if (!(y <= stands + over) || y < stands - SINK) continue;
-                if (y <= (painted[i] ?? 0) - (blend ? 1 : 0)) continue;
+                if (y <= (painted[i] ?? 0) - behind) continue;
+                const stands = near[i] ?? 0;
+                /* far from any ground that is NaN, and nothing is near it */
+                if (!(y <= stands + HEAD) || y < stands - SINK) continue;
+                if (y > stands + FLUSH) {
+                    const over = Number.isNaN(ground[i]) ? KERB : rooms[i] === room ? HEAD : FLUSH;
+                    if (y > stands + over) continue;
+                }
                 const texel =
                     (texelAt(wrapT, (t0 + t1 * second + t2 * third) * shrunkT, height) * width +
                         texelAt(wrapS, (s0 + s1 * second + s2 * third) * shrunkS, width)) *
