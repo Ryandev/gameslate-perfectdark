@@ -400,7 +400,7 @@ export const PD_ENEMIES: readonly PdMet[] = [
         id: 'nsa-men',
         title: 'Trent’s NSA men',
         summary: 'Government agents who serve the conspiracy.',
-        where: 'Air Base: Espionage, and on board Air Force One.',
+        where: 'Air Base: Espionage, and the two missions after it.',
         metIn: 'air_base',
     },
     {

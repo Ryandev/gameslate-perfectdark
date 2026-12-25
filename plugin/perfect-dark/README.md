@@ -111,7 +111,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Tracer Bug.
 - **Not shown:** the guns the All Guns cheat gives: the game's menu lists every one while it is on, the Inventory only what Joanna picked up or was given.
 - **Not shown:** Dr. Caroll's picture, in Ref and on the Map: his entry is open from the start, and it would give away what the story keeps back. The other guards, soldiers and staff keep a plain dot: they have no Ref entry of their own.
-- **Not shown:** the characters' pictures until the player builds "Character pictures" from the cog; a player who built the maps before 0.5.11 builds again for them. A guard's is with one of the many heads the game gives its guards.
+- **Not shown:** the characters' pictures until the player builds "Character pictures" from the cog; a player who built the maps before 0.5.11 builds again for them. A guard's is with one of the many heads the game gives its guards. Pictures built with 0.5.12 or before show a shock trooper for Cassandra's bodyguards until they are built again.
 - **Not shown:** the Inventory's pictures until the player builds "Inventory pictures" from the
   cog; a player who built the maps before 0.5.9 builds again for them.
 - **Not shown:** other players (co-op, counter-operative, Combat Simulator) aren't on the map (front matter: `rivalsOrPlayers: none`).

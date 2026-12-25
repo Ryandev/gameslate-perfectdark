@@ -12,3 +12,6 @@
   characters, enemies")_
 - **CHARPICS-02** On the Map, the live dot of a named person (Carrington, Elvis, Jonathan, the
   President, Cassandra, Trent, Mr. Blonde) is that picture. _(the lead session, 2026-12-24)_
+- **CHARPICS-03** An enemy's picture is of a body the game's own mission scripts set against Joanna
+  in the mission the enemy is first met in: Cassandra's bodyguards are Extraction's women guards, not
+  dataDyne's shock troopers. _(the lead session, 2026-12-25)_

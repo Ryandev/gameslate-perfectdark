@@ -29,11 +29,11 @@ export const PERSON_MODELS: Readonly<Record<string, CharacterModel>> = {
     elvis: { body: 'Celvis1Z', head: 'CheadelvisZ' },
 };
 
-/* The game gives a guard any of its guards' heads (g_MaleGuardHeads), so each has one of those here;
- * dataDyne's shock troopers have a helmet of their own, as the missions' setups give them. */
+/* The game gives a guard any of its guards' heads (g_MaleGuardHeads; g_FemGuardHeads for Cassandra's
+ * bodyguards), so each has one of those here. */
 export const ENEMY_MODELS: Readonly<Record<string, CharacterModel>> = {
     'datadyne-guards': { body: 'Cdd_guardZ', head: 'CheadbeauZ' },
-    bodyguards: { body: 'CddshockZ', head: 'CheadddshockZ' },
+    bodyguards: { body: 'Cfem_guardZ', head: 'CheadalexZ' },
     'area51-guards': { body: 'Carea51guardZ', head: 'CheadkeithZ' },
     interceptors: { body: 'Pa51interceptorZ' },
     'nsa-men': { body: 'Cnsa_lackeyZ', head: 'CheadjonesZ' },
