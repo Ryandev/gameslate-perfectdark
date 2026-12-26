@@ -88,8 +88,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   save's completed missions (`g_GameFile`). When a save counts as chosen was watched in the running
   game; opening a part by finishing a mission was not. Until an agent is chosen the gated entries
   are a "?" with a Reveal.
-- **The leaders' boss bar in WAR! (untested in play):** an ordinary enemy's health was watched
-  falling in the running game, but no run has hurt a Skedar leader, so his bar along the top hasn't
+- **The leaders' health bar in WAR! (untested in play):** an ordinary enemy's health was watched
+  falling in the running game, but no run has hurt a Skedar leader, so his bar on the Map hasn't
   been seen. The rule is read from the mission's script.
 
 ## Limitations
