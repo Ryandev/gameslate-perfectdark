@@ -393,6 +393,29 @@ export class Ground {
         return heights;
     }
 
+    /**
+     * The last place on a straight walk that is on a floor `suits` takes: where it leaves it. The walk
+     * ends where the ground does. Undefined when no such floor is under it.
+     */
+    lastOn(from: Vec3, to: Vec3, suits: (tile: FloorTile) => boolean): Vec3 | undefined {
+        const strides = Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2]) / STRIDE);
+        let y = from[1];
+        let crack = 0;
+        let last: Vec3 | undefined;
+        for (let i = 0; i <= strides; i++) {
+            const share = strides === 0 ? 0 : i / strides;
+            const x = from[0] + (to[0] - from[0]) * share;
+            const z = from[2] + (to[2] - from[2]) * share;
+            const floor = this.under([x, y, z], MOST_STEP, MOST_STEP);
+            crack = floor ? 0 : crack + STRIDE;
+            if (crack > WIDEST_CRACK) break;
+            if (!floor) continue;
+            y = floor.height;
+            if (suits(floor.tile)) last = [x, y, z];
+        }
+        return last;
+    }
+
     /** Whether a straight walk between two points on the ground stays on it and meets no wall. */
     canWalk(from: Vec3, to: Vec3): boolean {
         const length = Math.hypot(to[0] - from[0], to[2] - from[2]);

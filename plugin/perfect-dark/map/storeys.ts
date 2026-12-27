@@ -199,10 +199,14 @@ const coverOf = ({ vertices }: FloorTile): number =>
         }, 0),
     );
 
+/* how much of a floor that was a storey needs to keep its id */
+const KEEPS_ID = 0.9;
+
 /*
- * A note the player put on a floor names it by its id. So a storey that has most of one of the floors
- * there were keeps that one's; a storey that has most of two, that of the one it has more of. The
- * others' ids are new, and none a floor had: a note is never shown on a storey it may well not be on.
+ * A note the player put on a floor names it by its id, and the Map shows it there whatever its height
+ * (the core's MAP-250). So only a storey that has nearly all of one of the floors there were keeps that
+ * one's; one that has nearly all of two, that of the one it has more of. The others' ids are new, and
+ * none a floor had: the Map puts a note whose floor is gone on a storey by its saved height.
  */
 function keptSlugs(
     { clusters }: Background,
@@ -218,7 +222,7 @@ function keptSlugs(
         const whole = cover(own);
         for (const storey of storeys) {
             const has = cover(own.filter(tile => isInStorey(storey, tile.middle[1])));
-            if (has > whole / 2 && has > (kept.get(storey)?.cover ?? 0))
+            if (has >= whole * KEEPS_ID && has > (kept.get(storey)?.cover ?? 0))
                 kept.set(storey, { slug, cover: has });
         }
     }

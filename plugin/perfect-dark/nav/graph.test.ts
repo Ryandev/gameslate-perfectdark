@@ -158,16 +158,7 @@ describe('stageNavs', () => {
             ],
             { layers },
         );
-        expect(graphs.low?.links).toContainEqual({
-            from: 0,
-            to: 0,
-            toLayer: 'high',
-            a: [500, 100],
-            b: [500, 100],
-            dest: [500, 100],
-            kind: 'walk',
-        });
-        expect(way(graphs, ['low', [50, 0, 50]], ['high', [850, 300, 50]])).toHaveLength(4);
+        expect(way(graphs, ['low', [50, 0, 50]], ['high', [850, 300, 50]])).toHaveLength(5);
         expect(areasAt(graphs, 'high', [500, 260, 100])).toEqual([]);
     });
 
@@ -248,7 +239,71 @@ describe('stageNavs', () => {
         expect(way(graphs, ['two', [20, 0, 20]], ['one', [250, 60, 100]])).toEqual([
             'walk 195,123',
         ]);
-        expect(way(graphs, ['one', [250, 60, 100]], ['two', [20, 0, 20]])).not.toBeNull();
+        /* floor one has no ground here to mark a way off it on (ROUTES-03) */
+        expect(way(graphs, ['one', [250, 60, 100]], ['two', [20, 0, 20]])).toBeNull();
+    });
+
+    describe('ROUTES-03: a way to another floor is marked where it leaves the ground of its own', () => {
+        const LOW_HIGH = [
+            { id: 'low', rooms: [0] },
+            { id: 'high', rooms: [1] },
+        ];
+        const marks = (graphs: ReturnType<typeof navs>, layer: string) => [
+            ...new Set(
+                (graphs[layer]?.links ?? [])
+                    .filter(l => l.toLayer !== undefined)
+                    .map(({ a, b, toLayer, kind }) => {
+                        const [x, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                        return `${kind} to ${toLayer ?? ''} at ${x},${z}`;
+                    }),
+            ),
+        ];
+
+        it('at the edge both share, not at the waypoint far over the other', () => {
+            const rooms = [
+                [floor(0, 0, 200), floor(200, 0, 200)],
+                [floor(400, 0), floor(600, 0)],
+            ];
+            const waypoints = [
+                waypoint([50, 0, 100], [1]),
+                waypoint([750, 0, 100], [0], { room: 1 }),
+            ];
+            const graphs = navs(rooms, waypoints, { layers: LOW_HIGH });
+            const xs = (layer: string) =>
+                marks(graphs, layer).map(m => Number(/at (\d+)/.exec(m)?.[1]));
+            expect(xs('low').length).toBeGreaterThan(0);
+            expect(xs('high').length).toBeGreaterThan(0);
+            for (const x of xs('low')) expect(x).toBeLessThanOrEqual(400);
+            for (const x of xs('high')) expect(x).toBeGreaterThanOrEqual(400);
+            /* and each comes out on the other's ground */
+            for (const { dest, toLayer } of graphs.low?.links ?? [])
+                if (toLayer) expect(dest?.[0]).toBeGreaterThanOrEqual(400);
+            expect(way(graphs, ['low', [20, 0, 20]], ['high', [780, 0, 20]])).not.toBeNull();
+            expect(way(graphs, ['high', [780, 0, 20]], ['low', [20, 0, 20]])).not.toBeNull();
+        });
+
+        it('where someone gets on a lift, with no mark on a floor the lift only passes', () => {
+            const layers = [...LOW_HIGH, { id: 'passed', rooms: [2] }];
+            const lift = { lift: true, room: 9 };
+            const graphs = navs(
+                [[floor(0, 0)], [floor(0, 0, 200, 900)], [floor(1000, 0, 200, 450)]],
+                [
+                    waypoint([100, 0, 100], [1]),
+                    waypoint([400, 0, 100], [0, 2], lift),
+                    waypoint([400, 450, 100], [1, 3], lift),
+                    waypoint([400, 900, 100], [2, 4], lift),
+                    waypoint([100, 900, 100], [3], { room: 1 }),
+                    waypoint([1100, 450, 100], [], { room: 2 }),
+                ],
+                { layers },
+            );
+            expect(marks(graphs, 'passed')).toEqual([]);
+            const [up, ...more] = marks(graphs, 'low');
+            expect(more).toEqual([]);
+            expect(up).toMatch(/^lift to high at (1\d\d|200),100$/);
+            expect(marks(graphs, 'high').join()).toMatch(/^lift to low at (1\d\d|200),100$/);
+            expect(way(graphs, ['low', [20, 0, 20]], ['high', [20, 900, 20]])).not.toBeNull();
+        });
     });
 
     it('ROUTES-01: leads to a pin on a wall from its own side, not from the room behind', () => {

@@ -469,6 +469,36 @@ describe.skipIf(!haveRom)('routes', () => {
             skedar_ruins: ['pin_obj_1', 'pin_obj_4', 'enemy_21', 'enemy_22'],
         });
     }, 120_000);
+
+    it('ROUTES-03: marks every way to another floor on ground of the floor it leaves', () => {
+        const { manifest, navs, models } = extracted();
+        const off: string[] = [];
+        let ways = 0;
+        for (const id of PD_SOLO_STAGE_IDS) {
+            const layers = manifest.locations[id]?.map?.layers ?? [];
+            const isCut = layers.some(l => l.name.startsWith('Level '));
+            const { tiles } = groundOf(models, STAGES.find(s => s.locId === id)?.bg ?? '');
+            for (const layer of layers) {
+                const [low, high] = layer.yRange ?? [0, 0];
+                /* as the shaded floor draws it: a storey is told by eyes, its ground 60 units over */
+                const own = tiles.filter(
+                    ({ room, middle: [, y] }) =>
+                        layer.rooms?.includes(room) && (!isCut || (y + 60 >= low && y + 60 < high)),
+                );
+                for (const { a, b, kind, toLayer } of navs[layer.id]?.links ?? []) {
+                    if (toLayer === undefined) continue;
+                    ways++;
+                    /* where the app marks it; two units of slack, as marks are in whole units and may be on
+                     * a tile's very edge */
+                    const at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+                    if (!own.some(tile => farFromEdge(tile, at) <= 2))
+                        off.push(`${layer.id} to ${toLayer} ${kind} at ${at.join()}`);
+                }
+            }
+        }
+        expect(ways).toBeGreaterThan(1000);
+        expect([...new Set(off)]).toEqual([]);
+    }, 300_000);
 });
 
 /* The heights of a shaded floor at a spot of its map. */
@@ -522,6 +552,19 @@ function farFrom({ vertices, plane }: FloorTile, [x, y, z]: readonly number[]): 
             a.y + share * dy - at[1],
             a.z + share * dz - at[2],
         );
+    });
+    return Math.min(...sides);
+}
+
+/** How far a spot is from a tile, seen from above; 0 over it. */
+function farFromEdge({ vertices }: FloorTile, [x, z]: readonly [number, number]): number {
+    if (isOver(vertices, x, z)) return 0;
+    const sides = vertices.map((a, i) => {
+        const b = vertices[(i + 1) % vertices.length] ?? a;
+        const [dx, dz] = [b.x - a.x, b.z - a.z];
+        const along = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1);
+        const share = Math.max(0, Math.min(1, along));
+        return Math.hypot(a.x + share * dx - x, a.z + share * dz - z);
     });
     return Math.min(...sides);
 }

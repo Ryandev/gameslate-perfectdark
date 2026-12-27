@@ -18,6 +18,6 @@ mid grey, higher lighter, lower darker), built on the player's PC from their own
   the others, dimmed.
 - **HEIGHTS-06** No floor of a map hides much of its own ground under itself: a level with a floor a quarter
   of which does is cut into its storeys, by the heights of its ground, "Level 1" the lowest. Joanna and
-  every pin are on the storey of the ground they're on. A storey with most of a floor there was keeps
-  its id, for the notes a player put on it. _(the lead session's brief for the maintainer,
+  every pin are on the storey of the ground they're on. A storey with nine tenths of a floor there was
+  keeps its id, and so the notes a player put on it; a note on any other goes by its saved height (the core's MAP-250). _(the lead session's brief for the maintainer,
   2026-12-25: dataDyne's tower had six storeys on one floor)_

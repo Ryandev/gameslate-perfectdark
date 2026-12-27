@@ -29,6 +29,8 @@ const JOINED = 4;
 const TRIED = 12;
 /* ground whose heights differ less than this is one area (world units) */
 const HEIGHT_BAND = 60;
+/* how far from the end of a flight its own ground is (world units) */
+const FLIGHT = 600;
 /* half the size of the area a pin gets */
 const PIN_HALF = 15;
 
@@ -50,11 +52,17 @@ class Graphs {
         return { layer, area: areas.push(area) - 1 };
     }
     /** One way from place to place, through the opening from `a` to `b`. */
-    link(from: Place, to: Place, [a, b]: readonly [XZ, XZ], kind: NavLink['kind'] = 'walk'): void {
+    link(
+        from: Place,
+        to: Place,
+        [a, b]: readonly [XZ, XZ],
+        kind: NavLink['kind'] = 'walk',
+        dest: XZ = [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)],
+    ): void {
         const link: NavLink = { from: from.area, to: to.area, a: [...a], b: [...b], kind };
         if (to.layer !== from.layer) {
             link.toLayer = to.layer;
-            link.dest = [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)];
+            link.dest = [...dest];
         }
         this.graph(from.layer).links.push(link);
     }
@@ -96,17 +104,64 @@ function standAll(waypoints: readonly Waypoint[], { ground, layersOf, graphs }: 
         const gap = (d: { at: Vec3 }) => Math.abs(d.at[1] - y);
         return rest.reduce((best, d) => (gap(d) < gap(best) ? d : best), first).layer;
     };
-    return found.map(({ at, layer }) => ({
-        at,
-        place: graphs.add(layer ?? nearestLayer(at), { floor: heightOf(at), loops: [] }),
-    }));
+    const layerAt = found.map(({ at, layer }) => layer ?? nearestLayer(at));
+    const boarded = boardedFrom(waypoints, layerAt);
+    return found.map(({ at }, i) => {
+        const layer = layerAt[boarded.get(i) ?? i] ?? nearestLayer(at);
+        return { at, place: graphs.add(layer, { floor: heightOf(at), loops: [] }) };
+    });
+}
+
+/* A lift's own waypoints hang in its shaft, on no ground. One nobody can get on or off from without
+ * leaving its floor counts as on the floor of the nearest that is boarded: a floor the lift only passes
+ * has no way on or off it. */
+function boardedFrom(
+    waypoints: readonly Waypoint[],
+    layerAt: readonly string[],
+): Map<number, number> {
+    const boarded = new Map<number, number>();
+    waypoints.forEach(({ lift, ways }, i) => {
+        if (lift) return;
+        for (const { to } of ways)
+            if (waypoints[to]?.lift && layerAt[to] === layerAt[i]) boarded.set(to, i);
+    });
+    /* a Map hands out what is added while it's gone through, so each pass goes outwards, hop by hop:
+     * first along each floor, then over them */
+    for (const crosses of [false, true])
+        for (const [lift, from] of boarded)
+            for (const { to } of waypoints[lift]?.ways ?? [])
+                if (
+                    waypoints[to]?.lift &&
+                    !boarded.has(to) &&
+                    (crosses || layerAt[to] === layerAt[lift])
+                )
+                    boarded.set(to, from);
+    return boarded;
 }
 
 function linkWaypoints(
     waypoints: readonly Waypoint[],
     stands: readonly Stand[],
-    graphs: Graphs,
+    { graphs, crossings }: Parts,
 ): void {
+    /* who leads to each, on its own floor */
+    const before = stands.map((): number[] => []);
+    waypoints.forEach(({ ways }, i) => {
+        for (const { to } of ways)
+            if (stands[to]?.place.layer === stands[i]?.place.layer) before[to]?.push(i);
+    });
+    /* where someone on the way to a waypoint that is on no ground of its floor (a lift, a flight's top)
+     * was last on some */
+    const lastBefore = (i: number): Vec3 | undefined => {
+        const next = new Map([[i, i]]);
+        for (const [here, towards] of next) {
+            const [stand, goal] = [stands[here], stands[towards]];
+            const last = stand && goal && crossings.lastOwn(stand.at, goal);
+            if (last) return last;
+            for (const from of before[here] ?? []) if (!next.has(from)) next.set(from, here);
+        }
+        return undefined;
+    };
     waypoints.forEach(({ lift, ways }, i) => {
         const from = stands[i];
         for (const { to, drop } of ways) {
@@ -114,7 +169,9 @@ function linkWaypoints(
             if (!from || !next) continue;
             const onLift = lift && waypoints[to]?.lift === true;
             const kind = onLift ? 'lift' : drop ? 'drop' : 'walk';
-            graphs.link(from.place, next.place, point(flat(next.at)), kind);
+            if (from.place.layer !== next.place.layer)
+                crossings.add(from, next, kind, () => lastBefore(i));
+            else graphs.link(from.place, next.place, point(flat(next.at)), kind);
         }
     });
 }
@@ -217,6 +274,70 @@ class Pieces {
     }
 }
 
+/** A way between two places on different floors, and where it leaves the first, once that is known. */
+interface Crossing {
+    from: Stand;
+    to: Stand;
+    kind: NavLink['kind'];
+    leaves?: Vec3 | undefined;
+}
+
+/*
+ * The ways between floors, all put in at the end. Each is marked on the Map where it leaves its floor's
+ * own ground, a flight's end, not at the waypoint it leads to: that can be far over the next floor's
+ * (ROUTES-03). It comes out on the other floor's own ground too, at a place of its own there, and goes on
+ * from it, so that floor's line starts at the flight.
+ */
+class Crossings {
+    private readonly ways: Crossing[] = [];
+    constructor(private readonly parts: Pick<Parts, 'ground' | 'graphs' | 'isDrawnOn'>) {}
+
+    /** `before`: where someone was last on the floor's own ground, for a way that starts on none. */
+    add(
+        from: Stand,
+        to: Stand,
+        kind: NavLink['kind'],
+        before: () => Vec3 | undefined = () => undefined,
+    ): void {
+        const leaves = this.lastOwn(from.at, kind === 'lift' ? from : { ...to, place: from.place });
+        this.ways.push({ from, to, kind, leaves: leaves ?? before() });
+    }
+
+    /** The last place on the way to a stand that is on the ground the stand's floor draws. */
+    lastOwn(from: Vec3, { at, place }: Stand): Vec3 | undefined {
+        const { ground, isDrawnOn } = this.parts;
+        return ground.lastOn(from, at, tile => isDrawnOn(tile, place.layer));
+    }
+
+    /*
+     * At a flight's top she is shown on the upper floor before she is on its ground: a way back down from
+     * there has the mark the flight has already. One with none near it is no way to leave the floor by.
+     */
+    private marked({ from, to, leaves }: Crossing): Vec3 | undefined {
+        if (leaves) return leaves;
+        const [x, y, z] = from.at;
+        const far = (at: Vec3) => Math.hypot(at[0] - x, at[1] - y, at[2] - z);
+        return this.ways
+            .filter(w => w.from.place.layer === from.place.layer)
+            .filter(w => w.to.place.layer === to.place.layer)
+            .flatMap(w => (w.leaves && far(w.leaves) <= FLIGHT ? [w.leaves] : []))
+            .sort((a, b) => far(a) - far(b))[0];
+    }
+
+    link(): void {
+        const { graphs } = this.parts;
+        for (const way of this.ways) {
+            const { from, to, kind } = way;
+            const leaves = this.marked(way);
+            if (!leaves) continue;
+            const out = kind === 'walk' ? this.lastOwn(to.at, { ...from, place: to.place }) : null;
+            const landing = graphs.add(to.place.layer, { floor: heightOf(to.at), loops: [] });
+            graphs.link(from.place, landing, point(flat(leaves)), kind, flat(out ?? to.at));
+            graphs.link(landing, to.place, point(flat(to.at)));
+        }
+    }
+}
+
 type Reach = Readonly<Record<'min' | 'max', number>>;
 
 interface Parts {
@@ -224,12 +345,15 @@ interface Parts {
     graphs: Graphs;
     /** the layers someone on a room's ground at a height is shown on, its own first */
     layersOf: (room: number, y: number, reach?: Reach) => readonly string[];
+    /** whether a layer draws a tile as its own ground */
+    isDrawnOn: (tile: FloorTile, layer: string) => boolean;
+    crossings: Crossings;
 }
 
 /* All the ground, each piece joined to the waypoints it sees. Ground that sees none is an area
  * too: left out, someone on it would be taken for standing on the floor above or below. */
 function joinGround(stands: readonly Stand[], parts: Parts): Pieces {
-    const { ground, graphs, layersOf } = parts;
+    const { ground, graphs, layersOf, crossings } = parts;
     const pieces = new Pieces(parts);
     const isOpen = openBetween(ground);
     const across = Float64Array.from(stands, ({ at }) => at[0]);
@@ -241,7 +365,14 @@ function joinGround(stands: readonly Stand[], parts: Parts): Pieces {
             const { piece, made } = pieces.add(tile, layer, key);
             if (!made) continue;
             piece.isJoined = reached.length > 0;
-            for (const { at, place } of reached) {
+            for (const stand of reached) {
+                const { at, place } = stand;
+                if (place.layer !== layer) {
+                    const here = { at: tile.middle, place: piece.place };
+                    crossings.add(here, stand, 'walk');
+                    crossings.add(stand, here, 'walk');
+                    continue;
+                }
                 graphs.link(piece.place, place, point(flat(at)));
                 graphs.link(place, piece.place, point(flat(at)));
             }
@@ -258,16 +389,27 @@ const edgesOf = ({ vertices }: FloorTile) =>
     });
 
 /* Joins areas side by side across the edges they share, a joined one passing that on. */
-function joinNeighbours(pieces: Pieces, { ground, graphs }: Parts): void {
+function joinNeighbours(pieces: Pieces, { ground, graphs, isDrawnOn, crossings }: Parts): void {
     const joined = new Set<string>();
     const seesWaypoint = new Set([...pieces.of.values()].flat().filter(p => p.isJoined));
     const beside = new Map<Piece, Set<Piece>>();
-    const join = (from: Piece, to: Piece, edge: readonly [XZ, XZ]) => {
+    const join = (
+        [from, tile]: readonly [Piece, FloorTile],
+        [to, next]: readonly [Piece, FloorTile],
+        edge: readonly [XZ, XZ],
+    ) => {
         const pair = [from, to].map(({ place }) => `${place.layer}:${place.area}`).join(' ');
         if (from === to || joined.has(pair) || (seesWaypoint.has(from) && seesWaypoint.has(to)))
             return;
         joined.add(pair);
-        graphs.link(from.place, to.place, edge);
+        if (from.place.layer === to.place.layer || isDrawnOn(tile, from.place.layer))
+            graphs.link(from.place, to.place, edge);
+        else
+            crossings.add(
+                { at: tile.middle, place: from.place },
+                { at: next.middle, place: to.place },
+                'walk',
+            );
         beside.set(from, (beside.get(from) ?? new Set()).add(to));
     };
     const first = new Map<string, FloorTile>();
@@ -281,8 +423,8 @@ function joinNeighbours(pieces: Pieces, { ground, graphs }: Parts): void {
                 continue;
             for (const here of own)
                 for (const there of pieces.of.get(next) ?? []) {
-                    join(here, there, edgeXZ(a, b));
-                    join(there, here, edgeXZ(a, b));
+                    join([here, tile], [there, next], edgeXZ(a, b));
+                    join([there, next], [here, tile], edgeXZ(a, b));
                 }
         }
     const reached = new Set([...beside.keys()].filter(piece => piece.isJoined));
@@ -298,7 +440,11 @@ const joinedOf = (pieces: Pieces, tile: FloorTile) =>
 /* Every pin gets a small area of its own on its layer, at its own height, so the app can't take it
  * for one on a floor above or below: joined to the ground under it, or beside it (on a shelf, a
  * wall, in the air). With neither, the area stands alone and no route leads there. */
-function joinPins(pins: readonly NavPin[], pieces: Pieces, { ground, graphs }: Parts): void {
+function joinPins(
+    pins: readonly NavPin[],
+    pieces: Pieces,
+    { ground, graphs, crossings }: Parts,
+): void {
     for (const { layer, at: pin } of pins) {
         const [x, z] = flat(pin);
         const [w, e, n, s] = [x - PIN_HALF, x + PIN_HALF, z - PIN_HALF, z + PIN_HALF];
@@ -310,7 +456,8 @@ function joinPins(pins: readonly NavPin[], pieces: Pieces, { ground, graphs }: P
         const onLayer = beside.filter(({ place }) => place.layer === layer);
         for (const { place } of onLayer.length > 0 ? onLayer : beside) {
             graphs.link(place, own, opening);
-            graphs.link(own, place, opening);
+            if (place.layer === layer) graphs.link(own, place, opening);
+            else crossings.add({ at: pin, place: own }, { at: found.at, place }, 'walk');
         }
     }
 }
@@ -323,9 +470,11 @@ export function stageNavs(
     pins: readonly NavPin[],
 ): Map<string, NavGraph> {
     const graphs = new Graphs(layers);
+    const ownLayers = (room: number, y: number) =>
+        layers.filter(l => l.rooms.includes(room) && (!l.storey || isInStorey(l.storey, y)));
     const layersOf = (room: number, y: number, reach: Reach = { min: y, max: y }): string[] => {
         const listing = layers.filter(l => l.rooms.includes(room));
-        const own = listing.filter(({ storey }) => !storey || isInStorey(storey, y));
+        const own = ownLayers(room, y);
         /* wherever she is on it: at the top of a flight her eyes are on the floor it leads to */
         const seen = listing.filter(
             l =>
@@ -337,12 +486,16 @@ export function stageNavs(
         );
         return [...own, ...seen].map(l => l.id);
     };
-    const parts: Parts = { ground, graphs, layersOf };
+    const isDrawnOn = ({ room, middle }: FloorTile, layer: string) =>
+        ownLayers(room, middle[1]).some(l => l.id === layer);
+    const crossings = new Crossings({ ground, graphs, isDrawnOn });
+    const parts: Parts = { ground, graphs, layersOf, isDrawnOn, crossings };
     const stands = standAll(waypoints, parts);
-    linkWaypoints(waypoints, stands, graphs);
+    linkWaypoints(waypoints, stands, parts);
     const pieces = joinGround(stands, parts);
     joinNeighbours(pieces, parts);
     joinPins(pins, pieces, parts);
+    crossings.link();
     return new Map(
         [...graphs.byLayer].map(([id, graph]) => [id, { schemaVersion: 1, ...graph } as const]),
     );

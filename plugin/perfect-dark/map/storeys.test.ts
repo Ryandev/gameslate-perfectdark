@@ -92,7 +92,7 @@ describe('floorsByStorey', () => {
         expect(bgi.clusters).toBe(today.clusters);
     });
 
-    it('HEIGHTS-06: keeps the id of a floor on the storey with most of it, for the notes put there', () => {
+    it('HEIGHTS-06: keeps the id of a floor only on the storey with nearly all of it, for the notes put there', () => {
         /* the lowest storey far under the rest: today's floors are it, the topmost and the three between */
         const deep = tower.map((tiles, room) => (room < 4 ? [floor(room * 400, 0, -1000)] : tiles));
         const { bgi, today } = cut(deep);
@@ -103,6 +103,28 @@ describe('floorsByStorey', () => {
         expect([slugs[0], slugs.at(-1)]).toEqual([top?.slug, lowest?.slug]);
         expect(slugs).not.toContain(between?.slug);
         expect(new Set(slugs).size).toBe(slugs.length);
+    });
+
+    it('HEIGHTS-06: gives no storey the id of a floor it has only four fifths of', () => {
+        /* four rooms at each height, and as today's floors one of eight and one of twelve */
+        const { bgi, ground, today } = cut(tower);
+        const rooms = (from: number, below: number) =>
+            tower.map((_, room) => room).slice(from, below);
+        const [first, second] = today.clusters;
+        if (!first || !second) throw new Error('the tower has two floors today');
+        const parted = {
+            ...today,
+            clusters: [
+                { ...first, slug: 'upper', rooms: rooms(15, 20) },
+                { ...second, slug: 'lower', rooms: rooms(0, 15) },
+            ],
+        };
+        const slugs = floorsByStorey('tst', parted, ground).map(c => c.slug);
+        expect(bgi.clusters).toHaveLength(STOREYS.length);
+        expect(slugs).toHaveLength(STOREYS.length);
+        /* the top storey has four of upper's five rooms: most of it, and not nearly all */
+        expect(slugs).not.toContain('upper');
+        expect(slugs).not.toContain('lower');
     });
 
     it('HEIGHTS-06: shows Joanna on the storey she stands on, and on a stair the one it leads to at its top', () => {
