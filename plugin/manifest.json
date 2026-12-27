@@ -2,7 +2,7 @@
   "id": "perfect-dark",
   "name": "Perfect Dark",
   "author": "Ryandev",
-  "version": "0.5.14",
+  "version": "0.5.15",
   "sdkApi": 5,
   "minSdk": "0.36.0",
   "games": [
