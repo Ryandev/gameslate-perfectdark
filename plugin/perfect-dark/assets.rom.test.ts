@@ -495,6 +495,18 @@ function isPlain({ pixels, width }: Image, x: number, y: number): boolean {
     return [0, 1, 2].every(part => pixels[o + part] === [38, 41, 54][part]);
 }
 
+const isPainted = ({ pixels, width }: Image, x: number, y: number): boolean =>
+    pixels[(y * width + x) * 4 + 3] === 255;
+
+/** Whether anything is painted within some pixels of one. */
+function isPaintedNear(picture: Image, x: number, y: number, by: number): boolean {
+    for (let row = Math.max(0, y - by); row <= y + by; row++)
+        for (let column = Math.max(0, x - by); column <= x + by; column++)
+            if (Math.hypot(column - x, row - y) <= by && isPainted(picture, column, row))
+                return true;
+    return false;
+}
+
 /** How far a place is from a floor tile, by its corners' plane or its sides. */
 function farFrom({ vertices, plane }: FloorTile, [x, y, z]: readonly number[]): number {
     const at = [x ?? 0, y ?? 0, z ?? 0] as const;
@@ -649,6 +661,55 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
             }
         }
         /* a slow synchronous test, not a budget: every picture drawn and looked over */
+    }, 600_000);
+
+    it('DRAWN-04: has painted ground under Joanna wherever the game’s characters walk, and under or beside every pin', () => {
+        const { manifest, models, pictureOf } = extracted();
+        const file = (name: string) => unzipRare(models.get(name) ?? new Uint8Array());
+        const unpainted: string[] = [];
+        const farOff: string[] = [];
+        let [walked, plain] = [0, 0];
+        for (const bg of new Set(STAGES.map(s => s.bg))) {
+            const pictures = new Map(
+                Array.from({ length: PICTURE_PARTS }, (_, part) => part)
+                    .flatMap(part => pictureOf(`map-picture.${bg}.${part}`))
+                    .map(picture => [picture.id, picture]),
+            );
+            const ground = groundOf(models, bg);
+            for (const { locId, padCode } of STAGES.filter(s => s.bg === bg)) {
+                const layers = manifest.locations[locId]?.map?.layers ?? [];
+                /* the picture of a floor, and the pixel of it a place is on */
+                const spotOn = (id: string, [x, y, z]: readonly [number, number, number]) => {
+                    const layer = layers.find(l => l.id === id);
+                    const picture = pictures.get(id);
+                    if (!layer || !picture) throw new Error(`${id}: no floor or picture`);
+                    const { u, v } = worldToMapPoint(layer, { x, y, z, headingDeg: 0 });
+                    return [picture, Math.floor(u * 2), Math.floor(v * 2)] as const;
+                };
+                for (const { at } of readWaypoints(file(`bgdata/bg_${padCode}_padsZ`))) {
+                    const floor = ground.underPad(at);
+                    if (!floor) continue;
+                    const spot = spotOn(shownOn(layers, at, floor), at);
+                    walked++;
+                    if (!isPainted(...spot)) unpainted.push(`${locId} ${at.join()}`);
+                    else if (isPlain(...spot)) plain++;
+                }
+                for (const { id, landmarks } of layers)
+                    for (const { id: pin, kind, world } of landmarks) {
+                        if (kind === 'calibration') continue;
+                        /* what hangs on a wall or lies off the ground is no farther from it than
+                         * its own pin is wide */
+                        const [picture, x, y] = spotOn(id, world);
+                        if (!isPaintedNear(picture, x, y, 16)) farOff.push(`${id} ${pin}`);
+                    }
+            }
+        }
+        expect(walked).toBeGreaterThan(1000);
+        expect(unpainted).toEqual([]);
+        expect(farOff).toEqual([]);
+        /* lifts' floors, which are objects, and what the game has black */
+        expect(plain / walked).toBeLessThan(0.02);
+        /* a slow synchronous test, not a budget: every picture drawn */
     }, 600_000);
 
     it("HEIGHTS-01: has ground at Joanna's height wherever the game's characters walk, on the floor they'd be on", () => {

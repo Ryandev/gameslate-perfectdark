@@ -12,3 +12,7 @@ The picture under the core's Render and Hybrid views, built on the player's PC f
   hole in the ground. _(the same)_
 - **DRAWN-03** A build of the maps makes every outline first, then the pictures, a few floors at a time, and
   every mission on the same level gets them. _(the same)_
+- **DRAWN-04** Joanna stands on painted ground wherever the game's own characters walk, on every floor of
+  every mission. So does every pin, but for one whose thing hangs on a wall or lies off the ground: that
+  one is no farther from the paint than a pin is wide. _(the lead session's brief for the maintainer,
+  2026-12-27)_
