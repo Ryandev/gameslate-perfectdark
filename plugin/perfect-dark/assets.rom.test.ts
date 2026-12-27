@@ -707,7 +707,7 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
         expect(walked).toBeGreaterThan(1000);
         expect(unpainted).toEqual([]);
         expect(farOff).toEqual([]);
-        /* lifts' floors, which are objects, and what the game has black */
+        /* spots no room paints, and what the game has black: the Institute's grid floor */
         expect(plain / walked).toBeLessThan(0.02);
         /* a slow synchronous test, not a budget: every picture drawn */
     }, 600_000);
