@@ -283,7 +283,10 @@ function buildStage(
         ground,
         readWaypoints(padFile),
         map.layers.flatMap(({ id, landmarks }) =>
-            landmarks.map(({ world }) => ({ layer: id, at: world })),
+            /* a calibration point is the middle of a room, on every floor that lists it: no place to go */
+            landmarks
+                .filter(l => l.kind !== 'calibration')
+                .map(({ world }) => ({ layer: id, at: world })),
         ),
     );
     const location = {

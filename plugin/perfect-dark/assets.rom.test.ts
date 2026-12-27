@@ -490,6 +490,31 @@ describe.skipIf(!haveRom)('routes', () => {
         });
     }, 120_000);
 
+    it("ROUTES-03: leads from no floor to another's calibration point, which is no place to go", () => {
+        const { manifest, navs } = extracted();
+        const led: string[] = [];
+        let points = 0;
+        for (const { locId } of STAGES) {
+            const layers = manifest.locations[locId]?.map?.layers ?? [];
+            for (const layer of layers)
+                for (const { id, kind, world } of layer.landmarks) {
+                    if (kind !== 'calibration') continue;
+                    points++;
+                    /* the small square a pin's area is, round the point */
+                    const isRound = (loop: readonly number[]) =>
+                        loop.length === 8 &&
+                        loop.every((n, i) => Math.abs(Math.abs(n - world[i % 2 ? 2 : 0]) - 15) < 1);
+                    const areas = navs[layer.id]?.areas ?? [];
+                    for (const from of layers)
+                        for (const { toLayer, to } of navs[from.id]?.links ?? [])
+                            if (toLayer === layer.id && areas[to]?.loops.some(isRound))
+                                led.push(`${from.id} to ${layer.id} ${id}`);
+                }
+        }
+        expect(points).toBeGreaterThan(100);
+        expect([...new Set(led)]).toEqual([]);
+    }, 120_000);
+
     it('ROUTES-03: marks every way to another floor on ground of the floor it leaves', () => {
         const { manifest, navs, models } = extracted();
         const off: string[] = [];
