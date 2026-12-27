@@ -9,14 +9,16 @@ import {
     type TextureRom,
 } from '../../pictures/textures.js';
 import type { Ground } from '../../nav/ground.js';
+import { walkedGround } from '../../nav/walked.js';
 import type { Background } from '../background.js';
+import type { Waypoint } from '../level-files.js';
 import { PAGE_HEIGHT, PAGE_WIDTH } from '../drawing.js';
 import { readRooms } from '../rooms.js';
 import { surfaceOf } from '../surface.js';
 import { paint, type Drawn } from './brush.js';
 import { floorOf, REACH, type Floor, type Tiles } from './floor.js';
 import { finish, gainOf, lightOf } from './light.js';
-import { cropTo, type Page } from './page.js';
+import { cropTo, type Crop, type Page } from './page.js';
 import { TextureSizes } from './texture-sizes.js';
 
 /** What a background's pictures are made of: all of its floors and rooms, read once. */
@@ -42,19 +44,25 @@ export function pageOf({ transform: { scale, tx, ty } }: Background, size: numbe
     };
 }
 
-function tilesOf(bgi: Background, ground: Ground): Tiles {
+function tilesOf({ bgi, ground, waypoints }: LevelGround): Tiles {
     const { tiles } = surfaceOf(bgi.clusters, bgi.outlines, ground);
+    const walked = walkedGround(ground, waypoints);
     return bgi.clusters.map((_, i) =>
-        tiles.flatMap(({ tile, floor }) => (floor === i ? [tile] : [])),
+        tiles.flatMap(({ tile, floor }) =>
+            floor === i ? [{ ...tile, isRoof: !walked.has(tile) }] : [],
+        ),
     );
 }
 
+/** A level's floors, its ground, and the waypoints of every mission on it. */
+interface LevelGround {
+    bgi: Background;
+    ground: Ground;
+    waypoints: readonly Waypoint[];
+}
+
 /** Reads a level for its pictures. `rooms`: the file its rooms are drawn from. */
-export function readLevel(
-    { bgi, ground }: { bgi: Background; ground: Ground },
-    rooms: Uint8Array,
-    rom: TextureRom,
-): PaintedLevel {
+export function readLevel(level: LevelGround, rooms: Uint8Array, rom: TextureRom): PaintedLevel {
     const textures = new Map<number, TextureSizes>();
     const textureOf = (id: number): TextureSizes => {
         const known = textures.get(id) ?? new TextureSizes(decodeTexture(packedTexture(rom, id)));
@@ -73,7 +81,7 @@ export function readLevel(
                 surface: { ...surface, corners: Float64Array.from(corners) },
                 texture: textureOf(surface.texture),
             });
-    return { bgi, tiles: tilesOf(bgi, ground), drawn: [...solid, ...seenThrough] };
+    return { bgi: level.bgi, tiles: tilesOf(level), drawn: [...solid, ...seenThrough] };
 }
 
 /** Paints every room onto some floors of a level, before the light is evened out. */
@@ -96,19 +104,25 @@ export interface Picture {
     pixels: Uint8Array;
 }
 
-/** The picture of one floor of a level, by its place among them, upper first. */
-export function floorPicture(level: PaintedLevel, floor: number, gain: number): Picture {
-    const { width, height, ...frame } = pageOf(level.bgi, PICTURE_SCALE);
-    const { tiles } = level;
+/** One floor of a level, by its place among them, upper first, as the rooms paint it. */
+export function paintedFloor(level: PaintedLevel, floor: number): { crop: Crop; shown: Floor } {
+    const page = pageOf(level.bgi, PICTURE_SCALE);
     /* worked on no larger than its ground: a level often fills a fifth of its page */
-    const shownTiles = tiles.slice(floor).flat();
+    const shownTiles = level.tiles.slice(floor).flat();
     const crop = cropTo(
-        { width, height, ...frame },
+        page,
         shownTiles.flatMap(({ vertices }) => vertices),
         REACH,
     );
-    const shown = floorOf(crop, tiles, floor);
+    const shown = floorOf(crop, level.tiles, floor);
     paintRooms(level, crop, [shown]);
+    return { crop, shown };
+}
+
+/** The picture of one floor of a level. */
+export function floorPicture(level: PaintedLevel, floor: number, gain: number): Picture {
+    const { width, height } = pageOf(level.bgi, PICTURE_SCALE);
+    const { crop, shown } = paintedFloor(level, floor);
     finish(crop, shown, gain);
     const pixels = new Uint8Array(width * height * 4);
     for (let row = 0; row < crop.height; row++)

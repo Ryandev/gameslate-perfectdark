@@ -32,8 +32,13 @@ export interface Floor {
     readonly pixels: Uint8Array;
 }
 
+/** A piece of a floor's ground. */
+export interface GroundTile extends Pick<FloorTile, 'room' | 'vertices'> {
+    /** nobody walks there: a roof, that hides no ground of its floor somebody does walk */
+    isRoof?: boolean;
+}
 /** The map's floors, upper first, each with the tiles that are its own. */
-export type Tiles = ReadonlyArray<ReadonlyArray<Pick<FloorTile, 'room' | 'vertices'>>>;
+export type Tiles = ReadonlyArray<ReadonlyArray<GroundTile>>;
 
 /** What to add to a pixel's number for the one on its left, right, upper and lower side. */
 export const sidesOf = ({ width }: Page): readonly number[] => [-1, 1, -width, width];
@@ -45,7 +50,10 @@ function edge(of: Float32Array, width: number, value: number): void {
     for (let i = width; i < of.length; i += width) of[i] = of[i - 1] = value;
 }
 
-/** The highest ground of a floor and of those under it, which show where it has none of its own. */
+/**
+ * The highest ground of a floor, a roof only where nobody walks under it, and of the floors under it,
+ * which show where it has none of its own.
+ */
 export function floorOf(page: Page, floors: Tiles, shown: number): Floor {
     const size = page.width * page.height;
     const ground = new Float32Array(size).fill(NaN);
@@ -53,8 +61,15 @@ export function floorOf(page: Page, floors: Tiles, shown: number): Floor {
     const rooms = new Uint16Array(size);
     const cells = new Int32Array(size);
     let count = 0;
+    /* the pixels with ground of the floor in hand that somebody walks, by its number, from 1 */
+    const walked = new Uint8Array(size);
     floors.slice(shown).forEach((tiles, depth) => {
-        for (const { room, vertices } of tiles) {
+        const roofs = tiles.filter(tile => tile.isRoof);
+        const own = depth + 1;
+        for (const { room, vertices, isRoof = false } of [
+            ...tiles.filter(tile => !tile.isRoof),
+            ...roofs,
+        ]) {
             const [a, ...rest] = vertices.map(v => spotOf(page, v));
             rest.forEach((c, q) => {
                 const b = rest[q - 1];
@@ -67,11 +82,12 @@ export function floorOf(page: Page, floors: Tiles, shown: number): Floor {
                         const y =
                             a.y + up * (second + n * bySecond) + along * (third + n * byThird);
                         const was = ground[i] ?? 0;
-                        if (y <= was) continue;
+                        if (y <= was || (isRoof && walked[i] === own)) continue;
                         if (was !== was) cells[count++] = i;
                         ground[i] = y;
                         under[i] = depth;
                         rooms[i] = room;
+                        if (!isRoof) walked[i] = own;
                     }
                 });
             });

@@ -65,6 +65,26 @@ describe('a map floor seen from straight above', () => {
             for (const z of [149, 150, 151]) expect(at(floor, x, z)).toEqual([0, 0, 0, 0]);
     });
 
+    it('DRAWN-04: paints the room somebody walks, not the roof over it, and the roof where nobody does', () => {
+        const roof = { room: 8, vertices: square([100, 100, 300, 200], 300), isRoof: true };
+        const walked = { room: ROOM, vertices: square(BOX, 0) };
+        for (const tiles of [
+            [roof, walked],
+            [walked, roof],
+        ]) {
+            const floor = floorOf(PAGE, [tiles], 0);
+            draw(floor, faces(GREEN, square([100, 100, 300, 200], 300)), 8);
+            draw(floor, faces(RED, square(BOX, 0)));
+            expect(red(floor, 150, 150)).toBeGreaterThan(100);
+            expect(at(floor, 150, 150)[1]).toBe(0);
+            expect(at(floor, 250, 150)[1]).toBeGreaterThan(100);
+        }
+        /* a balcony is walked too: seen from above it's what shows */
+        const both = floorOf(PAGE, [[walked, { ...roof, isRoof: false }]], 0);
+        draw(both, faces(GREEN, square([100, 100, 300, 200], 300)), 8);
+        expect(at(both, 150, 150)[1]).toBeGreaterThan(100);
+    });
+
     it('DRAWN-02: cuts away what is over head height, and a ceiling by its back', () => {
         const floor = oneFloor();
         draw(floor, faces(RED, square(BOX, 0)));

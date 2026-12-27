@@ -9,7 +9,13 @@ import { STAGES, type Stage } from './data/stages.js';
 import { extractBackground, type Background } from './map/background.js';
 import { withoutCeilings } from './map/ceilings.js';
 import { layerDrawings, type LayerDrawing } from './map/drawing.js';
-import { readPads, readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
+import {
+    readPads,
+    readTiles,
+    readWalkTiles,
+    readWaypoints,
+    type Waypoint,
+} from './map/level-files.js';
 import { layerId, stageMap } from './map/location.js';
 import { floorPicture, gainOfLevel, readLevel, type PaintedLevel } from './map/painted/pictures.js';
 import { floorsByStorey } from './map/storeys.js';
@@ -74,6 +80,8 @@ class SharedBackground {
         readonly ground: Ground,
         /** the file its rooms are drawn from */
         private readonly rooms: () => Uint8Array,
+        /** every mission's on it: where one's characters don't walk another's do */
+        private readonly waypoints: () => Waypoint[],
     ) {}
     get drawings(): LayerDrawing[] {
         return (this.drawn ??= layerDrawings(this.bgi, this.ground));
@@ -81,7 +89,12 @@ class SharedBackground {
     /** The picture of one of its floors, by its place among them, upper first. */
     picture(floor: number, rom: TextureRom) {
         if (!this.painted) {
-            const level = readLevel(this, this.rooms(), rom);
+            const { bgi, ground } = this;
+            const level = readLevel(
+                { bgi, ground, waypoints: this.waypoints() },
+                this.rooms(),
+                rom,
+            );
             this.painted = { level, gain: gainOfLevel(level) };
         }
         return floorPicture(this.painted.level, floor, this.painted.gain);
@@ -126,11 +139,16 @@ function buildPictures(
     });
 }
 
-function shareBackground(bg: string, tiles: Uint8Array, rooms: () => Uint8Array): SharedBackground {
+function shareBackground(
+    bg: string,
+    tiles: Uint8Array,
+    rooms: () => Uint8Array,
+    waypoints: () => Waypoint[],
+): SharedBackground {
     const traced = extractBackground(bg, readTiles(tiles));
     const ground = new Ground(withoutCeilings(readWalkTiles(tiles), rooms));
     const bgi = { ...traced, clusters: floorsByStorey(bg, traced, ground) };
-    return new SharedBackground(bgi, ground, rooms);
+    return new SharedBackground(bgi, ground, rooms, waypoints);
 }
 
 /** One extractor per run: it keeps the ROM's file table, and the banks and backgrounds it read. */
@@ -215,6 +233,10 @@ export function perfectDarkExtractor(): AssetExtractor {
                     stage.bg,
                     unpacked(`bgdata/bg_${stage.bg}_tilesZ`),
                     () => stored(`bgdata/bg_${stage.bg}.seg`),
+                    () =>
+                        sharing(stage.bg).flatMap(({ padCode }) =>
+                            readWaypoints(unpacked(`bgdata/bg_${padCode}_padsZ`)),
+                        ),
                 );
                 backgrounds.set(stage.bg, background);
             }

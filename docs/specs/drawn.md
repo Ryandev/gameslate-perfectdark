@@ -14,5 +14,7 @@ The picture under the core's Render and Hybrid views, built on the player's PC f
   every mission on the same level gets them. _(the same)_
 - **DRAWN-04** Joanna stands on painted ground wherever the game's own characters walk, on every floor of
   every mission. So does every pin, but for one whose thing hangs on a wall or lies off the ground: that
-  one is no farther from the paint than a pin is wide. _(the lead session's brief for the maintainer,
+  one is no farther from the paint than a pin is wide. The ground painted is the ground they stand on, to
+  within head height; other ground of the same floor hides it only where the characters walk that too (a
+  gallery, a stair). A roof nobody walks on hides no room. _(the lead session's brief for the maintainer,
   2026-12-27)_

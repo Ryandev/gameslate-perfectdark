@@ -231,6 +231,8 @@ describe('perfectDarkExtractor', () => {
         if (!tiles) throw new Error('the made-up level has no tiles');
         level.set('bgdata/bg_sho_tilesZ', tiles);
         level.set('bgdata/bg_sho.seg', backgroundFile([{ faces: [] }], zipRare));
+        const pads = level.get('bgdata/bg_ame_padsZ') ?? new Uint8Array();
+        for (const code of ['sho', 'stat']) level.set(`bgdata/bg_${code}_padsZ`, pads);
         const input = [file('pd.z64', romWithMadeUpText('NPDE.1', level))];
         const ex = perfectDarkExtractor();
         const pictures = [0, 1].map(n => ex.buildAsset(`map-picture.sho.${n}`, input));
@@ -279,6 +281,7 @@ describe('perfectDarkExtractor', () => {
             },
         }));
         level.set('bgdata/bg_ame.seg', backgroundFile([{ faces }], zipRare));
+        level.set('bgdata/bg_ark_padsZ', level.get('bgdata/bg_ame_padsZ') ?? new Uint8Array());
         const romOf = (release: Release) => {
             const small = romWithMadeUpText(release, level);
             const bytes = new Uint8Array(0x2000000);

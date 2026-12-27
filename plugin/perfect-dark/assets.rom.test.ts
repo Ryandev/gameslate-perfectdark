@@ -25,14 +25,19 @@ import { PD_SOLO_STAGE_IDS, PD_WEAPON_IDS } from './ids.js';
 import pack from './pack.js';
 import { gapAt, way } from './nav/find-way.js';
 import { Ground, isOver, type FloorTile } from './nav/ground.js';
-import { readWalkTiles, readWaypoints } from './map/level-files.js';
+import { walkedGround } from './nav/walked.js';
+import { extractBackground } from './map/background.js';
+import { readTiles, readWalkTiles, readWaypoints } from './map/level-files.js';
+import { HEAD } from './map/painted/brush.js';
+import { paintedFloor, readLevel } from './map/painted/pictures.js';
+import { floorsByStorey } from './map/storeys.js';
 import { withoutCeilings } from './map/ceilings.js';
 import { STAGES } from './data/stages.js';
 import { ENEMY_MODELS, NAMED_ACTORS, PERSON_MODELS } from './pictures/character-models.js';
 import { ITEM_MODELS, poseOf } from './pictures/item-models.js';
 import { modelParts, readModelFaces } from './pictures/model.js';
 import { GUN_TABLE } from './gun-table.js';
-import { readFileTable, readLangBank, unzipRare } from './rom-files.js';
+import { PD_ROMS, readFileTable, readLangBank, unzipRare } from './rom-files.js';
 import { readRom } from '../rom.js';
 
 /*
@@ -117,6 +122,21 @@ function extracted(): Extracted {
         pictureOf,
     };
     return cache;
+}
+
+/** The ROM as the painter reads its textures. */
+function textureRom() {
+    if (romPath === undefined) throw new Error('N64_ROMS is not set');
+    const bytes = new Uint8Array(fs.readFileSync(romPath));
+    const input = {
+        name: ROM_NAME,
+        size: bytes.length,
+        read: (o: number, n: number) => bytes.subarray(o, o + n),
+    };
+    const rom = readRom(input);
+    const layout = PD_ROMS.get(rom.buildId);
+    if (!layout) throw new Error(`${ROM_NAME} is not one the pack reads`);
+    return { bytes: rom.bytes, layout };
 }
 
 const tilesOf = (files: ReadonlyMap<string, Uint8Array>, bg: string) =>
@@ -754,6 +774,83 @@ describe.skipIf(!haveRom)('the shaded floors', () => {
         expect(plain / walked).toBeLessThan(0.02);
         /* a slow synchronous test, not a budget: every picture drawn */
     }, 600_000);
+
+    it('DRAWN-04: paints the ground the characters stand on, or other ground they walk over it, never a roof', () => {
+        const { manifest, models } = extracted();
+        const packed = (name: string) => models.get(name) ?? new Uint8Array();
+        const file = (name: string) => unzipRare(packed(name));
+        const roofs: string[] = [];
+        const astray: string[] = [];
+        for (const bg of new Set(STAGES.map(s => s.bg))) {
+            const stages = STAGES.filter(s => s.bg === bg);
+            const ground = groundOf(models, bg);
+            const traced = extractBackground(bg, readTiles(file(`bgdata/bg_${bg}_tilesZ`)));
+            const bgi = { ...traced, clusters: floorsByStorey(bg, traced, ground) };
+            const waypoints = stages.map(s => readWaypoints(file(`bgdata/bg_${s.padCode}_padsZ`)));
+            const walked = walkedGround(ground, waypoints.flat());
+            const level = readLevel(
+                { bgi, ground, waypoints: waypoints.flat() },
+                packed(`bgdata/bg_${bg}.seg`),
+                textureRom(),
+            );
+            for (const floor of bgi.clusters.keys()) {
+                const { crop, shown } = paintedFloor(level, floor);
+                stages.forEach(({ locId }, s) => {
+                    const layers = manifest.locations[locId]?.map?.layers ?? [];
+                    const layer = layers[floor];
+                    if (!layer) throw new Error(`${locId} has no floor ${floor}`);
+                    /* how far what is painted at a place is over the height given, and the ground it is of */
+                    const paintedAt = ([x, , z]: readonly [number, number, number], y: number) => {
+                        const { u, v } = worldToMapPoint(layer, { x, y, z, headingDeg: 0 });
+                        const i =
+                            (Math.floor(v * 2) - crop.y) * crop.width + Math.floor(u * 2) - crop.x;
+                        const top = shown.ground[i] ?? NaN;
+                        const height = shown.painted[i] ?? -Infinity;
+                        return {
+                            over: (height === -Infinity ? top : height) - y,
+                            /* a pixel is some units across: its ground can end beside the place */
+                            isWalked: [-15, 0, 15].some(dx =>
+                                [-15, 0, 15].some(dz => {
+                                    const under = ground.under([x + dx, top, z + dz], 30, 30);
+                                    return under !== null && walked.has(under.tile);
+                                }),
+                            ),
+                        };
+                    };
+                    let [places, hidden] = [0, 0];
+                    for (const { at } of waypoints[s] ?? []) {
+                        const under = ground.underPad(at);
+                        if (!under || shownOn(layers, at, under) !== layer.id) continue;
+                        places++;
+                        const { over, isWalked } = paintedAt(at, under.height);
+                        if (Math.abs(over) <= HEAD) continue;
+                        hidden++;
+                        if (!isWalked || over < 0) roofs.push(`${layer.id} ${at.join()}`);
+                    }
+                    /* a floor a quarter of which lies under itself is cut in two (HEIGHTS-06) */
+                    expect(hidden / Math.max(1, places), layer.id).toBeLessThanOrEqual(0.25);
+                    for (const { id, kind, world } of layer.landmarks) {
+                        if (kind === 'calibration') continue;
+                        const at = [world[0], world[1], world[2]] as const;
+                        const under = ground.under([at[0], at[1] + 50, at[2]], 0, 10_000);
+                        if (!under) continue;
+                        const { over, isWalked } = paintedAt(at, under.height);
+                        if (over < -HEAD || (over > HEAD && !isWalked))
+                            astray.push(`${layer.id} ${id}`);
+                    }
+                });
+            }
+        }
+        expect(roofs).toEqual([]);
+        /* a pickup over a gap down to the foot of dataDyne's tower, in two missions, and the Villa's objective on a
+         * roof no waypoint leads to, over a room they walk */
+        expect(astray.sort()).toEqual([
+            'defection-ame-s3 pickup_467',
+            'mbr-ame-s3 pickup_440',
+            'villa-eld-l2 pin_obj_1',
+        ]);
+        /* a slow synchronous test, not a budget: every floor painted */
+    }, 900_000);
 
     it("HEIGHTS-01: has ground at Joanna's height wherever the game's characters walk, on the floor they'd be on", () => {
         const { manifest, models, heights } = extracted();
