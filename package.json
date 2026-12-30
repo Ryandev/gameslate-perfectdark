@@ -1,6 +1,6 @@
 {
   "name": "mabelguide-perfectdark",
-  "version": "0.5.15",
+  "version": "0.5.16",
   "private": true,
   "description": "Mabel plugin for Perfect Dark: read live from the PC port, with objective text built from the player's own ROM.",
   "type": "module",
