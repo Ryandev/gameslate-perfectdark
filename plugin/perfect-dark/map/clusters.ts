@@ -1,5 +1,5 @@
 /* Groups a background's rooms into vertical floor layers, one schematic drawing per layer. */
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import { at, CHICAGO_BG, type RoomOutline } from './geometry.js';
 
 export interface Cluster {

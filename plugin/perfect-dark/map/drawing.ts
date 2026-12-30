@@ -3,7 +3,7 @@
  * relative to the player (the core's MAP-65 to MAP-92); a floor above is only an outline. An app or
  * a device that can't shade draws the floor's rooms bright over the others, ghosted.
  */
-import { encodeHeights, type FloorplanDrawingOutput, type FloorplanLayer } from '@gameslate/sdk';
+import { encodeHeights, type FloorplanDrawingOutput, type FloorplanLayer } from '@mabelguide/sdk';
 import { num, pyRound, pyStr } from '../../py.js';
 import type { Cluster } from './clusters.js';
 import type { Background } from './background.js';

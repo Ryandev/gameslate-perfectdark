@@ -1,5 +1,5 @@
-import { Bytes } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { Bytes } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 
 /*
  * A synthetic PC-port process for tests: `size` bytes of little-endian memory at `base`, with the

@@ -4,10 +4,11 @@ description: Reviews a plugin diff for fallbacks that fail the expected-absent t
 tools: Read, Bash, Grep, Glob
 ---
 
-You review a GameSlate plugin diff for **fail-loud** violations. Read `.claude/rules/fail-loud.md`
+You review a Mabel plugin diff for **fail-loud** violations. Read `.claude/rules/fail-loud.md`
 first; every finding cites it.
 
 Look for:
+
 - **Unknown shown as 0 or false**: a counter the plugin doesn't read (or can't yet) emitted as
   `0`, a collectible not read reported as "not collected", a mission as not done. Leave it out
   of state (or mark it untracked) and say so in the README's Limitations.
@@ -33,9 +34,9 @@ surrounding code for context.
 Return a markdown list, most severe first. Each finding:
 
 - **file:line**: what is wrong (one sentence)
-  - *Why it matters*: the concrete failure (inputs → wrong result)
-  - *Fix*: the smallest change that fixes it
-  - *Severity*: high | medium | low · *Confidence*: high | medium | low
+    - _Why it matters_: the concrete failure (inputs → wrong result)
+    - _Fix_: the smallest change that fixes it
+    - _Severity_: high | medium | low · _Confidence_: high | medium | low
 
 High means it must be fixed before a release. Report only findings you verified by reading the
 code. If you find nothing in your lens, say "No findings" and list what you checked. Don't fix

@@ -1,4 +1,4 @@
-import { selectMapLayer, type MapLayer } from '@gameslate/sdk';
+import { selectMapLayer, type MapLayer } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { STAGES } from '../data/stages.js';
 import { stageNavs } from '../nav/graph.js';

@@ -4,9 +4,10 @@ description: Reviews a plugin diff for type-safety holes - any, as-casts, unvali
 tools: Read, Bash, Grep, Glob
 ---
 
-You review **type safety** in a GameSlate plugin repo. Read `.claude/rules/typescript.md` first.
+You review **type safety** in a Mabel plugin repo. Read `.claude/rules/typescript.md` first.
 
 Look for:
+
 - `any`, `as` casts (other than `as const`) outside tests, `!` non-null assertions hiding real
   absence.
 - Data crossing a boundary (the player's files in asset code, JSON a tool reads, `.env.local`)
@@ -27,9 +28,9 @@ surrounding code for context.
 Return a markdown list, most severe first. Each finding:
 
 - **file:line**: what is wrong (one sentence)
-  - *Why it matters*: the concrete failure (inputs → wrong result)
-  - *Fix*: the smallest change that fixes it
-  - *Severity*: high | medium | low · *Confidence*: high | medium | low
+    - _Why it matters_: the concrete failure (inputs → wrong result)
+    - _Fix_: the smallest change that fixes it
+    - _Severity_: high | medium | low · _Confidence_: high | medium | low
 
 High means it must be fixed before a release. Report only findings you verified by reading the
 code. If you find nothing in your lens, say "No findings" and list what you checked. Don't fix

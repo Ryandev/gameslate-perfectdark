@@ -1,4 +1,4 @@
-import { navGraphProblems } from '@gameslate/sdk';
+import { navGraphProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readWalkTiles, type Vec3, type Waypoint } from '../map/level-files.js';
 import {

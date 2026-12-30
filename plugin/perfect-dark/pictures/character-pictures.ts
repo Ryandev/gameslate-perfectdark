@@ -1,4 +1,4 @@
-import { actorLabelToSlug, type AssetOutput } from '@gameslate/sdk';
+import { actorLabelToSlug, type AssetOutput } from '@mabelguide/sdk';
 import {
     ENEMY_MODELS,
     NAMED_ACTORS,

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GameManifestSchema, getActiveObjectivesForDifficulty } from '@gameslate/sdk';
+import { GameManifestSchema, getActiveObjectivesForDifficulty } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';
 import { numberObjectives } from './objective-numbers.js';

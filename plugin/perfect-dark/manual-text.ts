@@ -1,4 +1,4 @@
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 
 /*
  * The Ref page's manual text for Perfect Dark (the 2000 Nintendo 64 release the PC port is built

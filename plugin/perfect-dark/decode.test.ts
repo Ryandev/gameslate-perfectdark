@@ -1,4 +1,4 @@
-import { evaluate } from '@gameslate/sdk';
+import { evaluate } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';
 import pack from './pack.js';

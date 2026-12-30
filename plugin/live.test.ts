@@ -7,14 +7,14 @@ import {
     progressCountProblems,
     spoilerProblems,
     type GameState,
-} from '@gameslate/sdk';
-import { buildPlugin } from '@gameslate/sdk/build';
+} from '@mabelguide/sdk';
+import { buildPlugin } from '@mabelguide/sdk/build';
 import {
     inspectPlugin,
     loadQuickJs,
     readPluginManifest,
     type InspectedPlugin,
-} from '@gameslate/sdk/host';
+} from '@mabelguide/sdk/host';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fakePdProcess } from './perfect-dark/fake-pd.js';
 import { PD_COMMAND_BYTES, PD_STRUCT_OFFSETS_514BF7A as O } from './perfect-dark/offsets.js';

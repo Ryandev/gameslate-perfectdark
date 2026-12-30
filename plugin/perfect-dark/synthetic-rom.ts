@@ -1,4 +1,4 @@
-import { append } from '@gameslate/sdk';
+import { append } from '@mabelguide/sdk';
 import { deflateRawSync } from 'node:zlib';
 
 /*

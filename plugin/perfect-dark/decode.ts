@@ -1,4 +1,4 @@
-import type { GamePhase, GameState, ObjectiveStatus, Position3D } from '@gameslate/sdk';
+import type { GamePhase, GameState, ObjectiveStatus, Position3D } from '@mabelguide/sdk';
 import { classifyPdChrs, type PdRawChr } from './actors.js';
 import { ammoCounters, type PdRawAmmo } from './ammo.js';
 import { PD_ALL_STAGE_FLAGS } from './data/stage-flags.js';

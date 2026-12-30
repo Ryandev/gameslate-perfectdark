@@ -1,7 +1,7 @@
 /*! Derived from the Perfect Dark decompilation's tools/extract and tools/assetmgr/mklang
  * (https://github.com/fgsfdsfgs/perfect_dark, MIT, Copyright (c) 2022 Ryan Dwyer) */
 import { inflateRaw } from '../inflate.js';
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 import type { Rom } from '../rom.js';
 
 /*

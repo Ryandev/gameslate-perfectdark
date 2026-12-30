@@ -1,4 +1,4 @@
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
 import { readInventoryList } from './inventory-list.js';

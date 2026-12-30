@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readCounterView } from '@gameslate/sdk';
+import { readCounterView } from '@mabelguide/sdk';
 import { ammoCount, ammoCounters, PD_AMMO_COUNTERS, type PdRawAmmo } from './ammo.js';
 import { PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
 import { decodePerfectDarkSnapshot, type PerfectDarkRawSnapshot } from './decode.js';

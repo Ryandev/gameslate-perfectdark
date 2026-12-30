@@ -30,7 +30,7 @@ describe("Perfect Dark's theme", () => {
     });
 
     /* SKIN-02 */
-    /* text on what it sits on, as the app draws it: gameslate-n64's n64-theme.test.ts pairs */
+    /* text on what it sits on, as the app draws it: mabelguide-n64's n64-theme.test.ts pairs */
     it.each([
         ['ink', 'appBg'],
         ['ink', 'surface'],

@@ -1,5 +1,5 @@
 /*
- * Copied from gameslate-n64 (plugin/inflate.ts, MIT, same author).
+ * Copied from mabelguide-n64 (plugin/inflate.ts, MIT, same author).
  * Raw DEFLATE (RFC 1951), as GoldenEye's zlib_inflate unpacks its 0x1172-headed files: stored,
  * fixed and dynamic Huffman blocks. The sandbox has no zlib, so it's written out here, in the
  * shape of zlib's own reference decoder (puff.c): canonical codes decoded a bit at a time.

@@ -1,5 +1,5 @@
-import type { InputFile } from '@gameslate/sdk';
-import { decodeHeights, isValidAssetOutput } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
+import { decodeHeights, isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { toBigEndian } from '../rom.js';
 import { classifyPdChrs } from './actors.js';

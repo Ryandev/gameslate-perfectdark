@@ -18,7 +18,7 @@ attach** (fail loud). Never "try the nearest offsets".
 
 - A native PC game is pinned by its **ELF/PE build id**.
 - An emulated game is pinned by its image's **header id and its sha1**, both taken from
-  `gameslate drive sha1 <image>`, which prints them as the core reads them. The game's README
+  `mabel drive sha1 <image>`, which prints them as the core reads them. The game's README
   names the full sha1 on a line saying where it came from, with the date
   (`plugin/pin-provenance.test.ts` checks the line). What the id is and what the sha1 covers
   differ per console (the table).
@@ -60,7 +60,7 @@ build's symbol map.
 - **Target hashes are not a build.** A decomp whose target checksums match the player's image only
   says which image it aims at. Until a recorded build matches, its symbols and probed offsets are
   leads, confirmed as on the route below. Say "target hashes match", never "byte-identical",
-  unless the build was recorded. Why: the gameslate-ps1 v0.3.1 review (2026-12-14) found
+  unless the build was recorded. Why: the mabelguide-ps1 v0.3.1 review (2026-12-14) found
   offsets shipped on a decomp's matching target hashes that no build or run backed.
 
 ## The route without a usable decomp: addresses found from runs
@@ -81,7 +81,7 @@ allows:
   Why: on 2026-12-07 Bomberman Hero's README said no decomp covered it while
   Bomberhackers/bmhero decompiles the US ROM; `docs/plan-4of5.md`'s decomp column read "?"
   (unchecked) and the TAS route went ahead without the search.
-- **Find** each address with `gameslate drive find <snapshot dir>` over the run's snapshots
+- **Find** each address with `mabel drive find <snapshot dir>` over the run's snapshots
   (`--values` for a number the screen shows, `--changes` for one that changes at known frames),
   with cheat-code and other leads (below) as a starting point when they exist.
 - **Confirm** each address in at least three snapshots where the screen (`screen.png`) shows
@@ -102,7 +102,7 @@ a TAS replay plays the whole game deterministically, so every value can be watch
 screen across hundreds of frames.
 
 **Decided (the maintainer, 2026-12-08): poke and watch.** Reading an address beside the screen is
-not the strongest evidence: write a value there in the emulator (`gameslate drive … --poke`,
+not the strongest evidence: write a value there in the emulator (`mabel drive … --poke`,
 `docs/emulator-driving.md`, "Poke and watch") and check the screen changes to match. A poke whose
 effect the screen shows counts as screen evidence: it is the "change" in the three-snapshot
 confirmation, and is stronger than reading alone. A poke the screen doesn't reflect proves nothing
@@ -121,7 +121,7 @@ already stale.
 ### Leads from cheat codes
 
 GameShark and Action Replay lists name RAM addresses directly, for nearly every N64 game in the
-cutoff. Use them as the first place to look on the route above: `gameslate drive codes
+cutoff. Use them as the first place to look on the route above: `mabel drive codes
 <snapshot dir> <cheats.txt>` reads each value a list names across a snapshot series
 (`docs/emulator-driving.md`, "Leads from cheat codes"). The console's row says which lists it reads.
 
@@ -163,11 +163,11 @@ The emulator is only the container: the core finds the console's RAM by the game
 (`packages/sources/src/platforms/<id>/`), and the plugin reads guest addresses. A row says what
 stands in for each step above on that console.
 
-| Console | Header id | The sha1 covers | Decomp: compare, probe for | TAS replay | Attract | Cheat lists | Evidence names |
-|---|---|---|---|---|---|---|---|
-| N64 | the ROM header's code and version (`CZLE.2`) | the whole ROM, big-endian (`.z64`) bytes; must match the movie's | the decomp's ROM md5 with the player's; MIPS o32 | BizHawk or RetroArch, on the movie's ROM | `drive attract` (BizHawk or RetroArch) | N64 GameShark, Action Replay | the TASVideos id and frame numbers |
-| PS1 | `<SERIAL>.<boot EXE crc32>` (`SLUS-01040.130240e8`) | the disc image's data track | the build's boot EXE with the disc's; MIPS little-endian (`mipsel`) | BizHawk, on a BIOS dumped from the maintainer's own console, where TASVideos has a movie for the build | `drive attract` (RetroArch, pcsx_rearmed's HLE BIOS), where there's no movie | PS1 GameShark | a replay: the TASVideos id and frame numbers; an attract run: its snapshot folders |
-| Super Nintendo (draft) | `SNES-<title>.<checksum>.v<version>`, from the cartridge's own header (`SNES-THE-LEGEND-OF-ZELDA.AF0D.v0`) | the whole cartridge, a copier's 512 bytes left out | a disassembly's addresses, for the same cartridge's sha1; there is nothing to compile a probe from | none run yet | not used yet | SNES Game Genie, Action Replay | the recipe file and its snapshot folders |
+| Console                | Header id                                                                                                  | The sha1 covers                                                  | Decomp: compare, probe for                                                                         | TAS replay                                                                                             | Attract                                                                      | Cheat lists                    | Evidence names                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
+| N64                    | the ROM header's code and version (`CZLE.2`)                                                               | the whole ROM, big-endian (`.z64`) bytes; must match the movie's | the decomp's ROM md5 with the player's; MIPS o32                                                   | BizHawk or RetroArch, on the movie's ROM                                                               | `drive attract` (BizHawk or RetroArch)                                       | N64 GameShark, Action Replay   | the TASVideos id and frame numbers                                                 |
+| PS1                    | `<SERIAL>.<boot EXE crc32>` (`SLUS-01040.130240e8`)                                                        | the disc image's data track                                      | the build's boot EXE with the disc's; MIPS little-endian (`mipsel`)                                | BizHawk, on a BIOS dumped from the maintainer's own console, where TASVideos has a movie for the build | `drive attract` (RetroArch, pcsx_rearmed's HLE BIOS), where there's no movie | PS1 GameShark                  | a replay: the TASVideos id and frame numbers; an attract run: its snapshot folders |
+| Super Nintendo (draft) | `SNES-<title>.<checksum>.v<version>`, from the cartridge's own header (`SNES-THE-LEGEND-OF-ZELDA.AF0D.v0`) | the whole cartridge, a copier's 512 bytes left out               | a disassembly's addresses, for the same cartridge's sha1; there is nothing to compile a probe from | none run yet                                                                                           | not used yet                                                                 | SNES Game Genie, Action Replay | the recipe file and its snapshot folders                                           |
 
 ### N64
 
@@ -175,12 +175,12 @@ Guest addresses are `0x80…` KSEG0, big-endian, 32-bit pointers
 (`packages/sources/src/platforms/n64/n64.ts`).
 
 - The decomp route compares the md5 of the decomp's output with the player's ROM; the probe
-  compiles the decomp's headers for MIPS o32 (gameslate-shipofharkinian's
+  compiles the decomp's headers for MIPS o32 (mabelguide-shipofharkinian's
   `tools/probes/probe-oot-n64.c`).
 - Without a decomp, the TAS replay is the run, and the ROM's sha1 must match the one the movie was
   made on. Poke-and-watch and boot recipes apply on it.
 - **libdragon games** (homebrew, jam games): the `offsetof` probe needs `-mabi=o64
-  -march=vr4300`, `-include ktls.h` and `-I<libdragon>/…/newlib_overrides`. Browser emulators
+-march=vr4300`, `-include ktls.h` and `-I<libdragon>/…/newlib_overrides`. Browser emulators
   fail on them (2026-12-13): n64js breaks on libdragon's XKPHYS cart reads, and libdragon's
   IPL3 hangs old mupen cores (N64Wasm).
 
@@ -330,7 +330,7 @@ PE image (`packages/sources/src/platforms/xbox360/`), read in Xenia Canary under
 
 ### Super Nintendo
 
-*Draft (2026-12-29), waiting on the maintainer.*
+_Draft (2026-12-29), waiting on the maintainer._
 
 Guest addresses are work RAM's, `0x7E0000` to `0x7FFFFF`, little-endian
 (`packages/sources/src/platforms/snes/`), read in Snes9x.
@@ -389,7 +389,7 @@ pinned to an address: `memory.mono.find()` (sdk 0.29.0) finds classes and fields
 - **A destroyed Unity object stays in memory** with its last values. Check `m_CachedPtr`
   (`UnityEngine.Object`) is not 0 before believing it.
 - **Where an object stands** is in Unity's own memory, not in a field: `readUnityPlaces(memory,
-  found.native, objects)` (sdk 0.34.0) takes the addresses of components, a poll's in one call. Leave out
+found.native, objects)` (sdk 0.34.0) takes the addresses of components, a poll's in one call. Leave out
   a `destroyed` one. For an `unread` one call `memory.refreshMappings()` (a new room may be in memory
   mapped since) and keep its last place no longer than a poll or two. It says
   `refused` for a Unity version the core has no layout for: say so in the README.
@@ -401,7 +401,7 @@ pinned to an address: `memory.mono.find()` (sdk 0.29.0) finds classes and fields
   screen": an object behind another, off the camera or drawn with a clear picture says `on` too.
 - **A static of a per-thread kind, a constant and a struct are refused**, and a class still being set
   up is waited for: Mono writes a static's final offset only then.
-- Lists of objects read as `` List`1 `` in `mscorlib` (`_items`, `_size`); read their items with
+- Lists of objects read as ``List`1`` in `mscorlib` (`_items`, `_size`); read their items with
   `memory.readMany()`, one call for a thousand.
 
 ### Leads from LiveSplit (closed-source builds)
@@ -420,7 +420,7 @@ and store versions.
   it survive patches. The pattern must match exactly once; the core refuses otherwise.
 - **Never copy script code.** Most autosplitter repos have no licence. Addresses and byte
   patterns are facts about the game; the scripts are someone else's code.
-- **They cover what timing needs**, not what GameSlate needs: expect level and state, rarely
+- **They cover what timing needs**, not what Mabel needs: expect level and state, rarely
   position, inventory or collectibles. Those still need their own research.
 - **Anti-cheat still rules it out.** An autosplitter existing for a VAC or EAC game (Black Mesa,
   Halo MCC, Left 4 Dead) doesn't make reading it acceptable here.
@@ -433,12 +433,13 @@ and store versions.
 - **A failed read drops the whole sample; it is never a 0.** What is absent by design (a null pointer,
   a field this build has no offset for) is never read. A failure in an attempt the frame check throws
   away doesn't count against the next one. Why: until 2026-12-25 one failed read in Zelda unticked a
-  switch or lost Link for a sample (gameslate-shipofharkinian's `plugin/zelda/sample.ts`).
+  switch or lost Link for a sample (mabelguide-shipofharkinian's `plugin/zelda/sample.ts`).
 
 ## ptrace
 
 ChimeraOS uses `ptrace_scope=1`, so only an ancestor may read a process. That's why games launch
-through `gameslate run -- <game>`. Consequences:
+through `mabel run -- <game>`. Consequences:
+
 - Plugin changes reach a running game only after it is relaunched through the wrapper.
 - Never read memory of anti-cheat-protected processes (Black Mesa/VAC, Halo MCC/EAC). Use their
   cooperative interfaces (console, mods) or skip the game.

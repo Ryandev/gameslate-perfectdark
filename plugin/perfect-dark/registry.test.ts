@@ -10,7 +10,7 @@ import {
     type Catalogue,
     type GameState,
     variantShuffling,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { PD_WEAPON_IDS } from './ids.js';
 import { PD_OBJECTIVE_TEXT } from './data/objective-text.js';

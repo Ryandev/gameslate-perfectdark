@@ -2,7 +2,7 @@
  * For tests (never bundled): whether the walk graphs lead from one place to another, and through
  * what. The app has its own planner; this only follows the links.
  */
-import type { NavGraph } from '@gameslate/sdk';
+import type { NavGraph } from '@mabelguide/sdk';
 import type { Vec3 } from '../map/level-files.js';
 import { isOver } from './ground.js';
 

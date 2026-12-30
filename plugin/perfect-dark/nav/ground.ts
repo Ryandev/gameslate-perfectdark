@@ -2,7 +2,7 @@
  * A background's ground and walls, asked one question: can someone walk straight from here to
  * there? Doors are the setup file's, not the background's, so a shut door is no wall here.
  */
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import type { Vec3, Vertex, WalkTile } from '../map/level-files.js';
 
 type Extent = ReturnType<typeof extent>;

@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { requireLocalEnv } from '../local-env.mjs';
 import { objectiveLabel, perfectDarkExtractor } from '../../plugin/perfect-dark/assets.js';
 import { PD_OBJECTIVE_TEXT } from '../../plugin/perfect-dark/data/objective-text.js';

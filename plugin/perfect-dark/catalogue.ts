@@ -1,4 +1,4 @@
-import type { CatalogueItem, ReferenceSection } from '@gameslate/sdk';
+import type { CatalogueItem, ReferenceSection } from '@mabelguide/sdk';
 import { ITEM_MODELS } from './pictures/item-models.js';
 
 export const GADGETS: CatalogueItem[] = [

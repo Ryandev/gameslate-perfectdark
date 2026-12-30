@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { unzipRare } from '../rom-files.js';
 import { guard } from './guard.js';
 import { readModel, type Face, type Placement, type Rotation, type TextureRef } from './model.js';

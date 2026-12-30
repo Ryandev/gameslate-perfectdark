@@ -1,5 +1,5 @@
 /* Pins of the weapons, ammo, shields and gadgets a stage's setup file puts down. */
-import type { Condition, MapLandmark } from '@gameslate/sdk';
+import type { Condition, MapLandmark } from '@mabelguide/sdk';
 import { PD_AMMO_TYPES } from '../ammo.js';
 import { PD_ITEMS } from '../catalogue.js';
 import { PD_DIFFICULTY_IDS, itemIdIn } from '../ids.js';

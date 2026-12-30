@@ -1,4 +1,4 @@
-import type { EnemyActor } from '@gameslate/sdk';
+import type { EnemyActor } from '@mabelguide/sdk';
 
 /*
  * An enemy's health and a boss's mark, from what the game counts per character: the damage taken

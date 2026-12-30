@@ -1,4 +1,4 @@
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { PD_COMMAND_BYTES, PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';
 
 /* The running stage's props list (`g_StageSetup.props`): its objects, characters and objectives. */

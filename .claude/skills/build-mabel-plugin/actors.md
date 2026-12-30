@@ -16,133 +16,133 @@ Read before you read the game's actor list, or put enemies or people on a map or
   rows (a boss's parts, a recoloured kind with other numbers): key by name, keep only the facts
   every row of the name agrees on, and never pick a row. Leave out a drop the game names nowhere
   (a heart, gold) and a `chance` the game works out at each kill from the player's luck: an
-  invented one is worse than none (gameslate-ps1 `enemies.ts`, SOTN-16).
+  invented one is worse than none (mabelguide-ps1 `enemies.ts`, SOTN-16).
 - **A built picture shows on a card only if the actor's note names it** (`picture`): the map finds the
   token by itself, the card doesn't. Test the notes file the build makes: all 15 Zelda bosses had a
-  picture and no card showed one (gameslate-shipofharkinian, 2026-12-26).
+  picture and no card showed one (mabelguide-shipofharkinian, 2026-12-26).
 - **An actor's picture is its map token too:** the map draws a live dot or an actor pin as
   `actors/<actorLabelToSlug(label)>` when that `purpose: 'actor'` image is built, no contract
   needed. A bestiary that keys its pictures by entry (`enemy-list-001`) draws none on the map:
   file the first entry of each name under the name's key, and let a later entry of the name keep
-  its own id (gameslate-ps1 `sotnEnemyPictureIds`, SOTN-38). A token is 28 px, so a tall, thin
+  its own id (mabelguide-ps1 `sotnEnemyPictureIds`, SOTN-38). A token is 28 px, so a tall, thin
   bestiary page reads small: show the maintainer a before and after first.
 - **Actor tokens from a game's own models** (OoT's `zelda/tools/token.ts` in
-  gameslate-shipofharkinian, The Wind Waker's `wind-waker/tools/token.ts` in gameslate-gamecube):
+  mabelguide-shipofharkinian, The Wind Waker's `wind-waker/tools/token.ts` in mabelguide-gamecube):
   an image asset with `purpose: 'actor'` and the id the app makes from the pin's label
-  (import `actorLabelToSlug` from `@gameslate/sdk`; never copy the app's code into a plugin: it is
+  (import `actorLabelToSlug` from `@mabelguide/sdk`; never copy the app's code into a plugin: it is
   GPL). Draw the bind pose, framed to the model's bounds, lit as
   the game lights an actor, and read the light from the game's code, not by eye:
-  - TWW's actor palette is Pale's first six bytes (`mActor_C0`, `mActor_K0`), not a background
-    model's. Its toon materials look up a ramp texture by the lit colour (GX_TG_SRTG from
-    GX_TG_COLOR0): that stage's map is no surface's texture, so never pick it as the main one
-    (the whole model came out white), and a token reads the ramp's lit end. TEV colour 3's alpha
-    names the point light's stage (`setLightTevColorType_sub`): cut it and those after when no
-    point light reaches the actor (left in, K1 washed every enemy yellow).
-  - Map only what the decomp's actor code loads: many TWW actor files are unmatched stubs (every
-    Korok, most of Windfall), so their model can't be read off the code. Leave out an actor drawn
-    in parts (a separate head, arms, mask or armour; a boss whose head and hands are one kind), a
-    label for several looks, and a model whose colour an animation sets (white or magenta alone).
-    Look at a contact sheet of every candidate on the PC before choosing.
-  - A disc's archive names keep their own case (`res/Object/Bk.arc` for the code's "Bk", `AM.arc`):
-    match them case-insensitively.
-  - A checklist entry's picture (sdk 0.5.14's `icon`) can be the same renderer with `purpose:
-    'icon'` and the entry's id (The Wind Waker's gallery figurines, `figurine-<n>`). When code
-    loads a model by resource id (`dComIfG_getObjectIDRes`), read the name from the decomp's
-    generated resource headers (`assets/<build>/res/Object/<arc>.h`, the `dRes_ID_` enum): the
-    ids aren't in file order. Read every picture in a contact sheet at full size and at 32 px. The
-    tokens' shoulders-up framing crops a figure whose prop stands over its head (a staff, a pot)
-    to the prop alone: frame those whole, by name, pinned in a test (`TWW_FIGURINES_FRAMED_WHOLE`).
-    Trimming the bounds by drawn area didn't help: a staff's head and a puppet's strings cover
-    real area. Leave out by name what reads neither way (a puppet under its strings).
-  - A Ref entry for a person (a manual's Characters) takes the same renderer through `icon`, one
-    asset per person, offered only where the archive has the person's object (as a map only where
-    it has the scene). Take the object from the decomp's actor for that person, then draw every
-    candidate and look: the first guesses go wrong. An object can list another model's skeleton
-    first (2 Ship's `object_osn` draws the Deku Mask before the Happy Mask Salesman), name no
-    texture "Eye" (Gorman's eyes took the first texture), or put the head's shading in segment 9,
-    which a renderer drawing it as a mouth paints black (Ingo); name the skeleton, animation and
-    segment textures from the actor's `Draw` (`gSPSegment(0x08, …)`), and let a named file the
-    archive lacks fail the asset. Pick the form the text allows: Pamela's father as a Gibdo would
-    tell what his entry keeps back. Leave out lights with no model (Navi, Tatl), people drawn as
-    part of a scene, and anyone whose only model tells a twist (Kafei as the child his curse made
-    him). An object with no animation of its own is posed by another object's (next bullet), as
-    its bind pose reads as garbled. Test who has
-    no picture by hand-written ids, so an emptied table fails, and build every portrait from the
-    real archives through the extractor in a gated test. Keep a pictured row's summary to one
-    short line (80 characters): the picture is centred on its row, and a three-line summary
-    leaves the title above it; and test that no summary repeats three words of its title in a
-    row ("Ganondorf, the Gerudo king" over "The Gerudo king, a man …"). Run
-    `plugin/live.test.ts` before committing a new asset kind: it builds every listed asset from
-    the fixture archive in the sandbox, which a portrait that threw on a missing object failed
-    (gameslate-shipofharkinian 0.8.11, OOT-23, MM-21).
-  - The same goes for every map token, not only the pictured people: an actor table ported from
-    a guess ("object_gm" for Gorman) points at an object that holds no model, or at one shared
-    with a prop or another actor whose skeleton is listed first (2 Ship's Deku Mask, the Goron
-    Elder's drum, the monkey's rope, Odolwa's moths, the Gibdo before the ReDead), or at a
-    neighbour's object (the Deku Princess's for a sleeping scrub). Take each actor's object from
-    its overlay's ActorProfile and its skeleton and animation from its `SkelAnime_Init`, name the
-    skeleton wherever the object holds several, draw a pictured person's token from the
-    picture's own entry (one source), and look at a contact sheet of every token. Hold it with
-    gated tests that every token draws pixels, that no object with several skeletons goes
-    unnamed, and that a person's token draws the picture's pixels; the last two fail on a table
-    that guesses (gameslate-shipofharkinian#2, 2026-12-23). Compare each token's object with the
-    actor's `ActorProfile`, and the profile's id with the live actor's; one actor can play several
-    people, so name by its params.
-    A colour the code sets (Zelda, 2026-12-23): read the material's colour combiner before using
-    it, and the enum before indexing a colour table. The environment colour carries from limb to
-    limb, so sweep for unnamed colours limb by limb, with a test that doesn't share the drawing
-    code's blind spot.
-    Four more ways a token goes wrong, which that sweep's skeleton test couldn't see (#3, #4):
-    - *The animation lives in another object*, so the model stands in a folded bind pose: the
-      Kokiri's and the Cucco Lady's are in `object_os_anime`, Medigoron's in `object_gm`, and
-      actors built on Link's code (Dark Link, Kafei, Kamaro) use Link's, a second format (one
-      row of root position and limb rotations a frame, in a file the animation names). Test that
-      no skeleton is posed by nothing.
-    - *An object with no skeleton draws every display list in it at once*: broken states, wing
-      frames, a neighbour's landmine. Name the lists the actor's `Draw` calls, and test that an
-      object holding several names them.
-    - *The token is filed under a name no pin asks for*, so it is built and never shown (the
-      Gerudo Thief's, after its label was corrected). Test that every token's file name is some
-      label's `actorLabelToSlug`.
-    - *The eyes are guessed by name order*, so "EyeClosed" comes before "EyeOpen", and an object
-      two actors share gives both the first one's (the White Wolfos had the grey one's). Name the
-      texture the actor's `Draw` puts in segment 8.
-  - A 2D game with talking scenes has a better source than any sprite: the dialogue box's own
-    portrait, one flat page per speaker. Find it from the scene code's portrait opcode (sotn-decomp's
-    `CSOP_LOAD_PORTRAIT`, which uploads a 48 x 72 8-bit page, and `CSOP_SET_PORTRAIT`, which names
-    the speaker's colour table from the stage's `cluts[]`); the decomp's asset config gives each
-    page's offset in its stage file (`config/assets.us.yaml`, `rawgfx gfx_portrait_*`). Take the
-    colours from the stage's own palette definition (the overlay header's `cluts`, a bulk copy
-    into `g_Clut`), not the asset config's preview palette, which some pages lack and others share
-    with a sprite (ST0's Richter page names the palette of Dracula's sprites). Fail on a colour
-    index the definition never writes, and on one past 128 in a table that starts half way along
-    a video-memory row: its upper half isn't the next run of `g_Clut`. Where the decomp names no
-    speaker's table, draw each page in both and look: the wrong one flecks the face with stray
-    colours; then pin a hash of each picture looked at in the disc test, so a later swap fails
-    (gameslate-ps1 SOTN-46, 2026-12-22). Name the icon on the person's Ref entry itself, so its
-    `revealWhen` keeps the face back with the name.
-  - A creature whose own model the code doesn't name (an unmatched actor file) or doesn't read
-    alone may have a whole, posed model elsewhere in the game: The Wind Waker's Nintendo Gallery
-    figurines are one file each. Draw its token from that, framed as the figurine's own picture,
-    and say so in the README; a label for one kind takes one of its kind's (a Korok), a label for
-    two people only a figurine of both. Keep every label drawn or in a left-out table with why,
-    and test that the two cover the pack's labels (`TWW_TOKENS_NOT_DRAWN`). A REL's string table
-    names the archives an unmatched actor loads (scan `RELS.arc` and `rels/*.rel` for the
-    NUL-terminated name): evidence of the archive, not of which model in it.
-  - A part of a map with neither model nor collision may be another stage, not an actor's work
-    (Outset's hilltop is the Fairy Woods, `A_mori`): check the room's actors and its distant
-    (LOD) model before writing that an actor draws it.
-  - Time a batch of renders in the asset sandbox (`AssetSandbox` from `@gameslate/sdk/host`, on
-    the PC), not in vitest: QuickJS ran 134 figurines in 179 s against V8's 6 s. An asset gets 600 s
-    (`ASSET_LIMITS.callMs`; read the constant, not a doc), so a batch that long is legal, but split
-    a slow one (an asset a hall) so a Build shows progress and one failure costs little. For a
-    look on the PC, bundle a scratch script with esbuild into one `.mjs` and run it with the
-    deployed node (`~/.local/share/gameslate/node/bin/node`), no `node_modules` copied; gate each
-    batch inside its own ssh command (`pgrep -f "gamescope --backend headless|dolphin-emu" &&
-    exit`), as a check only printed let an 11 s render run beside another agent's headless game
-    (2026-12-16). A gated test's
-    "lit" floor that suits creatures fails a subject dark in the game itself (Ganondorf's robes):
-    name those few with a lower floor rather than lowering it for all.
+    - TWW's actor palette is Pale's first six bytes (`mActor_C0`, `mActor_K0`), not a background
+      model's. Its toon materials look up a ramp texture by the lit colour (GX_TG_SRTG from
+      GX_TG_COLOR0): that stage's map is no surface's texture, so never pick it as the main one
+      (the whole model came out white), and a token reads the ramp's lit end. TEV colour 3's alpha
+      names the point light's stage (`setLightTevColorType_sub`): cut it and those after when no
+      point light reaches the actor (left in, K1 washed every enemy yellow).
+    - Map only what the decomp's actor code loads: many TWW actor files are unmatched stubs (every
+      Korok, most of Windfall), so their model can't be read off the code. Leave out an actor drawn
+      in parts (a separate head, arms, mask or armour; a boss whose head and hands are one kind), a
+      label for several looks, and a model whose colour an animation sets (white or magenta alone).
+      Look at a contact sheet of every candidate on the PC before choosing.
+    - A disc's archive names keep their own case (`res/Object/Bk.arc` for the code's "Bk", `AM.arc`):
+      match them case-insensitively.
+    - A checklist entry's picture (sdk 0.5.14's `icon`) can be the same renderer with `purpose:
+'icon'` and the entry's id (The Wind Waker's gallery figurines, `figurine-<n>`). When code
+      loads a model by resource id (`dComIfG_getObjectIDRes`), read the name from the decomp's
+      generated resource headers (`assets/<build>/res/Object/<arc>.h`, the `dRes_ID_` enum): the
+      ids aren't in file order. Read every picture in a contact sheet at full size and at 32 px. The
+      tokens' shoulders-up framing crops a figure whose prop stands over its head (a staff, a pot)
+      to the prop alone: frame those whole, by name, pinned in a test (`TWW_FIGURINES_FRAMED_WHOLE`).
+      Trimming the bounds by drawn area didn't help: a staff's head and a puppet's strings cover
+      real area. Leave out by name what reads neither way (a puppet under its strings).
+    - A Ref entry for a person (a manual's Characters) takes the same renderer through `icon`, one
+      asset per person, offered only where the archive has the person's object (as a map only where
+      it has the scene). Take the object from the decomp's actor for that person, then draw every
+      candidate and look: the first guesses go wrong. An object can list another model's skeleton
+      first (2 Ship's `object_osn` draws the Deku Mask before the Happy Mask Salesman), name no
+      texture "Eye" (Gorman's eyes took the first texture), or put the head's shading in segment 9,
+      which a renderer drawing it as a mouth paints black (Ingo); name the skeleton, animation and
+      segment textures from the actor's `Draw` (`gSPSegment(0x08, …)`), and let a named file the
+      archive lacks fail the asset. Pick the form the text allows: Pamela's father as a Gibdo would
+      tell what his entry keeps back. Leave out lights with no model (Navi, Tatl), people drawn as
+      part of a scene, and anyone whose only model tells a twist (Kafei as the child his curse made
+      him). An object with no animation of its own is posed by another object's (next bullet), as
+      its bind pose reads as garbled. Test who has
+      no picture by hand-written ids, so an emptied table fails, and build every portrait from the
+      real archives through the extractor in a gated test. Keep a pictured row's summary to one
+      short line (80 characters): the picture is centred on its row, and a three-line summary
+      leaves the title above it; and test that no summary repeats three words of its title in a
+      row ("Ganondorf, the Gerudo king" over "The Gerudo king, a man …"). Run
+      `plugin/live.test.ts` before committing a new asset kind: it builds every listed asset from
+      the fixture archive in the sandbox, which a portrait that threw on a missing object failed
+      (mabelguide-shipofharkinian 0.8.11, OOT-23, MM-21).
+    - The same goes for every map token, not only the pictured people: an actor table ported from
+      a guess ("object_gm" for Gorman) points at an object that holds no model, or at one shared
+      with a prop or another actor whose skeleton is listed first (2 Ship's Deku Mask, the Goron
+      Elder's drum, the monkey's rope, Odolwa's moths, the Gibdo before the ReDead), or at a
+      neighbour's object (the Deku Princess's for a sleeping scrub). Take each actor's object from
+      its overlay's ActorProfile and its skeleton and animation from its `SkelAnime_Init`, name the
+      skeleton wherever the object holds several, draw a pictured person's token from the
+      picture's own entry (one source), and look at a contact sheet of every token. Hold it with
+      gated tests that every token draws pixels, that no object with several skeletons goes
+      unnamed, and that a person's token draws the picture's pixels; the last two fail on a table
+      that guesses (mabelguide-shipofharkinian#2, 2026-12-23). Compare each token's object with the
+      actor's `ActorProfile`, and the profile's id with the live actor's; one actor can play several
+      people, so name by its params.
+      A colour the code sets (Zelda, 2026-12-23): read the material's colour combiner before using
+      it, and the enum before indexing a colour table. The environment colour carries from limb to
+      limb, so sweep for unnamed colours limb by limb, with a test that doesn't share the drawing
+      code's blind spot.
+      Four more ways a token goes wrong, which that sweep's skeleton test couldn't see (#3, #4):
+        - _The animation lives in another object_, so the model stands in a folded bind pose: the
+          Kokiri's and the Cucco Lady's are in `object_os_anime`, Medigoron's in `object_gm`, and
+          actors built on Link's code (Dark Link, Kafei, Kamaro) use Link's, a second format (one
+          row of root position and limb rotations a frame, in a file the animation names). Test that
+          no skeleton is posed by nothing.
+        - _An object with no skeleton draws every display list in it at once_: broken states, wing
+          frames, a neighbour's landmine. Name the lists the actor's `Draw` calls, and test that an
+          object holding several names them.
+        - _The token is filed under a name no pin asks for_, so it is built and never shown (the
+          Gerudo Thief's, after its label was corrected). Test that every token's file name is some
+          label's `actorLabelToSlug`.
+        - _The eyes are guessed by name order_, so "EyeClosed" comes before "EyeOpen", and an object
+          two actors share gives both the first one's (the White Wolfos had the grey one's). Name the
+          texture the actor's `Draw` puts in segment 8.
+    - A 2D game with talking scenes has a better source than any sprite: the dialogue box's own
+      portrait, one flat page per speaker. Find it from the scene code's portrait opcode (sotn-decomp's
+      `CSOP_LOAD_PORTRAIT`, which uploads a 48 x 72 8-bit page, and `CSOP_SET_PORTRAIT`, which names
+      the speaker's colour table from the stage's `cluts[]`); the decomp's asset config gives each
+      page's offset in its stage file (`config/assets.us.yaml`, `rawgfx gfx_portrait_*`). Take the
+      colours from the stage's own palette definition (the overlay header's `cluts`, a bulk copy
+      into `g_Clut`), not the asset config's preview palette, which some pages lack and others share
+      with a sprite (ST0's Richter page names the palette of Dracula's sprites). Fail on a colour
+      index the definition never writes, and on one past 128 in a table that starts half way along
+      a video-memory row: its upper half isn't the next run of `g_Clut`. Where the decomp names no
+      speaker's table, draw each page in both and look: the wrong one flecks the face with stray
+      colours; then pin a hash of each picture looked at in the disc test, so a later swap fails
+      (mabelguide-ps1 SOTN-46, 2026-12-22). Name the icon on the person's Ref entry itself, so its
+      `revealWhen` keeps the face back with the name.
+    - A creature whose own model the code doesn't name (an unmatched actor file) or doesn't read
+      alone may have a whole, posed model elsewhere in the game: The Wind Waker's Nintendo Gallery
+      figurines are one file each. Draw its token from that, framed as the figurine's own picture,
+      and say so in the README; a label for one kind takes one of its kind's (a Korok), a label for
+      two people only a figurine of both. Keep every label drawn or in a left-out table with why,
+      and test that the two cover the pack's labels (`TWW_TOKENS_NOT_DRAWN`). A REL's string table
+      names the archives an unmatched actor loads (scan `RELS.arc` and `rels/*.rel` for the
+      NUL-terminated name): evidence of the archive, not of which model in it.
+    - A part of a map with neither model nor collision may be another stage, not an actor's work
+      (Outset's hilltop is the Fairy Woods, `A_mori`): check the room's actors and its distant
+      (LOD) model before writing that an actor draws it.
+    - Time a batch of renders in the asset sandbox (`AssetSandbox` from `@mabelguide/sdk/host`, on
+      the PC), not in vitest: QuickJS ran 134 figurines in 179 s against V8's 6 s. An asset gets 600 s
+      (`ASSET_LIMITS.callMs`; read the constant, not a doc), so a batch that long is legal, but split
+      a slow one (an asset a hall) so a Build shows progress and one failure costs little. For a
+      look on the PC, bundle a scratch script with esbuild into one `.mjs` and run it with the
+      deployed node (`~/.local/share/mabel/node/bin/node`), no `node_modules` copied; gate each
+      batch inside its own ssh command (`pgrep -f "gamescope --backend headless|dolphin-emu" &&
+exit`), as a check only printed let an 11 s render run beside another agent's headless game
+      (2026-12-16). A gated test's
+      "lit" floor that suits creatures fails a subject dark in the game itself (Ganondorf's robes):
+      name those few with a lower floor rather than lowering it for all.
 
 ## Pitfalls seen in real plugins: Actors, enemies and tokens
 
@@ -150,7 +150,7 @@ Read before you read the game's actor list, or put enemies or people on a map or
   the second eye, and a face left to a default has its eyes shut. Read Draw, OverrideLimbDraw and
   PostLimbDraw to the end: they hide limbs, swap them and add pieces, and a hidden limb still takes
   its place in the flex skeleton's matrix list. Have the archive test list every segment left
-  unnamed and pin every face you guessed (gameslate-shipofharkinian 0.8.15, 2026-12-23).
+  unnamed and pin every face you guessed (mabelguide-shipofharkinian 0.8.15, 2026-12-23).
 - **A decomp's object-type table is the best enemy filter.** Bomberman Hero's `gObjInfo` (a homing
   bomb target, hurts on touch, scores points) told enemies from blocks, switches, pickups and
   spawners where guessing from RAM bytes had failed (2026-12-08: 13 types became 26). Look for the
@@ -247,16 +247,16 @@ Read before you read the game's actor list, or put enemies or people on a map or
   type table's developer tags name families, not "enemy"; a touch-damage byte and a score byte
   each turned out to cover pickups too. Pin what a code path names (the pickup switch's cases,
   checked through its jump table in the ROM), and leave enemies off with the blocker written down
-  rather than guess them from tags or from what hurts (gameslate-n64, 2026-12-07).
+  rather than guess them from tags or from what hurts (mabelguide-n64, 2026-12-07).
 - **Before calling a figure on screen an enemy, check it isn't the player.** A README called a
-  figure beside the player an enemy; it was the player's own model (gameslate-n64, 2026-12-07).
+  figure beside the player an enemy; it was the player's own model (mabelguide-n64, 2026-12-07).
 - **Find the camera to check actors against the screen.** The look-at and eye are the float
   triples a few hundred to a few thousand units above the player across snapshots (Bomberman Hero:
   0x8016E140 and 0x8016E14C). Projecting live objects through them onto `screen.png` makes "is this
   type an enemy" a quick check across a whole TAS. "Moved since placed" (a live object against its
   placement record, a few units' slack for types that spawn offset) is the cheap motion test; a
   type counts as an enemy only when both agree, and bosses (still bodies, moving attacks) stay out
-  (gameslate-n64, 2026-12-07).
+  (mabelguide-n64, 2026-12-07).
 - **Tell an actor's kind by what its own files do, not by its name.** Five ship names share
   `daObj_Ikada_c`, which picks its collision by a params field; the submarines are the kind whose
   collision on the disc carries the exit the decomp sends into the submarine stage
@@ -264,9 +264,9 @@ Read before you read the game's actor list, or put enemies or people on a map or
   through another stage (Outset's fairy fountain, through the Fairy Woods) has no doorway on the
   world map: leave its pin out, name it in the gated disc test and the README's Limitations,
   never pin it at a guessed spot
-  (gameslate-gamecube, 2026-12-16).
+  (mabelguide-gamecube, 2026-12-16).
 - **Where the executable keeps C++ RTTI, the class names tell look-alike objects apart.** Read the
-  most derived one: a first guess from shape was the base class (gameslate-xbox360, 2026-12-23).
+  most derived one: a first guess from shape was the base class (mabelguide-xbox360, 2026-12-23).
 - **Some enemies have a beaten flag of their own:** read the actor's Init, not only the
   room-clear flag (Zelda 0.8.19, 2026-12-23).
 - **Look for the game's own list of characters before using the disc's placements,** and filter it by
@@ -278,29 +278,29 @@ Read before you read the game's actor list, or put enemies or people on a map or
   the one being fought and draws its bar over the others, so send it only
   once the fight is on (the game's own bar, the first hurt, the monster awake). Before marking one,
   check for copies (a bar tells the real Fool's Idol from its decoys), a boss's parts and leftover
-  pieces, and scenes that hide who it is; test each (gameslate-ps1, -ps3, 2026-12-24 and 25).
+  pieces, and scenes that hide who it is; test each (mabelguide-ps1, -ps3, 2026-12-24 and 25).
 - **Every enemy and boss has a tip on its card: how to beat it,** in two or three short sentences
   (`actorNotes`), from the first release. Both fresh judges put a card without one at or near the
   top of their faults (2026-12-25). Every test passes on a wrong tip: over a dozen of Zelda's 136 were,
   and 43 of Castlevania's 146 (2026-12-27), so a second agent reads every one against the code, and:
-  - read the actor's update and damage functions, not only its damage table. A table says what a hit does,
-    never whether it lands: Dark Link rolls clear of the arrows his table says hurt him;
-  - read the parts and the shots too, each with its own hit box, speed and element: Malachi's green ball
-    doesn't poison, his swipe does, and the Fire Demon's running flames are only drawn;
-  - read the branch built for this enemy (files are shared through `#ifdef`) and what changes as others
-    fall: Fake Sypha calls enemies only once she is the last;
-  - check "jump it" and "duck it" against heights: the Minotaur is about 65 px tall, a jump clears 69;
-  - where the decomp has only assembly, the player's own disc has the code, before "can't tell";
-  - look for dodging and for a hard state switched on and off, and note in the evidence when the claim
-    holds: a Floormaster can't be hurt in flight, a Stalfos leaps the hookshot that would stun it;
-  - check "nothing", "only", "little" and "one hit" in the code. A weapon of 0 damage may still knock
-    down or pull: "the hookshot does nothing" to a Real Bombchu, which it drags to the player to blow up;
-  - read what happens after the last hit (a beaten Peahat drops a bomb on the player under it);
-  - learn what the table's numbers mean (Majora's pick a multiplier, 3 is half; Ocarina's are the damage);
-  - hold each named weapon to its table with a gated test, a reader that finds no table stopping there.
-    Sides and timing can't be tested: give a fresh reader the tips and the source, and the licensing
-    reviewer the game's own hint lines, as an echo of five words passes `overlap`;
-  - when one game's tip is wrong, check the same enemy in its sister game.
+    - read the actor's update and damage functions, not only its damage table. A table says what a hit does,
+      never whether it lands: Dark Link rolls clear of the arrows his table says hurt him;
+    - read the parts and the shots too, each with its own hit box, speed and element: Malachi's green ball
+      doesn't poison, his swipe does, and the Fire Demon's running flames are only drawn;
+    - read the branch built for this enemy (files are shared through `#ifdef`) and what changes as others
+      fall: Fake Sypha calls enemies only once she is the last;
+    - check "jump it" and "duck it" against heights: the Minotaur is about 65 px tall, a jump clears 69;
+    - where the decomp has only assembly, the player's own disc has the code, before "can't tell";
+    - look for dodging and for a hard state switched on and off, and note in the evidence when the claim
+      holds: a Floormaster can't be hurt in flight, a Stalfos leaps the hookshot that would stun it;
+    - check "nothing", "only", "little" and "one hit" in the code. A weapon of 0 damage may still knock
+      down or pull: "the hookshot does nothing" to a Real Bombchu, which it drags to the player to blow up;
+    - read what happens after the last hit (a beaten Peahat drops a bomb on the player under it);
+    - learn what the table's numbers mean (Majora's pick a multiplier, 3 is half; Ocarina's are the damage);
+    - hold each named weapon to its table with a gated test, a reader that finds no table stopping there.
+      Sides and timing can't be tested: give a fresh reader the tips and the source, and the licensing
+      reviewer the game's own hint lines, as an echo of five words passes `overlap`;
+    - when one game's tip is wrong, check the same enemy in its sister game.
 - **A drop table isn't what falls.** Read the kill code beside it: a boss's start can clear the drop flags,
   one thing can stand in for another until the game is beaten, and luck moves every rate. Say "rarely" from
   the base rate, never a number (2026-12-27).
@@ -333,4 +333,4 @@ Read before you read the game's actor list, or put enemies or people on a map or
   an enemy that is everywhere. Held-back enemies aren't drawn or counted, so no line says "see who waits there"
   (Blasphemous, 2026-12-27).
 - **"Drawn" doesn't mean "a person":** compare the marks with the screen in a room that has statues and doors, and on a
-  black one while a room loads, not only in a town (gameslate-ps1 CC-32, LOM-29, 2026-12-29).
+  black one while a room loads, not only in a town (mabelguide-ps1 CC-32, LOM-29, 2026-12-29).

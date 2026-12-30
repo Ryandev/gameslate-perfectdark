@@ -21,17 +21,17 @@ A fallback (`null`, a default, skip, swallow-and-continue) is legitimate **only 
 
 If either leg fails, **throw**.
 
-| Case | Expected? | Real value? | Do |
-|---|---|---|---|
-| A game without a Quick Reference | yes | the panel simply isn't offered | soft |
-| A pack's `pinNotes` file absent (not extracted yet) | yes | no notes; pins show their label | soft |
-| A `pinNotes` file in the older shape, or invalid | no | none | banner: rebuild in the cog |
-| An older launch wrapper omits a counter or flag set the plugin lists in `wrapperMayOmit` | yes (until the game is relaunched) | the daemon's own read of it | soft |
-| A flag set isn't streamed yet, so status is unknown | yes | status `untracked`, **not** "missing" | soft, and say so in the UI |
-| Registry JSON fails the schema | no | none | **throw** |
-| Unknown build id for a memory read | no | offsets would be guesses | **throw / refuse to attach** |
-| A player's value past what normal play allows (stats over 999, 1,960 rooms explored, 208%) | yes (a hacked or modded save) | the game's own memory, on a pinned build | **show it as the game holds it** |
-| Missing required config (port, token file) | no | none | **throw** |
+| Case                                                                                       | Expected?                          | Real value?                              | Do                               |
+| ------------------------------------------------------------------------------------------ | ---------------------------------- | ---------------------------------------- | -------------------------------- |
+| A game without a Quick Reference                                                           | yes                                | the panel simply isn't offered           | soft                             |
+| A pack's `pinNotes` file absent (not extracted yet)                                        | yes                                | no notes; pins show their label          | soft                             |
+| A `pinNotes` file in the older shape, or invalid                                           | no                                 | none                                     | banner: rebuild in the cog       |
+| An older launch wrapper omits a counter or flag set the plugin lists in `wrapperMayOmit`   | yes (until the game is relaunched) | the daemon's own read of it              | soft                             |
+| A flag set isn't streamed yet, so status is unknown                                        | yes                                | status `untracked`, **not** "missing"    | soft, and say so in the UI       |
+| Registry JSON fails the schema                                                             | no                                 | none                                     | **throw**                        |
+| Unknown build id for a memory read                                                         | no                                 | offsets would be guesses                 | **throw / refuse to attach**     |
+| A player's value past what normal play allows (stats over 999, 1,960 rooms explored, 208%) | yes (a hacked or modded save)      | the game's own memory, on a pinned build | **show it as the game holds it** |
+| Missing required config (port, token file)                                                 | no                                 | none                                     | **throw**                        |
 
 ## Two traps
 
@@ -52,7 +52,7 @@ A value the game didn't give you is left out, never made up to fill the shape.
   into a plausible number. Only a value its field can't hold at all (an index past its table, a
   NaN position) is refused, and then for that field alone (below).
 
-Why: the gameslate-ps1 v0.3.1 review (2026-12-14) found decoders inventing a leader, a position
+Why: the mabelguide-ps1 v0.3.1 review (2026-12-14) found decoders inventing a leader, a position
 and an empty enemy list, and clamping counts a wrong read would have exposed.
 
 ## The game's own value
@@ -72,5 +72,5 @@ explored 9000 rooms, just show it."
 - Telling a menu or a load from play is the game's own phase or mode byte's job, never a range
   on a player's value.
 
-Why: gameslate-ps1's SotN pack refused the whole state past 1,890 rooms (SOTN-06), so a shared
+Why: mabelguide-ps1's SotN pack refused the whole state past 1,890 rooms (SOTN-06), so a shared
 hacked save (stats over 999, 1,960 rooms, 208%) showed nothing at all.

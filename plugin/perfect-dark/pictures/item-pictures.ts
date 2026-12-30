@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { ITEM_MODELS, poseOf, type ItemModel } from './item-models.js';
 import { pictureOutput, type ModelPainter } from './model-painter.js';
 import type { Picture } from './render.js';

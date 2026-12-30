@@ -2,7 +2,7 @@
  * A background's own ground and walls as the map's shading draws them: which floors of the map show
  * each tile, the ground's outline, and the walls that stand on it (HEIGHTS-01 to HEIGHTS-04).
  */
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import type { FloorTile, Ground, Wall } from '../nav/ground.js';
 import { isInStorey, type Cluster } from './clusters.js';
 import { at, type RoomOutline } from './geometry.js';

@@ -1,4 +1,4 @@
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import type { PdRawChr } from './actors.js';
 import { PD_STAGE_IDS } from './ids.js';
 import { PD_STRUCT_OFFSETS_514BF7A as O } from './offsets.js';

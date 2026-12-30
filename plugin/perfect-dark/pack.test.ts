@@ -3,7 +3,7 @@ import {
     namesMatcher,
     unseenNames,
     variantShuffling,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { PD_AMMO_TYPES } from './ammo.js';
 import { PD_WEAPON_IDS, itemIdsOf } from './ids.js';
 import { PD_AMMO_TYPE_COUNT } from './offsets.js';

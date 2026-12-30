@@ -1,4 +1,4 @@
-import type { PluginModule } from '@gameslate/sdk/plugin';
+import type { PluginModule } from '@mabelguide/sdk/plugin';
 import perfectDarkPack from './perfect-dark/pack.js';
 import { perfectDarkPlugin } from './perfect-dark/source.js';
 

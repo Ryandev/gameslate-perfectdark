@@ -1,4 +1,4 @@
-import type { EnemyActor, NpcActor } from '@gameslate/sdk';
+import type { EnemyActor, NpcActor } from '@mabelguide/sdk';
 import { enemyFight, type PdFighter } from './enemy-health.js';
 import { BODY_MAIAN, HEAD_JONATHAN, TEAM_ALLY, isElvis, isFriend } from './friends.js';
 

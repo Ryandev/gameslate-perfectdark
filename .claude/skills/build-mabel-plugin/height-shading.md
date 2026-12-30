@@ -3,37 +3,37 @@
 Read before you shade a map's ground by height, relative to the player.
 
 - **Hand over heights and the app shades the ground by the player's own** (Sonic Adventure,
-  gameslate-dreamcast, 2026-12-23; spec MAP-65 to MAP-92):
-  - Type the drawing `FloorplanDrawingOutput` and set
-    `drawing.heights = { data: encodeHeights({ triangles, walls }), reach }`: triangles in the
-    drawing's x and y with the height in the game's units, each wall a line with its bottom and
-    top. Use the ground's real triangles, not the grid the drawing was made from.
-  - A map that hides rooms (a layer's `exploredWhen`, ground or walls shapes tagged with
-    `data-cell`) is shaded only when the heights name the cells too: pass `triangleCells` and
-    `wallCells` to `encodeHeights` (one cell id or `undefined` a triangle and a wall, the same ids
-    as the drawing's `data-cell`; MAP-109 to MAP-114, #367). Without them the app draws the flat
-    SVG, which is right but unshaded. A core older than that release refuses the file and also
-    draws the flat SVG.
-  - `reach` is about the climb between one stretch and the next; the app draws walls within a
-    fifteenth of it from the player's height, so give each wall its own span and don't join
-    walls that run down a hill.
-  - Mark the flat drawing's fills **and its outlines** `ground: true`, and its wall lines
-    `walls: true`: they are what an older app, or a device without WebGL, still shows.
-  - Draw one quiet outline before the first marked layer, in a fill's ink (`#13263e`, a room's),
-    or Hybrid draws it at every height (MAP-240): any other ink reads as a line, so a temple shows
-    every storey's edges at once (Zelda, 2026-12-25). It goes under the ground and keeps the
-    darkest ground apart from the page. Take it from the triangles' own edges; a grid's outline is
-    a staircase that doesn't match the smooth ground. Test the drawing with the sdk's
-    `strokesAtEveryHeight(drawing)`, which lists the layers Hybrid would draw at every height
-    (expect none).
-  - A line marked `walls: true` promises that the heights file holds it: the app draws the file's
-    walls in its place, so one missing there is lost. Test that each is in both (floors under water,
-    left out of the shaded ground, are easily left out of its lines too).
-  - On an act split into floors, leave the ground above a floor out of that floor's heights and
-    draw it as an outline, so it can't hide the player.
-  - Leave invisible barriers out of an open level's walls (solid, but not drawn by the game): as a
-    line they read as a fence or a path the player can't see.
-  - Look at it zoomed in, on a phone, high up and low down. Players rebuild their maps to get it.
+  mabelguide-dreamcast, 2026-12-23; spec MAP-65 to MAP-92):
+    - Type the drawing `FloorplanDrawingOutput` and set
+      `drawing.heights = { data: encodeHeights({ triangles, walls }), reach }`: triangles in the
+      drawing's x and y with the height in the game's units, each wall a line with its bottom and
+      top. Use the ground's real triangles, not the grid the drawing was made from.
+    - A map that hides rooms (a layer's `exploredWhen`, ground or walls shapes tagged with
+      `data-cell`) is shaded only when the heights name the cells too: pass `triangleCells` and
+      `wallCells` to `encodeHeights` (one cell id or `undefined` a triangle and a wall, the same ids
+      as the drawing's `data-cell`; MAP-109 to MAP-114, #367). Without them the app draws the flat
+      SVG, which is right but unshaded. A core older than that release refuses the file and also
+      draws the flat SVG.
+    - `reach` is about the climb between one stretch and the next; the app draws walls within a
+      fifteenth of it from the player's height, so give each wall its own span and don't join
+      walls that run down a hill.
+    - Mark the flat drawing's fills **and its outlines** `ground: true`, and its wall lines
+      `walls: true`: they are what an older app, or a device without WebGL, still shows.
+    - Draw one quiet outline before the first marked layer, in a fill's ink (`#13263e`, a room's),
+      or Hybrid draws it at every height (MAP-240): any other ink reads as a line, so a temple shows
+      every storey's edges at once (Zelda, 2026-12-25). It goes under the ground and keeps the
+      darkest ground apart from the page. Take it from the triangles' own edges; a grid's outline is
+      a staircase that doesn't match the smooth ground. Test the drawing with the sdk's
+      `strokesAtEveryHeight(drawing)`, which lists the layers Hybrid would draw at every height
+      (expect none).
+    - A line marked `walls: true` promises that the heights file holds it: the app draws the file's
+      walls in its place, so one missing there is lost. Test that each is in both (floors under water,
+      left out of the shaded ground, are easily left out of its lines too).
+    - On an act split into floors, leave the ground above a floor out of that floor's heights and
+      draw it as an outline, so it can't hide the player.
+    - Leave invisible barriers out of an open level's walls (solid, but not drawn by the game): as a
+      line they read as a fence or a path the player can't see.
+    - Look at it zoomed in, on a phone, high up and low down. Players rebuild their maps to get it.
 
 The rest is what the first fourteen games taught on 2026-12-23 and 24.
 

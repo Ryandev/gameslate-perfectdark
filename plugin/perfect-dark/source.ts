@@ -1,6 +1,6 @@
-import type { Bytes } from '@gameslate/sdk';
-import type { GamePlugin, GameMemory, PluginSession } from '@gameslate/sdk/plugin';
-import { seqlockSample } from '@gameslate/sdk/plugin';
+import type { Bytes } from '@mabelguide/sdk';
+import type { GamePlugin, GameMemory, PluginSession } from '@mabelguide/sdk/plugin';
+import { seqlockSample } from '@mabelguide/sdk/plugin';
 import type { PdRawChr } from './actors.js';
 import type { PdRawAmmo } from './ammo.js';
 import { createCarriedReader, placeCarried } from './carried.js';

@@ -1,5 +1,5 @@
 /* One stage's map: its layers, each with its floorplan, affine and landmarks. */
-import type { MapLandmark, MapLayer } from '@gameslate/sdk';
+import type { MapLandmark, MapLayer } from '@mabelguide/sdk';
 import { num } from '../../py.js';
 import type { Stage } from '../data/stages.js';
 import type { Standing } from '../nav/ground.js';

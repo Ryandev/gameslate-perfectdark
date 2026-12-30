@@ -17,7 +17,7 @@ import {
     type NavGraph,
     type Position3D,
     navGraphProblems,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { findLocalEnv } from '../../tools/local-env.mjs';
 import { CHARACTERS_ASSET, perfectDarkExtractor, PICTURE_PARTS, PICTURES_ASSET } from './assets.js';

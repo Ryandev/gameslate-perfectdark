@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { num } from '../../py.js';
 import pack from '../pack.js';

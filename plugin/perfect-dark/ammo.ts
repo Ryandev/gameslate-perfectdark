@@ -1,4 +1,4 @@
-import type { CatalogueCounter } from '@gameslate/sdk';
+import type { CatalogueCounter } from '@mabelguide/sdk';
 
 /*
  * Joanna's ammo by type, as the game counts it (`bgunGetAmmoCount`, bondgun.c): the rounds not

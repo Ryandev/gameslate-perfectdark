@@ -4,7 +4,7 @@
  * a floor lies over itself like that, the whole background is cut again at the heights that part the
  * most of its ground from ground under it, until no floor hides much of its own (HEIGHTS-06).
  */
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import { isOver, type FloorTile, type Ground } from '../nav/ground.js';
 import type { Background } from './background.js';
 import { heightsOverGaps, isInStorey, type Cluster, type Storey } from './clusters.js';

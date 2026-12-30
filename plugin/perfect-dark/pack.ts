@@ -1,4 +1,4 @@
-import { readCounter, type GamePack, type GameState } from '@gameslate/sdk';
+import { readCounter, type GamePack, type GameState } from '@mabelguide/sdk';
 import { EMPTY_CATALOGUE, gadgetChips, SHOOTER_METERS } from './shared-catalogue.js';
 import { PD_AMMO_COUNTERS } from './ammo.js';
 import { GADGETS, PD_ITEMS, PD_REFERENCE } from './catalogue.js';

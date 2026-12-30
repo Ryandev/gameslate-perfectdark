@@ -1,5 +1,5 @@
 /* Objective and enemy pins of a stage, placed on the pads its setup file puts props on. */
-import { append, type Condition } from '@gameslate/sdk';
+import { append, type Condition } from '@mabelguide/sdk';
 import { num, pyFloat, type PyNum } from '../../py.js';
 import type { AiListRefs } from './ai-list.js';
 import type { Background } from './background.js';

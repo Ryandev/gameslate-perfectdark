@@ -3,7 +3,7 @@ import {
     isValidAssetOutput,
     type FloorplanDrawingOutput,
     type HeightsData,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { Ground } from '../nav/ground.js';
 import { extractBackground } from './background.js';

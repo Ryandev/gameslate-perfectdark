@@ -3,7 +3,7 @@
  * each room's outline traced on a coarse grid. Ported from the retired build-pd-registry.py; numbers that
  * Python held as floats are PyFloats so the emitted JSON matches byte for byte.
  */
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import { pyFloat, pyRound, type PyFloat, type PyNum } from '../../py.js';
 import type { Vertex } from './level-files.js';
 import { PyPairSet } from './py-set.js';

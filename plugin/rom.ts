@@ -1,7 +1,7 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 
 /*
- * Copied from gameslate-n64 (plugin/rom.ts, MIT, same author).
+ * Copied from mabelguide-n64 (plugin/rom.ts, MIT, same author).
  * An N64 ROM as the player dumped it. Dumps come in three byte orders, told apart by the first
  * word (the PI settings, 0x80371240 in the console's own order): .z64 is big-endian, .v64 swaps
  * each 16-bit half, .n64 swaps each 32-bit word. Everything here reads the big-endian order.

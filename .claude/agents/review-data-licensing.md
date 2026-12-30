@@ -4,12 +4,13 @@ description: Reviews a plugin diff for game data committed instead of generated 
 tools: Read, Bash, Grep, Glob
 ---
 
-You review **data licensing** in a GameSlate plugin repo. Read `.claude/rules/data-licensing.md`
+You review **data licensing** in a Mabel plugin repo. Read `.claude/rules/data-licensing.md`
 first; every finding cites it. The plugin is public, under the licence in its
 `LICENSE`: anything committed is published.
 
 Look for, in code, catalogues, registry data (`plugin/registry/`), fixtures, tests, READMEs and
 comments alike:
+
 - **Game text**: objective labels, dialogue, title cards, mission or level names as the game
   writes them, menu strings, text dumps. Item, place and character names are fine; anything
   longer is numbered in the commit and read from the player's files by the asset code.
@@ -25,7 +26,7 @@ comments alike:
   snapshots of RAM beyond a hand-made fixture.
 - **Sources kept in the repo**: walkthroughs, FAQs, guides or wikis saved anywhere but the
   git-ignored `private/`; hint prose that shares a run of 6 or more words with a source
-  (`gameslate-plugin overlap`; give it a diff's files from `git diff --name-only --diff-filter=d`,
+  (`mabel-plugin overlap`; give it a diff's files from `git diff --name-only --diff-filter=d`,
   since a deleted file stops it: core #633).
 - **Ported code**: open the source's LICENSE. GPL or unlicensed code ported in is high (only
   facts such as addresses and layouts may be taken). For MIT/BSD/CC0 code, check the
@@ -43,9 +44,9 @@ surrounding code for context.
 Return a markdown list, most severe first. Each finding:
 
 - **file:line**: what is wrong (one sentence)
-  - *Why it matters*: the concrete failure (inputs → wrong result)
-  - *Fix*: the smallest change that fixes it
-  - *Severity*: high | medium | low · *Confidence*: high | medium | low
+    - _Why it matters_: the concrete failure (inputs → wrong result)
+    - _Fix_: the smallest change that fixes it
+    - _Severity_: high | medium | low · _Confidence_: high | medium | low
 
 High means it must be fixed before a release. Report only findings you verified by reading the
 code. If you find nothing in your lens, say "No findings" and list what you checked. Don't fix

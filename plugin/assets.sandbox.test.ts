@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildPlugin } from '@gameslate/sdk/build';
-import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
+import { buildPlugin } from '@mabelguide/sdk/build';
+import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
 import { expect, it } from 'vitest';
 import {
     CHARACTERS_ASSET,
@@ -21,7 +21,7 @@ import { romWithMadeUpText } from './perfect-dark/synthetic-defection.js';
 const stillClock = (): number => 0;
 
 /* Building the bundle and starting the sandbox ran past vitest's 5 s default under load in
- * gameslate-n64 (2026-12-06): this test gets room for its own work, the
+ * mabelguide-n64 (2026-12-06): this test gets room for its own work, the
  * pictures drawn in QuickJS (about 10 s) included. */
 const BUILD_AND_SANDBOX_TIMEOUT_MS = 120_000;
 

@@ -1,6 +1,6 @@
-# gameslate-perfectdark
+# mabelguide-perfectdark
 
-A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for Perfect Dark, read live from
+A [Mabel](https://www.npmjs.com/package/@mabelguide/sdk) plugin for Perfect Dark, read live from
 the PC port ([fgsfdsfgs/perfect_dark](https://github.com/fgsfdsfgs/perfect_dark)). The game's
 folder, `plugin/perfect-dark/`, carries its own `README.md` with YAML frontmatter validated
 against `GameSupportSchema`.
@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...   # the check, then a commit of only those paths, on exit 0
 ```
 
-Built against `@gameslate/sdk` ^0.4.5. The agent skills in `.claude/skills/` are the how-to, and
+Built against `@mabelguide/sdk` ^0.4.5. The agent skills in `.claude/skills/` are the how-to, and
 `.claude/rules/` the rules they cite.
 
 ## Registry data and game text
@@ -45,30 +45,30 @@ and its accent out of the done green, as the sdk's `themeProblems` checks every 
 
 ## Support Matrix
 
-<!-- gameslate:support-table:start -->
+<!-- mabel:support-table:start -->
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
 | [Perfect Dark](plugin/perfect-dark/README.md) | `0925a5f6…` (live), `78eeb068…` (live) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, wayfind, notes | items (full)+gear+game icons; missions (main) | ref (7), chips, hints, wayfind UI |
 
-<!-- gameslate:support-table:end -->
+<!-- mabel:support-table:end -->
 
 ## Release
 
 Bump the version in `package.json` and `plugin/manifest.json`, then push a `vX.Y.Z` tag. The release
 workflow runs the whole check, then uploads `perfect-dark-X.Y.Z.zip`, its `.sha256` and
-`manifest.json`. Players add the plugin in GameSlate's settings (the cog, "Add plugin") with
-`https://github.com/<owner>/gameslate-perfectdark/releases/latest/download/manifest.json`, and
-GameSlate checks that URL for updates.
+`manifest.json`. Players add the plugin in Mabel's settings (the cog, "Add plugin") with
+`https://github.com/<owner>/mabelguide-perfectdark/releases/latest/download/manifest.json`, and
+Mabel checks that URL for updates.
 
 ## Disclaimer
 
-GameSlate is an unofficial, free, open source project. It is not made, endorsed or sponsored by, or
+Mabel is an unofficial, free, open source project. It is not made, endorsed or sponsored by, or
 affiliated with, any game's publisher or developer, or any console maker. Game and console names
-are trademarks of their owners and are used only to say what GameSlate works with. This repository
+are trademarks of their owners and are used only to say what Mabel works with. This repository
 contains no games, ROMs, or artwork or audio copied from them: maps and pictures are built on your
 own PC from your own copy of the game.
 
 If you hold rights in something you think this repository contains, please
-[open an issue](https://github.com/Ryandev/gameslate-perfectdark/issues/new) saying what and where, and
+[open an issue](https://github.com/mabelguide/mabelguide-perfectdark/issues/new) saying what and where, and
 it will be looked at promptly.

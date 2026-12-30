@@ -4,7 +4,7 @@
  * can walk straight to, so a route leaves for the best of those, follows the waypoints, and leaves
  * the last one straight for its pin.
  */
-import type { NavArea, NavGraph, NavLink } from '@gameslate/sdk';
+import type { NavArea, NavGraph, NavLink } from '@mabelguide/sdk';
 import type { Vec3, Vertex, Waypoint } from '../map/level-files.js';
 import { isInStorey, type Storey } from '../map/clusters.js';
 import { isOver, type FloorTile, type Ground } from './ground.js';

@@ -1,17 +1,17 @@
 {
-  "name": "gameslate-perfectdark",
+  "name": "mabelguide-perfectdark",
   "version": "0.5.15",
   "private": true,
-  "description": "GameSlate plugin for Perfect Dark: read live from the PC port, with objective text built from the player's own ROM.",
+  "description": "Mabel plugin for Perfect Dark: read live from the PC port, with objective text built from the player's own ROM.",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint:caps": "node tools/lint-caps.mjs",
     "test": "vitest run",
-    "build": "gameslate-plugin build plugin --out dist/perfect-dark --tested-with 2.3.0",
-    "validate": "gameslate-plugin validate dist/perfect-dark",
-    "support": "gameslate-plugin support plugin --built dist/perfect-dark",
+    "build": "mabel-plugin build plugin --out dist/perfect-dark --tested-with 2.3.0",
+    "validate": "mabel-plugin validate dist/perfect-dark",
+    "support": "mabel-plugin support plugin --built dist/perfect-dark",
     "registry:build": "vite-node tools/perfect-dark/gen-map-tables.ts && vite-node tools/perfect-dark/build-registry.ts && vite-node tools/perfect-dark/build-hints.ts && prettier --write plugin/perfect-dark/data/stage-flags.ts plugin/perfect-dark/data/objective-text.ts plugin/perfect-dark/map/ai-commands.ts plugin/perfect-dark/map/body-labels.ts",
     "rom:check": "vite-node tools/perfect-dark/check-rom-text.ts",
     "check": "node tools/wait-for-quiet.mjs -- yarn run check:run",
@@ -22,7 +22,7 @@
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.50.0",
+    "@mabelguide/sdk": "^0.58.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { missionDoneFlag } from './ids.js';
 import { ENEMY_MODELS, PERSON_MODELS } from './pictures/character-models.js';
 import {
